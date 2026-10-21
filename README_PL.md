@@ -1,0 +1,84 @@
+# Integracja Alnor dla Home Assistant
+
+Ta wersja komunikuje się lokalnie z bramką Alnor BRDG przez Modbus TCP i tworzy natywne encje Home Assistant dla urządzeń RF podłączonych do bramki.
+
+## Instalacja
+
+1. Skopiuj folder `alnor_brdg_discovery` do `/config/custom_components/`.
+2. Uruchom ponownie Home Assistant.
+3. Wejdź w **Ustawienia → Urządzenia i usługi → Dodaj integrację**.
+4. Wyszukaj **Alnor**.
+5. Wybierz wykrytą bramkę albo wpisz jej aktualny adres IP ręcznie.
+
+## Identyfikacja
+
+- BRDG jest identyfikowana po stałym adresie MAC.
+- Adres IP jest tylko bieżącym adresem komunikacyjnym.
+- Każde urządzenie RF jest identyfikowane po unikalnym adresie RF.
+- UID jest wyłącznie aktualnym adresem urządzenia wewnątrz danej BRDG.
+
+Jeżeli ten sam adres RF pojawi się pod innym UID, integracja zachowuje tę samą tożsamość urządzenia i przełącza komunikację na nowy UID. Stary, niepowiązany wpis jest usuwany z rejestru urządzeń i encji.
+
+## Wiele bramek
+
+Każda fizyczna BRDG tworzy osobny wpis integracji. Lista konfiguratora pokazuje model, adres IP oraz MAC. Po zmianie adresu DHCP integracja automatycznie szuka zapisanej bramki po MAC, potwierdza ją na porcie 502 i aktualizuje adres bez tworzenia nowych encji.
+
+## Nowości w wersji 1.8.0
+
+- pełne tłumaczenia polskie i angielskie encji, wyjątków oraz komunikatów Repairs;
+- `icons.json` zamiast ikon wpisywanych bezpośrednio w kodzie encji;
+- diagnostyka z ukrywaniem adresów IP, MAC i RF;
+- reconfigure flow z kontrolą zgodności MAC;
+- opcje interwału odpytywania i odzyskiwania adresu;
+- automatyczne problemy w panelu **Naprawy**;
+- automatyczne usuwanie nieaktualnych urządzeń RF;
+- naprawiona obsługa zatrzymywania zadań przy wyładowaniu integracji;
+- panel Alnor identyfikuje encje po stabilnych `unique_id`, a nie po polskich nazwach;
+- dodana natywna encja `fan`;
+- techniczne encje diagnostyczne są domyślnie wyłączone.
+
+## Ograniczenia
+
+To nadal jest integracja niestandardowa, a nie oficjalna integracja Home Assistant Core ani certyfikowany produkt Works with Home Assistant. Do formalnego zgłoszenia pozostają elementy wymagające infrastruktury i decyzji firmy:
+
+- publiczna biblioteka `pyalnor` opublikowana na PyPI;
+- prawdziwy opiekun integracji wskazany przez konto GitHub;
+- testy w repozytorium Home Assistant Core;
+- publikacja dokumentacji na stronie Home Assistant;
+- mDNS emitowany przez firmware BRDG;
+- potwierdzony mechanizm aktualizacji firmware;
+- review, testy sprzętowe i certyfikacja programu Works with Home Assistant.
+
+Pełny opis funkcji, encji, automatyzacji i rozwiązywania problemów znajduje się w `README.md`.
+
+
+## Status firmware BRDG
+
+Integracja odczytuje numer firmware BRDG z rejestru `40004` (Unit ID 1).
+W **Konfiguruj → Opcje** można wpisać oficjalny numer najnowszej wydanej wersji.
+Wartość `0` oznacza brak informacji o najnowszej wersji. Encja `update` jest tylko
+informacyjna i nie uruchamia aktualizacji urządzenia.
+
+## Automatyczne sprawdzanie najnowszej wersji firmware
+
+Wersja 1.9.1 nie wymaga ręcznego wpisywania numeru najnowszego firmware. W opcjach integracji należy jednorazowo podać publiczny adres manifestu, np. pliku hostowanego na serwerze Alnor albo jako plik `raw` w publicznym repozytorium GitHub. Integracja pobiera manifest przy uruchomieniu, potem co 6 godzin, a po błędzie ponawia próbę po 15 minutach. Awaria serwera aktualizacji nie zatrzymuje lokalnego sterowania wentylacją; zachowywana jest ostatnia poprawnie pobrana wersja.
+
+Źródło może wskazywać bezpośrednio plik `brdg_02em23_v53.bin`, stały adres przekierowujący do najnowszego pliku, stronę katalogu zawierającą kolejne pliki `.bin`, prosty plik tekstowy z numerem lub JSON pokazany w `firmware_manifest.example.json`. Dla pliku binarnego wersją jest liczba po `v`, czyli `53`. Przy liście katalogu wybierany jest plik z najwyższym numerem. Sam plik `.bin` nie jest pobierany przez integrację podczas sprawdzania wersji.
+## Ustawienia Boost nawiewu i wywiewu
+
+Dla każdej obsługiwanej centrali VMD integracja tworzy dwie encje typu `number`:
+
+- **Nawiew w trybie Boost** — Setting Tag `149`;
+- **Wywiew w trybie Boost** — Setting Tag `150`.
+
+Zakres obu ustawień wynosi `0–100%`, a krok `0,5%`. Integracja odczytuje ustawienia przez uniwersalny blok `409xx`, zapisuje wartość przed wysłaniem taga, kontroluje status wysłania i wykonuje odczyt potwierdzający. Odczyty okresowe są lokalnie buforowane przez 5 minut, aby nie generować zbędnego ruchu radiowego; po zmianie wartość jest sprawdzana natychmiast.
+
+
+## Zachowanie ustawień Boost
+
+Nawiew Boost (tag 149) i wywiew Boost (tag 150) są polami procentowymi 0–100% z rozdzielczością 0,5%. Integracja odczytuje obie wartości jednokrotnie po pierwszym udostępnieniu VMD, zachowuje je w koordynatorze, a każdą późniejszą zmianę potwierdza odczytem zmienionego taga. Zapis wykorzystuje ten sam atomowy blok FC16 co program serwisowy Alnor: rejestry 40949–40952 otrzymują w jednym żądaniu `[tag, 0, wartość RAW, 0]`.
+
+
+### Płytka zoningowa
+
+Integracja umożliwia wiązanie przychodzące urządzenia o typie produktu `0x0001C89C` jako `ZONING-BOARD`. Po sparowaniu urządzenie jest identyfikowane po adresie RF i pokazuje podstawowe dane diagnostyczne. Funkcje wejść/wyjść zostaną dodane po potwierdzeniu mapy rejestrów.

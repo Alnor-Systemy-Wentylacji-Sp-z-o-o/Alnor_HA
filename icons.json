@@ -1,0 +1,145 @@
+{
+  "entity": {
+    "fan": {
+      "ventilation": {
+        "default": "mdi:hvac"
+      }
+    },
+    "sensor": {
+      "actual_mode": {
+        "default": "mdi:fan-auto"
+      },
+      "exhaust_fan": {
+        "default": "mdi:fan-chevron-up"
+      },
+      "supply_fan": {
+        "default": "mdi:fan-chevron-down"
+      },
+      "error_code": {
+        "default": "mdi:alert-circle-outline"
+      },
+      "error_description": {
+        "default": "mdi:alert-circle-outline",
+        "state": {
+          "none": "mdi:check-circle-outline"
+        }
+      },
+      "timer_remaining": {
+        "default": "mdi:timer-outline"
+      },
+      "preheater_demand": {
+        "default": "mdi:radiator"
+      },
+      "bypass_position": {
+        "default": "mdi:valve"
+      },
+      "supply_flow": {
+        "default": "mdi:weather-windy"
+      },
+      "exhaust_flow": {
+        "default": "mdi:weather-windy-variant"
+      },
+      "air_quality": {
+        "default": "mdi:air-filter"
+      },
+      "secondary_heater_demand": {
+        "default": "mdi:radiator"
+      },
+      "filter_days": {
+        "default": "mdi:air-filter"
+      },
+      "filter_percent": {
+        "default": "mdi:air-filter"
+      },
+      "exhaust_rpm": {
+        "default": "mdi:fan-chevron-up"
+      },
+      "supply_rpm": {
+        "default": "mdi:fan-chevron-down"
+      },
+      "battery_status_raw": {
+        "default": "mdi:battery-unknown"
+      },
+      "co2_ventilation_demand": {
+        "default": "mdi:fan-alert"
+      },
+      "humidity_ventilation_demand": {
+        "default": "mdi:fan-alert"
+      },
+      "binding_status": {
+        "default": "mdi:access-point-network"
+      },
+      "bound_device_count": {
+        "default": "mdi:counter"
+      },
+      "gateway_firmware_version": {
+        "default": "mdi:chip"
+      }
+    },
+    "select": {
+      "binding_model": {
+        "default": "mdi:devices"
+      },
+      "binding_uid": {
+        "default": "mdi:numeric"
+      },
+      "requested_mode": {
+        "default": "mdi:fan-auto"
+      },
+      "requested_bypass_mode": {
+        "default": "mdi:valve"
+      }
+    },
+    "number": {
+      "standby_supply": {
+        "default": "mdi:fan-speed-1"
+      },
+      "standby_exhaust": {
+        "default": "mdi:fan-speed-1"
+      },
+      "low_supply": {
+        "default": "mdi:fan-speed-1"
+      },
+      "low_exhaust": {
+        "default": "mdi:fan-speed-1"
+      },
+      "medium_supply": {
+        "default": "mdi:fan-speed-2"
+      },
+      "medium_exhaust": {
+        "default": "mdi:fan-speed-2"
+      },
+      "high_supply": {
+        "default": "mdi:fan-speed-3"
+      },
+      "high_exhaust": {
+        "default": "mdi:fan-speed-3"
+      },
+      "boost_supply": {
+        "default": "mdi:rocket-launch-outline"
+      },
+      "boost_exhaust": {
+        "default": "mdi:rocket-launch-outline"
+      }
+    },
+    "button": {
+      "start_binding": {
+        "default": "mdi:access-point-plus"
+      },
+      "abort_binding": {
+        "default": "mdi:cancel"
+      },
+      "rescan_devices": {
+        "default": "mdi:refresh"
+      },
+      "reset_filter": {
+        "default": "mdi:air-filter"
+      }
+    },
+    "update": {
+      "gateway_firmware": {
+        "default": "mdi:update"
+      }
+    }
+  }
+}

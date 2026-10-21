@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "products": {
+    "BRDG-02EM23": {
+      "latest_version": 36,
+      "published_at": "2026-07-29",
+      "release_url": "https://www.example.com/alnor/brdg-02em23/firmware-36",
+      "release_summary": "Opis zmian w wersji 36."
+    }
+  }
+}

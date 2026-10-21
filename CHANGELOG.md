@@ -1,0 +1,117 @@
+# Changelog
+
+## 1.9.11b1 - TEST
+- Added two experimental per-device unbind buttons:
+  - Method A writes `(UID << 8) | 2` to BRDG register 43004.
+  - Method B writes `(UID << 8) | 4` to BRDG register 43004.
+- Before each test the integration snapshots the occupied UID list.
+- After the command it verifies whether the selected UID disappeared.
+- If the UID remains bound, the integration sends the documented binding-abort command and reports a visible HA error.
+- If the UID disappears, the integration reloads itself so the device is removed from HA and the UID becomes free.
+- This is an experimental build; commands 2 and 4 are hypotheses, not documented unbind commands.
+
+## 1.9.10
+
+- RF device names now show the currently assigned BRDG UID directly in the Home Assistant device list.
+- Added a diagnostic `Current UID` entity to every supported RF device, not only the zoning board.
+
+## 1.9.9
+
+- Home Assistant can now remove RF child devices without the integration rejecting the operation. The BRDG hub itself remains protected.
+- Native fan UI now separates manual speeds from special presets: Manual is shown as the active operating mode for Off/Low/Medium/High, while Away/Auto/Boost are shown as special modes.
+- While Away/Auto/Boost is active, the native fan entity no longer reports a manual percentage, preventing a manual speed from appearing selected at the same time.
+- Selecting Manual re-enables manual speed control using the last selected manual speed (Low by default).
+
+## 1.9.7
+
+
+## 1.9.8
+
+- Added incoming/listening binding for the zoning board product type `0x0001C89C`.
+- Added stable RF identity and basic diagnostic entities for the zoning board: product type, current UID and firmware version.
+- Zoning-specific I/O registers are intentionally not exposed until their register map is verified.
+
+- Fixed Boost writes to reproduce the confirmed Alnor service-tool transaction exactly.
+- Tags 149 and 150 are now written with one atomic Modbus FC16 request starting at register `40949`.
+- The four written words are `[tag, 0, raw percentage value, 0]`; for example, Boost supply 90% is `0095 0000 00B4 0000`.
+- Removed the unreliable split write that first wrote `40951-40952` and then triggered the tag separately through `40949`.
+- Kept post-write tag readback verification, so Home Assistant accepts the new value only when VMD reports it back.
+
+## 1.9.6
+
+- Fixed Boost tag reads timing out before the VMD RF response arrived.
+- Increased generic setting read timeout to 20 seconds and write status timeout to 30 seconds.
+- Prevented stale value `2` in register 40954 from being mistaken for completion of a new write.
+- Kept Boost percentage boxes editable while the first read is pending.
+- Added `readback_confirmed` attribute and warning logs for failed initial reads.
+
+# Changelog
+
+## 1.9.5
+
+- Boost percentage fields remain editable whenever the VMD is online, even if the first generic-setting read fails.
+- Initial reads for tags 149 and 150 now reject stale 409xx mailbox data and wait for the expected percentage data type.
+- Last confirmed Boost values are persisted by RF identity and restored after restart or UID migration.
+- Every Home Assistant start still performs one fresh read of both Boost tags; cached values are only a fallback.
+- A successful write is stored only after the same tag is read back and matches the requested percentage.
+
+## 1.9.4
+
+- Boost supply (tag 149) and Boost exhaust (tag 150) now use editable percentage number boxes, matching the other VMD speed settings.
+- The two Boost values are read once when a VMD is first connected after integration startup and then retained locally instead of being polled periodically.
+- If an initial tag read fails, only the missing value is retried on the next coordinator refresh.
+- Every Boost write is confirmed immediately by reading the same tag back; the displayed value is updated only after the readback matches.
+
+## 1.9.3
+
+- Added editable Boost supply setting using generic setting tag `149`.
+- Added editable Boost exhaust setting using generic setting tag `150`.
+- Both Home Assistant number entities use the `0–100%` range with `0.5%` steps.
+- Added atomic generic-setting transactions using `40911/40901-40910` for reads and `40951-40952/40949` for writes.
+- Added write-status monitoring through register `40954` and immediate readback verification.
+- Added a five-minute read cache to avoid unnecessary non-cached RF setting queries.
+
+## 1.9.2
+
+- Added firmware version discovery from binary filenames such as `brdg_02em23_v53.bin`.
+- Added support for direct binary URLs, HTTP redirects to the current binary, and HTML directory listings.
+- The checker never downloads the firmware binary body; it reads the version from the resolved filename.
+- When a directory lists multiple matching files, the highest numeric version is selected.
+- Existing JSON and plain-number sources remain supported.
+
+## 1.9.0
+
+- Reads the BRDG firmware version from holding register `40004` (Unit ID 1).
+- Exposes the installed version as gateway device information and a diagnostic sensor.
+- Adds a read-only firmware `update` entity that reports whether a newer version is available.
+- Adds an option for the official latest released firmware number; `0` means unknown.
+
+# Changelog
+
+## 1.8.0
+
+- Added stable gateway identity based on the normalized physical MAC address.
+- Added multi-gateway discovery and selection with IP, MAC and model details.
+- Added automatic DHCP address recovery during runtime and at startup.
+- Added optional mDNS/Zeroconf discovery for `_alnor-brdg._tcp.local.`.
+- Added stable RF-device identity based on the verified RF unique address.
+- Added automatic RF UID migration and stale duplicate cleanup.
+- Added native `fan` entities for VMD ventilation units.
+- Added diagnostics, Repairs issues, reconfiguration and communication options.
+- Migrated runtime storage to `ConfigEntry.runtime_data`.
+- Added entity, exception and icon translations in English and Polish.
+- Added entity categories and disabled noisy diagnostic entities by default.
+- Added automatic stale registry-device cleanup and safe manual removal support.
+- Updated the Alnor frontend panel to use stable entity identities instead of localized names.
+- Added quality-scale tracking and detailed English and Polish documentation.
+
+## Known external requirements
+
+The package cannot itself complete Home Assistant Core review or Works with Home Assistant certification. A public integration owner, a public versioned protocol package, Core tests, published official documentation, BRDG mDNS firmware support and the certification process are still external project steps.
+
+## 1.9.1
+
+- Replaced the manually entered latest BRDG firmware number with a remote manifest URL.
+- Added asynchronous JSON/plain-text manifest fetching through the Home Assistant web session.
+- Added six-hour refresh, 15-minute retry, validation, size limits and last-known-good caching.
+- Added release URL, notes, publication date and source diagnostics to the firmware update entity.

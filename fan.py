@@ -1,0 +1,220 @@
+"""Native fan platform for Alnor VMD ventilation units."""
+from __future__ import annotations
+
+import asyncio
+from typing import Any
+
+from homeassistant.components.fan import FanEntity, FanEntityFeature
+from homeassistant.config_entries import ConfigEntry
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
+from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
+
+from .coordinator import AlnorCoordinator
+from .entity import AlnorVmdEntity
+from .const import DOMAIN
+
+PARALLEL_UPDATES = 0
+
+MODE_OFF = 0
+MODE_AWAY = 1
+MODE_LOW = 2
+MODE_MEDIUM = 3
+MODE_HIGH = 4
+MODE_AUTO = 5
+MODE_BOOST = 7
+
+MODE_TO_PERCENTAGE = {
+    MODE_OFF: 0,
+    MODE_LOW: 33,
+    MODE_MEDIUM: 67,
+    MODE_HIGH: 100,
+}
+MANUAL_PRESET = "manual"
+PRESET_TO_MODE = {
+    "away": MODE_AWAY,
+    "auto": MODE_AUTO,
+    "boost": MODE_BOOST,
+}
+MODE_TO_PRESET = {value: key for key, value in PRESET_TO_MODE.items()}
+MANUAL_MODES = {MODE_OFF, MODE_LOW, MODE_MEDIUM, MODE_HIGH}
+
+
+async def async_setup_entry(
+    hass: HomeAssistant,
+    entry: ConfigEntry,
+    async_add_entities: AddConfigEntryEntitiesCallback,
+) -> None:
+    """Set up one native fan entity for every connected VMD."""
+    coordinator: AlnorCoordinator = entry.runtime_data
+    async_add_entities(
+        AlnorVmdFan(coordinator, uid)
+        for uid, device in coordinator.data.get("devices", {}).items()
+        if device.get("supported") and device.get("device_type") == "vmd"
+    )
+
+
+class AlnorVmdFan(AlnorVmdEntity, FanEntity):
+    """Represent a VMD ventilation unit using Home Assistant's fan model."""
+
+    _attr_translation_key = "ventilation"
+    _attr_speed_count = 3
+    _attr_preset_modes = [MANUAL_PRESET, *PRESET_TO_MODE]
+
+    @property
+    def supported_features(self) -> FanEntityFeature:
+        """Expose speed controls only while the VMD is in manual mode.
+
+        Home Assistant's native fan dialog otherwise makes a live fan
+        percentage look like a selected manual speed while Away/Auto/Boost is
+        active. Hiding SET_SPEED for special presets keeps the two concepts
+        visually separate. Selecting the Manual preset enables speed control
+        again.
+        """
+        features = (
+            FanEntityFeature.PRESET_MODE
+            | FanEntityFeature.TURN_ON
+            | FanEntityFeature.TURN_OFF
+        )
+        if self._mode not in MODE_TO_PRESET:
+            features |= FanEntityFeature.SET_SPEED
+        return features
+
+    def __init__(self, coordinator: AlnorCoordinator, uid: int) -> None:
+        super().__init__(coordinator, uid, "fan")
+        self._optimistic_mode: int | None = None
+        self._confirm_task: asyncio.Task[None] | None = None
+        self._last_manual_mode: int = MODE_LOW
+
+    @property
+    def _mode(self) -> int | None:
+        if self._optimistic_mode is not None:
+            return self._optimistic_mode
+        value = self.coordinator.data.get("devices", {}).get(self.uid, {}).get(
+            "requested_mode"
+        )
+        return int(value) if value is not None else None
+
+    @property
+    def is_on(self) -> bool | None:
+        """Return whether ventilation is enabled."""
+        mode = self._mode
+        return None if mode is None else mode != MODE_OFF
+
+    @property
+    def percentage(self) -> int | None:
+        """Return only the selected manual speed.
+
+        Away/Auto/Boost can still have a live fan percentage, but exposing that
+        value through FanEntity.percentage makes Home Assistant highlight one
+        of the manual speed buttons. While a special preset is active we
+        therefore return None and expose the live percentages through the
+        dedicated supply/exhaust sensor entities instead.
+        """
+        mode = self._mode
+        if mode in MODE_TO_PERCENTAGE:
+            return MODE_TO_PERCENTAGE[mode]
+        return None
+
+    @property
+    def preset_mode(self) -> str | None:
+        """Return Manual or the active special operating mode."""
+        mode = self._mode
+        if mode in MANUAL_MODES:
+            return MANUAL_PRESET
+        return MODE_TO_PRESET.get(mode)
+
+    async def async_turn_on(
+        self,
+        percentage: int | None = None,
+        preset_mode: str | None = None,
+        **kwargs: Any,
+    ) -> None:
+        """Turn on ventilation using a requested speed or preset."""
+        if preset_mode is not None:
+            await self.async_set_preset_mode(preset_mode)
+            return
+        if percentage is not None:
+            await self.async_set_percentage(percentage)
+            return
+        current = self._mode
+        await self._async_set_mode(current if current not in (None, MODE_OFF) else MODE_AUTO)
+
+    async def async_turn_off(self, **kwargs: Any) -> None:
+        """Turn off ventilation."""
+        await self._async_set_mode(MODE_OFF)
+
+    async def async_set_percentage(self, percentage: int) -> None:
+        """Map HA percentage to the three VMD manual speed levels."""
+        if percentage <= 0:
+            mode = MODE_OFF
+        elif percentage <= 33:
+            mode = MODE_LOW
+        elif percentage <= 67:
+            mode = MODE_MEDIUM
+        else:
+            mode = MODE_HIGH
+        await self._async_set_mode(mode)
+
+    async def async_set_preset_mode(self, preset_mode: str) -> None:
+        """Set Manual, Away, Auto or Boost mode."""
+        if preset_mode == MANUAL_PRESET:
+            await self._async_set_mode(self._last_manual_mode)
+            return
+        if preset_mode not in PRESET_TO_MODE:
+            raise ServiceValidationError(
+                translation_domain=DOMAIN,
+                translation_key="invalid_preset_mode",
+                translation_placeholders={"preset_mode": preset_mode},
+            )
+        await self._async_set_mode(PRESET_TO_MODE[preset_mode])
+
+    async def _async_set_mode(self, mode: int) -> None:
+        """Write mode with optimistic state and readback confirmation."""
+        if self._confirm_task and not self._confirm_task.done():
+            self._confirm_task.cancel()
+
+        previous = self._mode
+        if mode in MANUAL_MODES and mode != MODE_OFF:
+            self._last_manual_mode = mode
+        self._optimistic_mode = mode
+        self.async_write_ha_state()
+        try:
+            await self.coordinator.async_write_register(self.uid, 41500, mode)
+        except HomeAssistantError:
+            self._optimistic_mode = previous
+            self.async_write_ha_state()
+            raise
+
+        self._confirm_task = self.hass.async_create_task(
+            self._async_confirm_mode(mode),
+            f"Alnor confirm fan mode UID {self.uid}",
+        )
+
+    async def _async_confirm_mode(self, expected: int) -> None:
+        """Poll readback for up to 15 seconds."""
+        try:
+            elapsed = 0
+            for deadline in (2, 5, 10, 15):
+                await asyncio.sleep(deadline - elapsed)
+                elapsed = deadline
+                await self.coordinator.async_request_refresh()
+                actual = self.coordinator.data.get("devices", {}).get(self.uid, {}).get(
+                    "requested_mode"
+                )
+                if actual == expected:
+                    self._optimistic_mode = None
+                    self.async_write_ha_state()
+                    return
+            self._optimistic_mode = None
+            self.async_write_ha_state()
+        except asyncio.CancelledError:
+            raise
+        finally:
+            self._confirm_task = None
+
+    async def async_will_remove_from_hass(self) -> None:
+        """Cancel pending readback task when entity is unloaded."""
+        if self._confirm_task and not self._confirm_task.done():
+            self._confirm_task.cancel()
+        await super().async_will_remove_from_hass()

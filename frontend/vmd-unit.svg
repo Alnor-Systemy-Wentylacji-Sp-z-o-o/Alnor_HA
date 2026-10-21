@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 650">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#17212b"/>
+      <stop offset="1" stop-color="#0b1117"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="650" rx="34" fill="url(#bg)"/>
+  <rect x="320" y="155" width="560" height="340" rx="34" fill="#273746" stroke="#5ba9d6" stroke-width="4"/>
+  <circle cx="455" cy="325" r="82" fill="#18232d" stroke="#65c4f2" stroke-width="8"/>
+  <circle cx="745" cy="325" r="82" fill="#18232d" stroke="#65c4f2" stroke-width="8"/>
+  <path d="M110 210 H320 M880 210 H1090 M110 440 H320 M880 440 H1090" stroke="#65c4f2" stroke-width="28" stroke-linecap="round" opacity=".75"/>
+  <text x="600" y="90" fill="#fff" text-anchor="middle" font-family="sans-serif" font-size="34" font-weight="700">Wstaw tutaj grafikę jednostki Alnor</text>
+  <text x="600" y="585" fill="#b8c7d1" text-anchor="middle" font-family="sans-serif" font-size="22">Podmień plik frontend/vmd-unit.svg, zachowując tę samą nazwę</text>
+</svg>

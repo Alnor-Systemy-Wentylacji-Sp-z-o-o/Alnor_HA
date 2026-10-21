@@ -1,0 +1,403 @@
+{
+  "title": "Alnor",
+  "config": {
+    "step": {
+      "scan": {
+        "title": "Znajdź bramkę Alnor",
+        "description": "Nie znaleziono zgodnej bramki automatycznie. Wpisz adres ręcznie albo ponownie otwórz ten krok, aby powtórzyć skanowanie.",
+        "data": {
+          "host": "Adres IP lub nazwa hosta bramki",
+          "port": "Port Modbus TCP"
+        },
+        "data_description": {
+          "host": "Pozostaw puste, aby ponownie przeskanować lokalną sieć.",
+          "port": "Domyślny port Modbus TCP to 502."
+        }
+      },
+      "select": {
+        "title": "Wybierz bramkę Alnor",
+        "description": "Wybierz bramkę. Każda pozycja zawiera model, aktualny adres IP i stały adres MAC.",
+        "data": {
+          "gateway": "Wykryta bramka"
+        }
+      },
+      "manual": {
+        "title": "Dodaj bramkę ręcznie",
+        "description": "Wpisz aktualny adres bramki Alnor BRDG. Przed zapisaniem integracja potwierdzi typ urządzenia i odczyta jego adres MAC.",
+        "data": {
+          "host": "Adres IP lub nazwa hosta bramki",
+          "port": "Port Modbus TCP"
+        }
+      },
+      "discovery_confirm": {
+        "title": "Wykryto bramkę Alnor",
+        "description": "Dodać bramkę Alnor pod adresem {host} z adresem MAC {mac}?"
+      },
+      "reconfigure": {
+        "title": "Zmień konfigurację bramki Alnor",
+        "description": "Wpisz aktualny adres sieciowy. Zmiana zostanie przyjęta tylko wtedy, gdy wykryta bramka ma ten sam stały adres MAC.",
+        "data": {
+          "host": "Adres IP lub nazwa hosta bramki",
+          "port": "Port Modbus TCP"
+        }
+      }
+    },
+    "error": {
+      "no_devices_found": "Nie znaleziono zgodnej bramki Alnor.",
+      "cannot_connect_or_identify": "Nie udało się połączyć i potwierdzić bramki Alnor BRDG pod tym adresem."
+    },
+    "abort": {
+      "already_configured": "Ta bramka jest już skonfigurowana. Jej aktualny adres IP został w razie potrzeby zaktualizowany.",
+      "all_devices_configured": "Wszystkie wykryte bramki Alnor są już skonfigurowane.",
+      "cannot_connect": "Urządzenie zostało wykryte, ale nie udało się potwierdzić bramki Alnor BRDG na skonfigurowanym porcie Modbus TCP.",
+      "cannot_connect_or_identify": "Nie udało się połączyć i potwierdzić bramki Alnor BRDG.",
+      "invalid_discovery": "Dane wykrywania nie zawierają prawidłowego adresu sieciowego lub MAC.",
+      "not_configured": "Ta bramka nie jest jeszcze skonfigurowana. Dodaj ją z poziomu integracji Alnor.",
+      "wrong_gateway": "Podany adres należy do innej fizycznej bramki.",
+      "reconfigure_successful": "Ustawienia połączenia z bramką zostały zaktualizowane."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Opcje komunikacji Alnor",
+        "description": "Skonfiguruj odpytywanie, automatyczne odnajdywanie bramki po adresie MAC oraz źródło informacji o najnowszym firmware.",
+        "data": {
+          "scan_interval": "Interwał odpytywania",
+          "recovery_failure_threshold": "Liczba błędów przed odzyskiwaniem adresu",
+          "recovery_cooldown_seconds": "Przerwa między próbami odzyskiwania",
+          "firmware_manifest_url": "Adres źródła firmware BRDG"
+        },
+        "data_description": {
+          "scan_interval": "Liczba sekund pomiędzy zwykłymi odczytami danych (10–300).",
+          "recovery_failure_threshold": "Liczba kolejnych błędów komunikacji, po której integracja szuka tego samego MAC pod nowym adresem IP (1–10).",
+          "recovery_cooldown_seconds": "Minimalna liczba sekund pomiędzy pełnymi skanami odzyskiwania (30–600).",
+          "firmware_manifest_url": "Publiczny adres HTTP/HTTPS: bezpośredni plik brdg_02em23_vNN.bin, stały link przekierowujący do najnowszego pliku, katalog z listą plików .bin albo dotychczasowy JSON/tekst. Z nazwy pliku odczytywana jest liczba po literze v."
+        }
+      }
+    }
+  },
+  "entity": {
+    "fan": {
+      "ventilation": {
+        "name": "Wentylacja",
+        "state_attributes": {
+          "preset_mode": {
+            "state": {
+              "manual": "Ręczny",
+              "away": "Away",
+              "auto": "Auto",
+              "boost": "Boost"
+            }
+          }
+        }
+      }
+    },
+    "sensor": {
+      "actual_mode": {
+        "name": "Aktualny tryb pracy",
+        "state": {
+          "off": "Wyłączony",
+          "low": "Niski",
+          "medium": "Średni",
+          "high": "Wysoki",
+          "low_temporary": "Niski czasowy",
+          "medium_temporary": "Średni czasowy",
+          "high_temporary": "Wysoki czasowy",
+          "away": "Away",
+          "boost": "Boost",
+          "auto": "Auto",
+          "unrecognized": "Nierozpoznany"
+        }
+      },
+      "exhaust_fan": {
+        "name": "Wentylator wywiewny"
+      },
+      "supply_fan": {
+        "name": "Wentylator nawiewny"
+      },
+      "error_code": {
+        "name": "Kod błędu"
+      },
+      "error_description": {
+        "name": "Opis błędu",
+        "state": {
+          "none": "Brak błędu",
+          "unspecified": "Błąd nieokreślony",
+          "emergency_stop": "Zatrzymanie awaryjne",
+          "supply_fan": "Błąd wentylatora nawiewnego",
+          "sensor_x22": "Błąd czujnika X22",
+          "sensor_x23": "Błąd czujnika X23",
+          "sensor_x21": "Błąd czujnika X21",
+          "sensor_x20": "Błąd czujnika X20",
+          "fan_2": "Błąd wentylatora 2",
+          "binding_active": "Trwa wiązanie",
+          "identify_active": "Trwa identyfikacja",
+          "unrecognized": "Nierozpoznany błąd"
+        }
+      },
+      "timer_remaining": {
+        "name": "Pozostały czas"
+      },
+      "indoor_temperature": {
+        "name": "Temperatura wewnętrzna"
+      },
+      "outdoor_temperature": {
+        "name": "Temperatura zewnętrzna"
+      },
+      "exhaust_temperature": {
+        "name": "Temperatura wywiewu"
+      },
+      "supply_temperature": {
+        "name": "Temperatura nawiewu"
+      },
+      "preheater_demand": {
+        "name": "Zapotrzebowanie nagrzewnicy wstępnej"
+      },
+      "bypass_position": {
+        "name": "Pozycja bypassu"
+      },
+      "indoor_humidity": {
+        "name": "Wilgotność wewnętrzna"
+      },
+      "outdoor_humidity": {
+        "name": "Wilgotność zewnętrzna"
+      },
+      "supply_flow": {
+        "name": "Przepływ nawiewu"
+      },
+      "exhaust_flow": {
+        "name": "Przepływ wywiewu"
+      },
+      "air_quality": {
+        "name": "Jakość powietrza"
+      },
+      "co2": {
+        "name": "Dwutlenek węgla"
+      },
+      "secondary_heater_demand": {
+        "name": "Zapotrzebowanie nagrzewnicy wtórnej"
+      },
+      "filter_days": {
+        "name": "Dni do wymiany filtra"
+      },
+      "filter_percent": {
+        "name": "Pozostała trwałość filtra"
+      },
+      "exhaust_rpm": {
+        "name": "Obroty wentylatora wywiewnego"
+      },
+      "supply_rpm": {
+        "name": "Obroty wentylatora nawiewnego"
+      },
+      "battery_status_raw": {
+        "name": "Stan baterii (RAW)"
+      },
+      "co2_ventilation_demand": {
+        "name": "Zapotrzebowanie wentylacji od CO₂"
+      },
+      "humidity": {
+        "name": "Wilgotność"
+      },
+      "temperature": {
+        "name": "Temperatura"
+      },
+      "dew_point": {
+        "name": "Punkt rosy"
+      },
+      "humidity_ventilation_demand": {
+        "name": "Zapotrzebowanie wentylacji od wilgotności"
+      },
+      "binding_status": {
+        "name": "Status wiązania",
+        "state": {
+          "idle": "Bezczynny",
+          "outgoing_waiting": "Oczekiwanie na urządzenie",
+          "outgoing_success": "Urządzenie powiązane",
+          "incoming_waiting": "Przychodzące żądanie wiązania",
+          "incoming_success": "Wiązanie przychodzące zakończone",
+          "no_response": "Brak odpowiedzi",
+          "incompatible": "Urządzenie niezgodne",
+          "device_list_full": "Lista urządzeń pełna",
+          "invalid_uid": "Nieprawidłowy UID",
+          "failed_104": "Wiązanie nieudane (104)",
+          "failed_105": "Wiązanie nieudane (105)",
+          "aborted": "Przerwane",
+          "failed_201": "Wiązanie nieudane (201)",
+          "unrecognized": "Nierozpoznany"
+        }
+      },
+      "bound_device_count": {
+        "name": "Liczba powiązanych urządzeń"
+      },
+      "gateway_firmware_version": {
+        "name": "Wersja firmware BRDG"
+      },
+      "rf_product_type": {
+        "name": "Typ produktu"
+      },
+      "rf_current_uid": {
+        "name": "Aktualny UID Modbus"
+      },
+      "rf_firmware_version": {
+        "name": "Wersja firmware"
+      }
+    },
+    "binary_sensor": {
+      "rf_communication_error": {
+        "name": "Błąd komunikacji RF"
+      },
+      "fault": {
+        "name": "Awaria"
+      },
+      "value_error": {
+        "name": "Błąd wartości"
+      },
+      "filter_dirty": {
+        "name": "Wymagana wymiana filtra"
+      },
+      "defrost": {
+        "name": "Odszranianie"
+      },
+      "co2_sensor_error": {
+        "name": "Błąd czujnika CO₂"
+      },
+      "humidity_sensor_error": {
+        "name": "Błąd czujnika wilgotności"
+      }
+    },
+    "select": {
+      "binding_model": {
+        "name": "Model wiązanego urządzenia"
+      },
+      "binding_uid": {
+        "name": "Docelowy UID"
+      },
+      "requested_mode": {
+        "name": "Zadany tryb pracy",
+        "state": {
+          "off": "Wyłączony",
+          "away": "Away",
+          "low": "Niski",
+          "medium": "Średni",
+          "high": "Wysoki",
+          "auto": "Auto",
+          "boost": "Boost"
+        }
+      },
+      "requested_bypass_mode": {
+        "name": "Zadany tryb bypassu",
+        "state": {
+          "closed": "Zamknięty",
+          "open": "Otwarty",
+          "auto": "Auto"
+        }
+      }
+    },
+    "number": {
+      "standby_supply": {
+        "name": "Nawiew w trybie czuwania"
+      },
+      "standby_exhaust": {
+        "name": "Wywiew w trybie czuwania"
+      },
+      "low_supply": {
+        "name": "Nawiew na biegu niskim"
+      },
+      "low_exhaust": {
+        "name": "Wywiew na biegu niskim"
+      },
+      "medium_supply": {
+        "name": "Nawiew na biegu średnim"
+      },
+      "medium_exhaust": {
+        "name": "Wywiew na biegu średnim"
+      },
+      "high_supply": {
+        "name": "Nawiew na biegu wysokim"
+      },
+      "high_exhaust": {
+        "name": "Wywiew na biegu wysokim"
+      },
+      "boost_supply": {
+        "name": "Nawiew w trybie Boost"
+      },
+      "boost_exhaust": {
+        "name": "Wywiew w trybie Boost"
+      }
+    },
+    "button": {
+      "start_binding": {
+        "name": "Powiąż urządzenie"
+      },
+      "abort_binding": {
+        "name": "Przerwij wiązanie"
+      },
+      "rescan_devices": {
+        "name": "Odśwież powiązane urządzenia"
+      },
+      "reset_filter": {
+        "name": "Resetuj licznik filtra"
+      },
+      "test_unbind_method_a": {
+        "name": "TEST odwiązania A (komenda 2)"
+      },
+      "test_unbind_method_b": {
+        "name": "TEST odwiązania B (komenda 4)"
+      }
+    },
+    "update": {
+      "gateway_firmware": {
+        "name": "Firmware BRDG"
+      }
+    }
+  },
+  "exceptions": {
+    "command_failed": {
+      "message": "Nie udało się wysłać polecenia do urządzenia Alnor."
+    },
+    "uid_out_of_range": {
+      "message": "UID musi mieścić się w zakresie od 2 do 247."
+    },
+    "uid_already_occupied": {
+      "message": "UID {uid} jest już zajęty."
+    },
+    "invalid_preset_mode": {
+      "message": "Tryb specjalny {preset_mode} nie jest obsługiwany."
+    },
+    "invalid_binding_model": {
+      "message": "Model urządzenia {model} nie może zostać powiązany przez tę integrację."
+    },
+    "invalid_mode": {
+      "message": "Tryb pracy {mode} nie jest obsługiwany."
+    },
+    "invalid_bypass_mode": {
+      "message": "Tryb bypassu {mode} nie jest obsługiwany."
+    },
+    "binding_in_progress": {
+      "message": "Operacja wiązania już trwa."
+    },
+    "percentage_out_of_range": {
+      "message": "Wartość procentowa musi mieścić się w zakresie od 0 do 100%."
+    },
+    "invalid_unbind_test_method": {
+      "message": "Wybrano nieobsługiwaną metodę testowego odwiązania."
+    },
+    "uid_not_bound": {
+      "message": "UID {uid} nie jest już zgłaszany przez BRDG jako powiązany."
+    },
+    "unbind_test_no_effect": {
+      "message": "Test odwiązania {method} nie usunął UID {uid} z BRDG. Wysłano komendę przerwania, aby zakończyć ewentualny stan przejściowy."
+    }
+  },
+  "issues": {
+    "gateway_unreachable": {
+      "title": "Bramka Alnor jest niedostępna",
+      "description": "Home Assistant nie może komunikować się z bramką Alnor rozpoznaną wcześniej po adresie MAC {mac}. Ostatni znany adres to {host}. Sprawdź zasilanie, połączenie Ethernet, konfigurację DHCP i port TCP 502. Integracja będzie nadal automatycznie szukać tego samego adresu MAC."
+    },
+    "invalid_rf_identity": {
+      "title": "Nieprawidłowa tożsamość urządzenia RF",
+      "description": "Urządzenie widoczne obecnie pod UID {uid} zgłasza nieprawidłowy adres RF {rf_address}. Nie można nadać mu stabilnej tożsamości w Home Assistant. Sprawdź wiązanie i oprogramowanie urządzenia."
+    }
+  }
+}
