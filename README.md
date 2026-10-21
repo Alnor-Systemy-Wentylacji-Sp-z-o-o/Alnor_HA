@@ -157,7 +157,11 @@ The integration normally updates it automatically by MAC. If it remains unavaila
 
 ### Duplicate devices after an older version
 
-Version 1.8 performs one-time cleanup of legacy IP/UID registry entries. A remaining inactive device can be removed from its three-dot menu. Active MAC/RF devices are protected from removal.
+Version 1.8 performs one-time cleanup of legacy IP/UID registry entries. A remaining inactive device can be removed from its three-dot menu. The BRDG hub is protected from direct removal.
+
+### Remove an RF device from Home Assistant
+
+Use **Delete** in the RF device's three-dot menu. The integration remembers its RF identity for this gateway, so restarts, rescans and UID changes do not add it again. This only removes it from Home Assistant: its BRDG binding remains and its UID is still occupied. Devices removed before version 1.9.12 must be deleted once more after updating to save this preference.
 
 ### RF device shows no entities
 

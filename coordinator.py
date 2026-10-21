@@ -29,6 +29,7 @@ from .const import (
     CONF_FIRMWARE_MANIFEST_CACHE,
     CONF_FIRMWARE_MANIFEST_URL,
     CONF_LATEST_BRDG_FIRMWARE_VERSION,
+    CONF_IGNORED_RF_DEVICES,
     CO2_SENSOR_PRODUCTS,
     VMI_CO2_SENSOR_PRODUCTS,
     VMS_CO2_SENSOR_PRODUCTS,
@@ -980,6 +981,8 @@ class AlnorCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 
                 self._async_delete_invalid_rf_issue(uid)
                 rf_unique_id = f"{rf_address:08x}"
+                if rf_unique_id in self.entry.data.get(CONF_IGNORED_RF_DEVICES, []):
+                    continue
                 if product not in SUPPORTED_PRODUCTS:
                     devices[uid] = {
                         "uid": uid,
@@ -1238,6 +1241,15 @@ class AlnorCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                     stale_uid,
                     keep_uid,
                 )
+
+            # A device may have been removed in HA while this snapshot awaited
+            # Modbus reads. Recheck the persisted list before publishing it.
+            ignored = set(self.entry.data.get(CONF_IGNORED_RF_DEVICES, []))
+            devices = {
+                uid: device
+                for uid, device in devices.items()
+                if device.get("rf_unique_id") not in ignored
+            }
 
             return {
                 "hub": {

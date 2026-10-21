@@ -19,6 +19,10 @@ Ta wersja komunikuje się lokalnie z bramką Alnor BRDG przez Modbus TCP i tworz
 
 Jeżeli ten sam adres RF pojawi się pod innym UID, integracja zachowuje tę samą tożsamość urządzenia i przełącza komunikację na nowy UID. Stary, niepowiązany wpis jest usuwany z rejestru urządzeń i encji.
 
+## Usuwanie urządzenia RF z Home Assistant
+
+Wybierz **Usuń** w menu urządzenia RF. Integracja zapamięta jego adres RF dla tej bramki, dzięki czemu restart, ponowne skanowanie i zmiana UID nie dodadzą go ponownie. Powiązanie w BRDG pozostaje bez zmian, a UID nadal jest zajęty. Urządzenie usunięte przed wersją 1.9.12 trzeba po aktualizacji usunąć jeszcze raz, aby zapamiętać ten wybór.
+
 ## Wiele bramek
 
 Każda fizyczna BRDG tworzy osobny wpis integracji. Lista konfiguratora pokazuje model, adres IP oraz MAC. Po zmianie adresu DHCP integracja automatycznie szuka zapisanej bramki po MAC, potwierdza ją na porcie 502 i aktualizuje adres bez tworzenia nowych encji.

@@ -12,6 +12,7 @@ from homeassistant.exceptions import ConfigEntryNotReady
 from homeassistant.helpers import device_registry as dr, entity_registry as er
 
 from .const import (
+    CONF_IGNORED_RF_DEVICES,
     CONF_MAC,
     CONF_REGISTRY_CLEANUP_VERSION,
     CONF_RF_UID_MAP,
@@ -441,14 +442,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 async def async_remove_config_entry_device(
     hass: HomeAssistant, entry: ConfigEntry, device_entry: dr.DeviceEntry
 ) -> bool:
-    """Allow Home Assistant to remove RF child devices from its registry.
-
-    The physical RF binding in BRDG is intentionally left untouched here.
-    Removing a child device from Home Assistant must not fail with
-    "rejected by integration"; if the device is still bound to BRDG it can
-    be discovered again by a later integration reload/rescan. The BRDG hub
-    itself remains protected because it is the config-entry owner.
-    """
+    """Remember RF child removals without changing the physical BRDG binding."""
     domain_values = {
         value for domain, value in device_entry.identifiers if domain == DOMAIN
     }
@@ -460,6 +454,45 @@ async def async_remove_config_entry_device(
             device_entry.name_by_user or device_entry.name,
         )
         return False
+
+    rf_ids = {
+        match.group(1).lower()
+        for value in domain_values
+        if (match := re.fullmatch(r"rf_([0-9a-fA-F]{8})", value))
+    }
+    # Resolve legacy UID-based registry rows to RF identities when possible.
+    legacy_uids = {
+        int(match.group(1))
+        for value in domain_values
+        if (match := re.search(r"_uid_(\d+)$", value))
+    }
+    previous_map = entry.data.get(CONF_RF_UID_MAP, {})
+    rf_ids.update(
+        str(rf_id) for rf_id, uid in previous_map.items() if int(uid) in legacy_uids
+    )
+    coordinator: AlnorCoordinator | None = getattr(entry, "runtime_data", None)
+    if coordinator is not None and coordinator.data:
+        rf_ids.update(
+            str(device["rf_unique_id"])
+            for uid, device in coordinator.data.get("devices", {}).items()
+            if int(uid) in legacy_uids and device.get("rf_unique_id")
+        )
+
+    if rf_ids:
+        new_data = dict(entry.data)
+        ignored = set(new_data.get(CONF_IGNORED_RF_DEVICES, [])) | rf_ids
+        new_data[CONF_IGNORED_RF_DEVICES] = sorted(ignored)
+        new_data[CONF_RF_UID_MAP] = {
+            rf_id: uid for rf_id, uid in previous_map.items() if rf_id not in ignored
+        }
+        hass.config_entries.async_update_entry(entry, data=new_data)
+        # Prevent a concurrent identity sync from reloading this removed device.
+        # Keep hub UIDs occupied: the physical BRDG bindings still exist.
+        if coordinator is not None and coordinator.data:
+            devices = coordinator.data.get("devices", {})
+            for uid, device in list(devices.items()):
+                if device.get("rf_unique_id") in ignored or int(uid) in legacy_uids:
+                    devices.pop(uid)
 
     _LOGGER.info(
         "Allowing Home Assistant registry removal of Alnor child device %s with identifiers %s",

@@ -8,7 +8,7 @@ from typing import Any
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 
-from .const import CONF_MAC, CONF_RF_UID_MAP
+from .const import CONF_IGNORED_RF_DEVICES, CONF_MAC, CONF_RF_UID_MAP
 from .coordinator import AlnorCoordinator
 
 REDACTED = "**REDACTED**"
@@ -44,6 +44,10 @@ async def async_get_config_entry_diagnostics(
         entry_data[CONF_RF_UID_MAP] = {
             REDACTED: uid for uid in entry_data[CONF_RF_UID_MAP].values()
         }
+    if CONF_IGNORED_RF_DEVICES in entry_data:
+        entry_data[CONF_IGNORED_RF_DEVICES] = [
+            REDACTED for _ in entry_data[CONF_IGNORED_RF_DEVICES]
+        ]
     if "host" in entry_data:
         entry_data["host"] = REDACTED
 

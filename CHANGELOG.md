@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.9.12
+
+- Removing an RF device in Home Assistant now persists its RF identity so restarts, rescans and UID changes do not recreate it.
+- The physical BRDG binding remains unchanged and its UID stays occupied.
+- Redacted the saved list of removed RF identities in diagnostics.
+
 ## 1.9.11
 
 - Removed both experimental unbind methods (commands 2 and 4) after hardware tests showed neither worked.
