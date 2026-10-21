@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.9.11
+
+- Removed both experimental unbind methods (commands 2 and 4) after hardware tests showed neither worked.
+- Removed their buttons and translations, and automatically clean up saved test-button entities during setup.
+
 ## 1.9.11b1 - TEST
 - Added two experimental per-device unbind buttons:
   - Method A writes `(UID << 8) | 2` to BRDG register 43004.

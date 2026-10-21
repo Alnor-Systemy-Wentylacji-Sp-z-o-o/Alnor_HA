@@ -35,15 +35,6 @@ async def async_setup_entry(
         if device.get("supported") and device.get("device_type") == "vmd"
     )
 
-    # TEST BUILD ONLY: expose two deliberately explicit candidate unbind
-    # commands on every supported RF device. They are separate buttons so a
-    # test can be performed on one chosen UID without touching other devices.
-    for uid, device in coordinator.data.get("devices", {}).items():
-        if not device.get("supported"):
-            continue
-        entities.append(AlnorTestUnbindButton(coordinator, uid, 2))
-        entities.append(AlnorTestUnbindButton(coordinator, uid, 4))
-
     async_add_entities(entities)
 
 
@@ -164,23 +155,3 @@ class AlnorResetFilterButton(AlnorRfEntity, ButtonEntity):
         if self._confirm_task and not self._confirm_task.done():
             self._confirm_task.cancel()
         await super().async_will_remove_from_hass()
-
-
-class AlnorTestUnbindButton(AlnorRfEntity, ButtonEntity):
-    """TEST BUILD: try one candidate BRDG unbind command."""
-
-    _attr_entity_category = EntityCategory.CONFIG
-
-    def __init__(
-        self, coordinator: AlnorCoordinator, uid: int, command_type: int
-    ) -> None:
-        if command_type not in (2, 4):
-            raise ValueError("Unsupported unbind test command")
-        self._command_type = command_type
-        method = "a" if command_type == 2 else "b"
-        self._attr_translation_key = f"test_unbind_method_{method}"
-        super().__init__(coordinator, uid, f"test_unbind_method_{method}")
-
-    async def async_press(self) -> None:
-        """Run one controlled candidate unbind test for this RF UID."""
-        await self.coordinator.async_test_unbind(self.uid, self._command_type)

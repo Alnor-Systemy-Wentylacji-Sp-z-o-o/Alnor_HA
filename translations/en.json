@@ -338,12 +338,6 @@
       },
       "reset_filter": {
         "name": "Reset filter counter"
-      },
-      "test_unbind_method_a": {
-        "name": "TEST unbind A (command 2)"
-      },
-      "test_unbind_method_b": {
-        "name": "TEST unbind B (command 4)"
       }
     },
     "update": {
@@ -379,15 +373,6 @@
     },
     "percentage_out_of_range": {
       "message": "The percentage value must be between 0 and 100%."
-    },
-    "invalid_unbind_test_method": {
-      "message": "Unsupported experimental unbind method selected."
-    },
-    "uid_not_bound": {
-      "message": "UID {uid} is no longer reported by the BRDG as bound."
-    },
-    "unbind_test_no_effect": {
-      "message": "Unbind test {method} did not remove UID {uid} from the BRDG. The normal abort command was sent to clear any transient state."
     }
   },
   "issues": {

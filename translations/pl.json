@@ -338,12 +338,6 @@
       },
       "reset_filter": {
         "name": "Resetuj licznik filtra"
-      },
-      "test_unbind_method_a": {
-        "name": "TEST odwiązania A (komenda 2)"
-      },
-      "test_unbind_method_b": {
-        "name": "TEST odwiązania B (komenda 4)"
       }
     },
     "update": {
@@ -379,15 +373,6 @@
     },
     "percentage_out_of_range": {
       "message": "Wartość procentowa musi mieścić się w zakresie od 0 do 100%."
-    },
-    "invalid_unbind_test_method": {
-      "message": "Wybrano nieobsługiwaną metodę testowego odwiązania."
-    },
-    "uid_not_bound": {
-      "message": "UID {uid} nie jest już zgłaszany przez BRDG jako powiązany."
-    },
-    "unbind_test_no_effect": {
-      "message": "Test odwiązania {method} nie usunął UID {uid} z BRDG. Wysłano komendę przerwania, aby zakończyć ewentualny stan przejściowy."
     }
   },
   "issues": {

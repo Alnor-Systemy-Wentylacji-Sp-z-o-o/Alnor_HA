@@ -338,6 +338,19 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     await _async_cleanup_legacy_registry_devices(hass, entry, coordinator)
 
     entity_registry = er.async_get(hass)
+    # Remove experimental unbind buttons left in the registry by the test build.
+    for entity in list(
+        er.async_entries_for_config_entry(entity_registry, entry.entry_id)
+    ):
+        if (
+            entity.domain == "button"
+            and entity.platform == DOMAIN
+            and entity.unique_id.endswith(
+                ("_test_unbind_method_a", "_test_unbind_method_b")
+            )
+        ):
+            entity_registry.async_remove(entity.entity_id)
+
     obsolete_ids = {
         f"{coordinator.host}_hub_binding_uid",
         f"{coordinator.gateway_identity}_hub_binding_uid",
