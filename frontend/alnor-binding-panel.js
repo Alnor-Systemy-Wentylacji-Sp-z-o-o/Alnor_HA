@@ -4,7 +4,11 @@ const BINDING_GUIDES = {
   "VMD-02RPS66-2": {
     name: "Rekuperator",
     instructions: [
-      { text: "Wyłącz rekuperator z zasilania, a następnie włącz ponownie." },
+      {
+        text: "Wyłącz rekuperator z zasilania, a następnie włącz ponownie.",
+        image: "images/Rekuperator.gif",
+        alt: "Wyłączenie i ponowne włączenie zasilania rekuperatora",
+      },
       { text: "Dioda na rekuperatorze powinna świecić stałym zielonym światłem." },
     ],
   },
