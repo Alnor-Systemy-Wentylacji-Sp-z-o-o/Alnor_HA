@@ -4,8 +4,13 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 let Panel;
+let now = 100000;
+let timer;
 const nodes = {};
 vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../frontend/alnor-binding-panel.js'), 'utf8'), {
+  Date: {now: () => now},
+  setTimeout: callback => {timer = callback; return 1;},
+  clearTimeout: () => {timer = undefined;},
   HTMLElement: class {
     attachShadow() { this.shadowRoot = {innerHTML: '', getElementById: id => nodes[id] ||= {}}; }
   },
@@ -47,5 +52,35 @@ vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../frontend/alnor-bindi
   panel.render();
   assert.match(panel.shadowRoot.innerHTML, /id="abort" >Przerwij wiązanie/);
   assert.doesNotMatch(panel.shadowRoot.innerHTML, /id="return"/);
+  panel.step = 3;
+  panel.uid = '8';
+  await panel.start();
+  assert.equal(panel.resultDeadline, now + 30000);
+  panel._hass.states['sensor.binding_status'].state = 'no_response';
+  panel.render();
+  assert.match(panel.shadowRoot.innerHTML, /Pozostało: 30 s/);
+  assert.match(panel.shadowRoot.innerHTML, /max="30" value="0"/);
+  assert.doesNotMatch(panel.shadowRoot.innerHTML, /Brak odpowiedzi urządzenia/);
+  assert.match(panel.shadowRoot.innerHTML, /id="abort"/);
+  now += 15000;
+  timer();
+  assert.match(panel.shadowRoot.innerHTML, /Pozostało: 15 s/);
+  assert.match(panel.shadowRoot.innerHTML, /max="30" value="15"/);
+  panel._hass.states['sensor.binding_status'].state = 'outgoing_success';
+  panel.render();
+  assert.doesNotMatch(panel.shadowRoot.innerHTML, /Wiązanie zakończone/);
+  now += 15000;
+  timer();
+  assert.match(panel.shadowRoot.innerHTML, /Wiązanie zakończone/);
+  assert.doesNotMatch(panel.shadowRoot.innerHTML, /<progress/);
+  assert.equal(timer, undefined);
+  panel.resultDeadline = now + 30000;
+  panel.scheduleResult();
+  panel.disconnectedCallback();
+  assert.equal(timer, undefined);
+  panel.connectedCallback();
+  assert.equal(typeof timer, 'function');
+  await panel.abort();
+  assert.equal(timer, undefined);
   console.log('OK: never-pressed buttons, unavailable abort, terminal outcomes, return without commands, active abort');
 })().catch(error => { console.error(error); process.exitCode = 1; });

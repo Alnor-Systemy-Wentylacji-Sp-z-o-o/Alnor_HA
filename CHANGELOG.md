@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.9.16
+
+- Hide previous gateway binding results for 30 seconds after starting a new attempt, while keeping cancellation available. Refresh the result display when the waiting period ends.
+
 ## 1.9.15
 
 - Treat never-pressed HA buttons as available in the binding wizard.
