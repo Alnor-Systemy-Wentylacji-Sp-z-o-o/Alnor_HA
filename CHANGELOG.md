@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.9.19
+
+- Use consistent shaded instruction and hint blocks throughout the recuperator and CO2 sensor binding guides.
+
 ## 1.9.18
 
 - Clarify the HRQ-SENS-CO2 preparation instructions and remove their list numbering.
