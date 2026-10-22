@@ -29,7 +29,7 @@ async def async_setup_frontend(hass: HomeAssistant) -> None:
         require_admin=True,
         config={"_panel_custom": {
             "name": "alnor-binding-panel",
-            "module_url": f"{STATIC_URL}/alnor-binding-panel.js?v=1.9.19",
+            "module_url": f"{STATIC_URL}/alnor-binding-panel.js?v=1.9.20",
         }},
     )
     async_register_built_in_panel(

@@ -41,10 +41,12 @@ vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../frontend/alnor-bindi
     panel.message = 'Wysłano polecenie wiązania. Poczekaj na wynik bramki.';
     panel._hass.states['sensor.binding_status'].state = state;
     panel.render();
-    assert.match(panel.shadowRoot.innerHTML, /id="return"/);
+    assert.match(panel.shadowRoot.innerHTML, state === 'outgoing_success' ? /id="done"/ : /id="return"/);
     assert.doesNotMatch(panel.shadowRoot.innerHTML, /Poczekaj na wynik/);
-    nodes.return.onclick();
-    assert.equal(panel.step, 2);
+    if (state === 'outgoing_success') nodes['new-device'].onclick();
+    else nodes.return.onclick();
+    assert.equal(panel.step, state === 'outgoing_success' ? 1 : 2);
+    assert.equal(panel.uid, '');
     assert.equal(calls.length, 1);
   }
   panel.step = 4;
@@ -108,6 +110,7 @@ vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../frontend/alnor-bindi
   panel._hass.states['sensor.binding_status'].state = 'incoming_success';
   timer();
   assert.match(panel.shadowRoot.innerHTML, /Wiązanie zakończone/);
-  assert.match(panel.shadowRoot.innerHTML, /id="return"/);
+  assert.match(panel.shadowRoot.innerHTML, /id="done"/);
+  assert.doesNotMatch(panel.shadowRoot.innerHTML, /id="return"/);
   console.log('OK: never-pressed buttons, unavailable abort, terminal outcomes, return without commands, active abort');
 })().catch(error => { console.error(error); process.exitCode = 1; });

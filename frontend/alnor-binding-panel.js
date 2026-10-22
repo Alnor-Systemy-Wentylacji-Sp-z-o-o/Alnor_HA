@@ -141,6 +141,7 @@ class AlnorBindingPanel extends HTMLElement {
     const waiting = this.waitingForResult();
     const remaining = Math.max(0, Math.min(30, Math.ceil(((this.resultDeadline || 0) - Date.now()) / 1000)));
     const finished = result && !waiting && this.bindingFinished();
+    const success = finished && ["outgoing_success", "incoming_success"].includes(this.state("binding_status")?.state);
     this.shadowRoot.innerHTML = `
       <style>
         :host{display:block;color:var(--primary-text-color);background:var(--primary-background-color);min-height:100vh;font:16px system-ui}
@@ -158,9 +159,9 @@ class AlnorBindingPanel extends HTMLElement {
       ${this.step === 3 ? `<ol class="${guide.confirmation ? 'unnumbered' : ''}">${guide.instructions.map(item=>`<li><p class="notice">${escapeHtml(item.text)}</p>${item.image ? `<figure><img src="/alnor_brdg_discovery_static/${escapeHtml(item.image)}" alt="${escapeHtml(item.alt || item.text)}">${item.caption ? `<figcaption>${escapeHtml(item.caption)}</figcaption>` : ""}</figure>` : ""}</li>`).join("")}</ol><p class="notice">${guide.confirmation ? "Po wprowadzeniu czujnika w tryb wiązania kliknij „Zrobione”, aby rozpocząć proces wiązania po stronie bramki." : "Kiedy dioda świeci stałym zielonym światłem, kliknij Dalej, aby rozpocząć próbę powiązania."}</p>` : ""}
       ${result && !waiting && this.entity("binding_status") ? `<p class="notice" role="status">Stan zgłaszany przez bramkę: ${escapeHtml(({idle:"Bezczynna",outgoing_waiting:"Oczekiwanie na urządzenie",incoming_waiting:"Oczekiwanie na urządzenie",outgoing_success:"Wiązanie zakończone",incoming_success:"Wiązanie zakończone",no_response:"Brak odpowiedzi urządzenia",incompatible:"Niekompatybilne urządzenie",device_list_full:"Lista urządzeń jest pełna",invalid_uid:"Nieprawidłowy UID",aborted:"Przerwano"})[this.state("binding_status")?.state] || "Status niedostępny lub błąd wiązania")}</p>` : ""}
       ${confirming ? `<p class="notice">${escapeHtml(guide.confirmation)}</p>${guide.confirmationImage ? `<figure><img src="/alnor_brdg_discovery_static/${escapeHtml(guide.confirmationImage)}" alt="${escapeHtml(guide.confirmationImageAlt || guide.confirmation)}"></figure>` : ""}${guide.confirmationHint ? `<p class="notice">${escapeHtml(guide.confirmationHint)}</p>` : ""}` : ""}
-      ${waiting ? `<div class="notice"><p>Trwa próba wiązania. Wynik zostanie wyświetlony po 30 sekundach.</p><p><strong>Pozostało: ${remaining} s</strong></p><progress aria-label="Czas oczekiwania na wynik wiązania" max="30" value="${30 - remaining}"></progress></div>` : finished ? `<p class="notice">Próba wiązania została zakończona. Możesz wrócić do konfiguracji.</p>` : this.message ? `<p class="notice" role="status">${escapeHtml(this.message)}</p>` : ""}
+      ${waiting ? `<div class="notice"><p>Trwa próba wiązania. Wynik zostanie wyświetlony po 30 sekundach.</p><p><strong>Pozostało: ${remaining} s</strong></p><progress aria-label="Czas oczekiwania na wynik wiązania" max="30" value="${30 - remaining}"></progress></div>` : finished ? `<p class="notice">${success ? `Urządzenie zostało powiązane z UID ${escapeHtml(this.uid)}. Konfiguracja jest zakończona.` : "Próba wiązania nie zakończyła się sukcesem. Możesz spróbować ponownie."}</p>` : this.message ? `<p class="notice" role="status">${escapeHtml(this.message)}</p>` : ""}
       ${!ready && this.step < 4 ? `<p class="notice">${this.loading ? "Wczytywanie bramek…" : "Brak dostępnych encji wiązania. Sprawdź połączenie z bramką i czy encje są włączone."}</p>` : ""}
-      <footer>${this.step > 1 && this.step < 4 ? `<button id="back" ${disabled}>Wstecz</button>` : ""}${this.step < 4 ? `<button class="primary" id="next" ${this.busy || !ready || (this.step===2 && !ids.includes(this.uid)) ? "disabled" : ""}>${this.busy ? "Wysyłanie…" : this.step===3 ? (guide.confirmation ? "Zrobione" : "Dalej — powiąż urządzenie") : "Dalej"}</button>` : finished ? `<button id="return" ${disabled}>Wróć do konfiguracji</button>` : ` ${confirming ? `<button class="primary" id="confirm" ${disabled}>Zrobione — sprawdź wiązanie</button>` : ""}<button id="abort" ${this.busy || !this.available("abort_binding") ? "disabled" : ""}>Przerwij wiązanie</button>`}</footer></article></main>`;
+      <footer>${this.step > 1 && this.step < 4 ? `<button id="back" ${disabled}>Wstecz</button>` : ""}${this.step < 4 ? `<button class="primary" id="next" ${this.busy || !ready || (this.step===2 && !ids.includes(this.uid)) ? "disabled" : ""}>${this.busy ? "Wysyłanie…" : this.step===3 ? (guide.confirmation ? "Zrobione" : "Dalej — powiąż urządzenie") : "Dalej"}</button>` : finished ? (success ? `<button id="new-device" ${disabled}>Powiąż kolejne urządzenie</button><button class="primary" id="done" ${disabled}>Zakończ</button>` : `<button id="return" ${disabled}>Spróbuj ponownie</button>`) : ` ${confirming ? `<button class="primary" id="confirm" ${disabled}>Zrobione — sprawdź wiązanie</button>` : ""}<button id="abort" ${this.busy || !this.available("abort_binding") ? "disabled" : ""}>Przerwij wiązanie</button>`}</footer></article></main>`;
     const on = (id, event, handler) => { const el=this.shadowRoot.getElementById(id); if(el) el[event]=handler; };
     on("menu", "onclick", ()=>this.dispatchEvent(new CustomEvent("hass-toggle-menu", {bubbles:true,composed:true})));
     on("gateway", "onchange", e=>{this.gateway=e.target.value;this.uid="";this.render();});
@@ -170,7 +171,17 @@ class AlnorBindingPanel extends HTMLElement {
     on("next", "onclick", ()=>{if(this.step===3)this.start();else {this.step++;this.message="";this.render();}});
     on("confirm", "onclick", ()=>this.confirmDevice());
     on("abort", "onclick", ()=>this.abort());
-    on("return", "onclick", ()=>{if(this.busy)return;this.step=2;this.message="";this.render();});
+    on("new-device", "onclick", ()=>{
+      if(this.busy)return;
+      clearTimeout(this.resultTimer);
+      this.resultDeadline=0;this.step=1;this.uid="";this.message="";this.render();
+    });
+    on("done", "onclick", ()=>{
+      if(this.busy)return;
+      window.history.pushState(null, "", `/config/devices/device/${encodeURIComponent(this.gateway)}`);
+      window.dispatchEvent(new Event("location-changed"));
+    });
+    on("return", "onclick", ()=>{if(this.busy)return;this.step=2;this.uid="";this.message="";this.render();});
   }
 }
 if (!customElements.get("alnor-binding-panel")) customElements.define("alnor-binding-panel", AlnorBindingPanel);

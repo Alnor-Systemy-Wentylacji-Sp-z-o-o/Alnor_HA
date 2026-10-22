@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.9.20
+
+- Finish successful binding on a clear success screen with actions to open the gateway or bind another device from step one.
+- Reserve UID selection retries for failed attempts and clear the previous UID when restarting.
+
 ## 1.9.19
 
 - Use consistent shaded instruction and hint blocks throughout the recuperator and CO2 sensor binding guides.
