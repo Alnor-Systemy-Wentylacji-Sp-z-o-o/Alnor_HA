@@ -1,6 +1,17 @@
 // Add model-specific instructions and optional images here.
 // Image paths are relative to the integration's frontend directory.
 const BINDING_GUIDES = {
+  "VMS-02C05": {
+    name: "HRQ-SENS-CO2 — czujnik natynkowy",
+    confirmation: "Potwierdź wiązanie poprzez pojedyncze wciśnięcie przycisku na czujniku.",
+    instructions: [
+      {
+        text: "Wprowadź czujnik w tryb wiązania: przejdź do wyboru „Comfort”, a następnie przytrzymaj przycisk przez 5 sekund. Dioda sygnalizacyjna powinna świecić naprzemiennie na zielono i czerwono.",
+        image: "images/CO2_Nadtynkowy.gif",
+        alt: "Wprowadzanie natynkowego czujnika CO₂ w tryb wiązania",
+      },
+    ],
+  },
   "VMD-02RPS66-2": {
     name: "Rekuperator",
     instructions: [
@@ -33,8 +44,17 @@ class AlnorBindingPanel extends HTMLElement {
   }
   connectedCallback() { this.scheduleResult(); }
   disconnectedCallback() { clearTimeout(this.resultTimer); }
+  resultStep() { return BINDING_GUIDES[this.model].confirmation ? 5 : 4; }
+  confirmDevice() {
+    if (this.busy || this.step !== 4 || !BINDING_GUIDES[this.model].confirmation) return;
+    this.step = 5;
+    this.resultDeadline = Date.now() + 30000;
+    this.message = "";
+    this.scheduleResult();
+    this.render();
+  }
   waitingForResult() {
-    return this.step === 4 && Date.now() < (this.resultDeadline || 0);
+    return this.step === this.resultStep() && Date.now() < (this.resultDeadline || 0);
   }
   scheduleResult() {
     clearTimeout(this.resultTimer);
@@ -86,9 +106,11 @@ class AlnorBindingPanel extends HTMLElement {
       await this._hass.callService("select", "select_option", {entity_id: this.entity("binding_uid_select"), option: this.uid});
       await this._hass.callService("button", "press", {entity_id: this.entity("start_binding")});
       this.step = 4;
-      this.resultDeadline = Date.now() + 30000;
+      this.resultDeadline = BINDING_GUIDES[this.model].confirmation ? 0 : Date.now() + 30000;
       this.scheduleResult();
-      this.message = "Wysłano polecenie wiązania. Poczekaj na wynik bramki.";
+      this.message = BINDING_GUIDES[this.model].confirmation
+        ? "Bramka rozpoczęła wiązanie. Teraz potwierdź je na czujniku, a następnie kliknij poniżej „Zrobione — sprawdź wiązanie”."
+        : "Wysłano polecenie wiązania. Poczekaj na wynik bramki.";
     } catch (error) { this.message = `Nie udało się rozpocząć wiązania: ${error.message || error}`; }
     finally { this.busy = false; this.render(); }
   }
@@ -106,12 +128,16 @@ class AlnorBindingPanel extends HTMLElement {
   render() {
     if (!this._hass) return;
     const guide = BINDING_GUIDES[this.model];
+    const confirming = this.step === 4 && Boolean(guide.confirmation);
+    const result = this.step === this.resultStep();
+    const steps = ["Model", "Docelowy UID", "Przygotowanie", ...(guide.confirmation ? ["Potwierdzenie"] : []), "Wiązanie"];
+    const titles = ["Wybierz urządzenie", "Wybierz docelowy UID", "Przygotuj urządzenie", ...(guide.confirmation ? ["Potwierdź wiązanie na czujniku"] : []), "Próba powiązania"];
     const ids = this.freeUids();
     const ready = ["binding_model", "binding_uid_select", "start_binding"].every(key => this.available(key));
     const disabled = this.busy ? "disabled" : "";
     const waiting = this.waitingForResult();
     const remaining = Math.max(0, Math.min(30, Math.ceil(((this.resultDeadline || 0) - Date.now()) / 1000)));
-    const finished = this.step === 4 && !waiting && this.bindingFinished();
+    const finished = result && !waiting && this.bindingFinished();
     this.shadowRoot.innerHTML = `
       <style>
         :host{display:block;color:var(--primary-text-color);background:var(--primary-background-color);min-height:100vh;font:16px system-ui}
@@ -121,22 +147,24 @@ class AlnorBindingPanel extends HTMLElement {
         button{padding:12px 18px;border:0;border-radius:8px;cursor:pointer;font:inherit;background:var(--secondary-background-color);color:inherit}button.primary{background:var(--primary-color);color:var(--text-primary-color,#fff)}button:disabled{opacity:.45;cursor:default}footer{display:flex;gap:12px;justify-content:flex-end;margin-top:28px}li{margin:18px 0;line-height:1.6}img{max-width:100%;max-height:360px;border-radius:10px}.notice{line-height:1.6;padding:14px;background:var(--secondary-background-color);border-radius:8px}figcaption{font-size:14px}
         progress{display:block;width:100%;height:14px;accent-color:var(--primary-color)}
       </style><main><header><button id="menu" aria-label="Otwórz menu">☰</button><h1>Powiąż urządzenie</h1></header>
-      <nav class="steps" aria-label="Etapy wiązania">${["Model", "Docelowy UID", "Przygotowanie", "Wiązanie"].map((name,i) => `<span class="${this.step === i+1 ? "active" : ""}" ${this.step === i+1 ? 'aria-current="step"' : ''}>${i+1}. ${name}</span>`).join("")}</nav>
-      <article><h2>${["Wybierz urządzenie", "Wybierz docelowy UID", "Przygotuj rekuperator", "Próba powiązania"][this.step-1]}</h2>
-      ${this.step === 1 ? `<label for="gateway">Bramka BRDG</label><select id="gateway">${this.gateways.map(d => `<option value="${escapeHtml(d.id)}" ${d.id===this.gateway?'selected':''}>${escapeHtml(d.name_by_user || d.name)}</option>`).join("")}</select><label for="model">Model wiązanego urządzenia</label><select id="model">${Object.entries(BINDING_GUIDES).map(([key,g])=>`<option value="${key}">${escapeHtml(g.name)}</option>`).join("")}</select><p>Na tym etapie dostępna jest procedura dla modelu Rekuperator.</p>` : `<p><strong>${escapeHtml(guide.name)}</strong>${this.uid ? ` · UID ${escapeHtml(this.uid)}` : ""}</p>`}
+      <nav class="steps" aria-label="Etapy wiązania">${steps.map((name,i) => `<span class="${this.step === i+1 ? "active" : ""}" ${this.step === i+1 ? 'aria-current="step"' : ''}>${i+1}. ${name}</span>`).join("")}</nav>
+      <article><h2>${titles[this.step-1]}</h2>
+      ${this.step === 1 ? `<label for="gateway">Bramka BRDG</label><select id="gateway">${this.gateways.map(d => `<option value="${escapeHtml(d.id)}" ${d.id===this.gateway?'selected':''}>${escapeHtml(d.name_by_user || d.name)}</option>`).join("")}</select><label for="model">Model wiązanego urządzenia</label><select id="model">${Object.entries(BINDING_GUIDES).map(([key,g])=>`<option value="${key}" ${key === this.model ? "selected" : ""}>${escapeHtml(g.name)}</option>`).join("")}</select><p>Wybierz model urządzenia, które chcesz powiązać.</p>` : `<p><strong>${escapeHtml(guide.name)}</strong>${this.uid ? ` · UID ${escapeHtml(this.uid)}` : ""}</p>`}
       ${this.step === 2 ? `<label for="uid">Wolny UID</label><select id="uid"><option value="">Wybierz UID</option>${ids.map(id=>`<option value="${escapeHtml(id)}" ${id===this.uid?'selected':''}>${escapeHtml(id)}</option>`).join("")}</select><p>Lista zawiera tylko wolne adresy. Urządzenia usunięte z HA nadal zajmują UID w bramce.</p>` : ""}
-      ${this.step === 3 ? `<ol>${guide.instructions.map(item=>`<li>${escapeHtml(item.text)}${item.image ? `<figure><img src="/alnor_brdg_discovery_static/${escapeHtml(item.image)}" alt="${escapeHtml(item.alt || item.text)}">${item.caption ? `<figcaption>${escapeHtml(item.caption)}</figcaption>` : ""}</figure>` : ""}</li>`).join("")}</ol><p>Kiedy dioda świeci stałym zielonym światłem, kliknij Dalej, aby rozpocząć próbę powiązania.</p>` : ""}
-      ${this.step === 4 && !waiting && this.entity("binding_status") ? `<p class="notice" role="status">Stan zgłaszany przez bramkę: ${escapeHtml(({idle:"Bezczynna",outgoing_waiting:"Oczekiwanie na urządzenie",incoming_waiting:"Oczekiwanie na urządzenie",outgoing_success:"Wiązanie zakończone",incoming_success:"Wiązanie zakończone",no_response:"Brak odpowiedzi urządzenia",incompatible:"Niekompatybilne urządzenie",device_list_full:"Lista urządzeń jest pełna",invalid_uid:"Nieprawidłowy UID",aborted:"Przerwano"})[this.state("binding_status")?.state] || "Status niedostępny lub błąd wiązania")}</p>` : ""}
+      ${this.step === 3 ? `<ol>${guide.instructions.map(item=>`<li>${escapeHtml(item.text)}${item.image ? `<figure><img src="/alnor_brdg_discovery_static/${escapeHtml(item.image)}" alt="${escapeHtml(item.alt || item.text)}">${item.caption ? `<figcaption>${escapeHtml(item.caption)}</figcaption>` : ""}</figure>` : ""}</li>`).join("")}</ol><p>${guide.confirmation ? "Po wykonaniu instrukcji kliknij Zrobione, aby uruchomić wiązanie w bramce. Następnie potwierdzisz je na czujniku." : "Kiedy dioda świeci stałym zielonym światłem, kliknij Dalej, aby rozpocząć próbę powiązania."}</p>` : ""}
+      ${result && !waiting && this.entity("binding_status") ? `<p class="notice" role="status">Stan zgłaszany przez bramkę: ${escapeHtml(({idle:"Bezczynna",outgoing_waiting:"Oczekiwanie na urządzenie",incoming_waiting:"Oczekiwanie na urządzenie",outgoing_success:"Wiązanie zakończone",incoming_success:"Wiązanie zakończone",no_response:"Brak odpowiedzi urządzenia",incompatible:"Niekompatybilne urządzenie",device_list_full:"Lista urządzeń jest pełna",invalid_uid:"Nieprawidłowy UID",aborted:"Przerwano"})[this.state("binding_status")?.state] || "Status niedostępny lub błąd wiązania")}</p>` : ""}
+      ${confirming ? `<p class="notice">${escapeHtml(guide.confirmation)}</p>` : ""}
       ${waiting ? `<div class="notice"><p>Trwa próba wiązania. Wynik zostanie wyświetlony po 30 sekundach.</p><p><strong>Pozostało: ${remaining} s</strong></p><progress aria-label="Czas oczekiwania na wynik wiązania" max="30" value="${30 - remaining}"></progress></div>` : finished ? `<p class="notice">Próba wiązania została zakończona. Możesz wrócić do konfiguracji.</p>` : this.message ? `<p class="notice" role="status">${escapeHtml(this.message)}</p>` : ""}
       ${!ready && this.step < 4 ? `<p class="notice">${this.loading ? "Wczytywanie bramek…" : "Brak dostępnych encji wiązania. Sprawdź połączenie z bramką i czy encje są włączone."}</p>` : ""}
-      <footer>${this.step > 1 && this.step < 4 ? `<button id="back" ${disabled}>Wstecz</button>` : ""}${this.step < 4 ? `<button class="primary" id="next" ${this.busy || !ready || (this.step===2 && !ids.includes(this.uid)) ? "disabled" : ""}>${this.busy ? "Wysyłanie…" : this.step===3 ? "Dalej — powiąż urządzenie" : "Dalej"}</button>` : finished ? `<button id="return" ${disabled}>Wróć do konfiguracji</button>` : `<button id="abort" ${this.busy || !this.available("abort_binding") ? "disabled" : ""}>Przerwij wiązanie</button>`}</footer></article></main>`;
+      <footer>${this.step > 1 && this.step < 4 ? `<button id="back" ${disabled}>Wstecz</button>` : ""}${this.step < 4 ? `<button class="primary" id="next" ${this.busy || !ready || (this.step===2 && !ids.includes(this.uid)) ? "disabled" : ""}>${this.busy ? "Wysyłanie…" : this.step===3 ? (guide.confirmation ? "Zrobione" : "Dalej — powiąż urządzenie") : "Dalej"}</button>` : finished ? `<button id="return" ${disabled}>Wróć do konfiguracji</button>` : ` ${confirming ? `<button class="primary" id="confirm" ${disabled}>Zrobione — sprawdź wiązanie</button>` : ""}<button id="abort" ${this.busy || !this.available("abort_binding") ? "disabled" : ""}>Przerwij wiązanie</button>`}</footer></article></main>`;
     const on = (id, event, handler) => { const el=this.shadowRoot.getElementById(id); if(el) el[event]=handler; };
     on("menu", "onclick", ()=>this.dispatchEvent(new CustomEvent("hass-toggle-menu", {bubbles:true,composed:true})));
     on("gateway", "onchange", e=>{this.gateway=e.target.value;this.uid="";this.render();});
-    on("model", "onchange", e=>{this.model=e.target.value;});
+    on("model", "onchange", e=>{this.model=e.target.value;this.render();});
     on("uid", "onchange", e=>{this.uid=e.target.value;this.render();});
     on("back", "onclick", ()=>{this.step--;this.message="";this.render();});
     on("next", "onclick", ()=>{if(this.step===3)this.start();else {this.step++;this.message="";this.render();}});
+    on("confirm", "onclick", ()=>this.confirmDevice());
     on("abort", "onclick", ()=>this.abort());
     on("return", "onclick", ()=>{if(this.busy)return;this.step=2;this.message="";this.render();});
   }

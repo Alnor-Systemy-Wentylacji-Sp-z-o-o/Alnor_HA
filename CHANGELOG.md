@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.9.17
+
+- Add the HRQ-SENS-CO2 surface-mounted sensor binding guide with its preparation GIF and a separate physical confirmation step.
+- Start binding after preparation; show the 30-second result countdown after the user confirms pressing the sensor button, without sending a second binding command.
+
 ## 1.9.16
 
 - Hide previous gateway binding results for 30 seconds after starting a new attempt, while keeping cancellation available. Refresh the result display when the waiting period ends.
