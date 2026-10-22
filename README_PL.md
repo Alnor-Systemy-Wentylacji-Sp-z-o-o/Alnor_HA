@@ -81,3 +81,9 @@ Zakres obu ustawień wynosi `0–100%`, a krok `0,5%`. Integracja odczytuje usta
 ## Zachowanie ustawień Boost
 
 Nawiew Boost (tag 149) i wywiew Boost (tag 150) są polami procentowymi 0–100% z rozdzielczością 0,5%. Integracja odczytuje obie wartości jednokrotnie po pierwszym udostępnieniu VMD, zachowuje je w koordynatorze, a każdą późniejszą zmianę potwierdza odczytem zmienionego taga. Zapis wykorzystuje ten sam atomowy blok FC16 co program serwisowy Alnor: rejestry 40949–40952 otrzymują w jednym żądaniu `[tag, 0, wartość RAW, 0]`.
+
+## Kreator wiązania
+
+Administrator otwiera **Alnor — wiązanie** w menu bocznym. Wybiera bramkę i model, wolny UID, wykonuje instrukcję, a następnie wybiera **Dalej — powiąż urządzenie**. Obecnie dostępna jest procedura dla modelu Rekuperator.
+
+Instrukcje znajdują się w `BINDING_GUIDES` w `frontend/alnor-binding-panel.js`. Każdy krok ma pole `text` oraz opcjonalne `image`, `alt` i `caption`. Przykład: `{ text: "Sprawdź diodę", image: "images/binding/rekuperator-led.jpg", alt: "Zielona dioda rekuperatora", caption: "Dioda świeci światłem stałym" }`. Obraz należy umieścić w podanej lokalizacji wewnątrz folderu frontend.

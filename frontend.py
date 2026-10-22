@@ -23,6 +23,18 @@ async def async_setup_frontend(hass: HomeAssistant) -> None:
     async_register_built_in_panel(
         hass=hass,
         component_name="custom",
+        sidebar_title="Alnor — wiązanie",
+        sidebar_icon="mdi:link-plus",
+        frontend_url_path="alnor-binding",
+        require_admin=True,
+        config={"_panel_custom": {
+            "name": "alnor-binding-panel",
+            "module_url": f"{STATIC_URL}/alnor-binding-panel.js?v=1.9.14",
+        }},
+    )
+    async_register_built_in_panel(
+        hass=hass,
+        component_name="custom",
         sidebar_title="Alnor wentylacja",
         sidebar_icon="mdi:hvac",
         frontend_url_path=PANEL_URL,

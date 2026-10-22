@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.9.14
+
+- Add a separate admin binding wizard for Rekuperator: model, free UID, preparation instructions, then explicit binding action.
+- Support optional images, alternative text and captions for each instruction.
+
 ## 1.9.13
 
 - Use customer-facing names for binding choices and RF device models. Internal binding keys remain stable.
