@@ -46,7 +46,17 @@ class AlnorBindingPanel extends HTMLElement {
   }
   state(key) { return this._hass?.states[this.entity(key)]; }
   freeUids() { return this.state("binding_uid_select")?.attributes.options || []; }
-  available(key) { const s = this.state(key); return s && !["unknown", "unavailable"].includes(s.state); }
+  available(key) {
+    const id = this.entity(key);
+    const s = this.state(key);
+    // Buttons store the last press time; "unknown" means never pressed.
+    return Boolean(s && s.state !== "unavailable" && (id.startsWith("button.") || s.state !== "unknown"));
+  }
+  bindingFinished() {
+    return ["outgoing_success", "incoming_success", "no_response", "incompatible",
+      "device_list_full", "invalid_uid", "failed_104", "failed_105", "aborted",
+      "failed_201"].includes(this.state("binding_status")?.state);
+  }
   async start() {
     if (this.busy || this.step !== 3) return;
     if (!this.freeUids().includes(this.uid)) { this.message = "Wybrany UID jest już zajęty. Wybierz inny."; this.step = 2; this.render(); return; }
@@ -63,7 +73,7 @@ class AlnorBindingPanel extends HTMLElement {
     finally { this.busy = false; this.render(); }
   }
   async abort() {
-    if (this.busy) return;
+    if (this.busy || !this.available("abort_binding")) return;
     this.busy = true; this.render();
     try {
       await this._hass.callService("button", "press", {entity_id: this.entity("abort_binding")});
@@ -77,6 +87,7 @@ class AlnorBindingPanel extends HTMLElement {
     const ids = this.freeUids();
     const ready = ["binding_model", "binding_uid_select", "start_binding"].every(key => this.available(key));
     const disabled = this.busy ? "disabled" : "";
+    const finished = this.step === 4 && this.bindingFinished();
     this.shadowRoot.innerHTML = `
       <style>
         :host{display:block;color:var(--primary-text-color);background:var(--primary-background-color);min-height:100vh;font:16px system-ui}
@@ -91,9 +102,9 @@ class AlnorBindingPanel extends HTMLElement {
       ${this.step === 2 ? `<label for="uid">Wolny UID</label><select id="uid"><option value="">Wybierz UID</option>${ids.map(id=>`<option value="${escapeHtml(id)}" ${id===this.uid?'selected':''}>${escapeHtml(id)}</option>`).join("")}</select><p>Lista zawiera tylko wolne adresy. Urządzenia usunięte z HA nadal zajmują UID w bramce.</p>` : ""}
       ${this.step === 3 ? `<ol>${guide.instructions.map(item=>`<li>${escapeHtml(item.text)}${item.image ? `<figure><img src="/alnor_brdg_discovery_static/${escapeHtml(item.image)}" alt="${escapeHtml(item.alt || item.text)}">${item.caption ? `<figcaption>${escapeHtml(item.caption)}</figcaption>` : ""}</figure>` : ""}</li>`).join("")}</ol><p>Kiedy dioda świeci stałym zielonym światłem, kliknij Dalej, aby rozpocząć próbę powiązania.</p>` : ""}
       ${this.step === 4 && this.entity("binding_status") ? `<p class="notice" role="status">Stan zgłaszany przez bramkę: ${escapeHtml(({idle:"Bezczynna",outgoing_waiting:"Oczekiwanie na urządzenie",incoming_waiting:"Oczekiwanie na urządzenie",outgoing_success:"Wiązanie zakończone",incoming_success:"Wiązanie zakończone",no_response:"Brak odpowiedzi urządzenia",incompatible:"Niekompatybilne urządzenie",device_list_full:"Lista urządzeń jest pełna",invalid_uid:"Nieprawidłowy UID",aborted:"Przerwano"})[this.state("binding_status")?.state] || "Status niedostępny lub błąd wiązania")}</p>` : ""}
-      ${this.message ? `<p class="notice" role="status">${escapeHtml(this.message)}</p>` : ""}
+      ${finished ? `<p class="notice">Próba wiązania została zakończona. Możesz wrócić do konfiguracji.</p>` : this.message ? `<p class="notice" role="status">${escapeHtml(this.message)}</p>` : ""}
       ${!ready && this.step < 4 ? `<p class="notice">${this.loading ? "Wczytywanie bramek…" : "Brak dostępnych encji wiązania. Sprawdź połączenie z bramką i czy encje są włączone."}</p>` : ""}
-      <footer>${this.step > 1 && this.step < 4 ? `<button id="back" ${disabled}>Wstecz</button>` : ""}${this.step < 4 ? `<button class="primary" id="next" ${this.busy || !ready || (this.step===2 && !ids.includes(this.uid)) ? "disabled" : ""}>${this.busy ? "Wysyłanie…" : this.step===3 ? "Dalej — powiąż urządzenie" : "Dalej"}</button>` : `<button id="abort" ${this.busy || !this.available("abort_binding") ? "disabled" : ""}>Przerwij / zakończ</button>`}</footer></article></main>`;
+      <footer>${this.step > 1 && this.step < 4 ? `<button id="back" ${disabled}>Wstecz</button>` : ""}${this.step < 4 ? `<button class="primary" id="next" ${this.busy || !ready || (this.step===2 && !ids.includes(this.uid)) ? "disabled" : ""}>${this.busy ? "Wysyłanie…" : this.step===3 ? "Dalej — powiąż urządzenie" : "Dalej"}</button>` : finished ? `<button id="return" ${disabled}>Wróć do konfiguracji</button>` : `<button id="abort" ${this.busy || !this.available("abort_binding") ? "disabled" : ""}>Przerwij wiązanie</button>`}</footer></article></main>`;
     const on = (id, event, handler) => { const el=this.shadowRoot.getElementById(id); if(el) el[event]=handler; };
     on("menu", "onclick", ()=>this.dispatchEvent(new CustomEvent("hass-toggle-menu", {bubbles:true,composed:true})));
     on("gateway", "onchange", e=>{this.gateway=e.target.value;this.uid="";this.render();});
@@ -102,8 +113,7 @@ class AlnorBindingPanel extends HTMLElement {
     on("back", "onclick", ()=>{this.step--;this.message="";this.render();});
     on("next", "onclick", ()=>{if(this.step===3)this.start();else {this.step++;this.message="";this.render();}});
     on("abort", "onclick", ()=>this.abort());
-    const status = this.shadowRoot.querySelector("ha-state-label");
-    if(status) {status.hass=this._hass;status.stateObj=this.state("binding_status");}
+    on("return", "onclick", ()=>{if(this.busy)return;this.step=2;this.message="";this.render();});
   }
 }
 if (!customElements.get("alnor-binding-panel")) customElements.define("alnor-binding-panel", AlnorBindingPanel);

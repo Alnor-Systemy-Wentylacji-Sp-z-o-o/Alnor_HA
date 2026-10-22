@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.9.15
+
+- Treat never-pressed HA buttons as available in the binding wizard.
+- Allow returning to configuration after success or failure without sending an abort command; remove the stale waiting message.
+
 ## 1.9.14
 
 - Add a separate admin binding wizard for Rekuperator: model, free UID, preparation instructions, then explicit binding action.
