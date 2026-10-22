@@ -3,10 +3,13 @@
 const BINDING_GUIDES = {
   "VMS-02C05": {
     name: "HRQ-SENS-CO2 — czujnik natynkowy",
-    confirmation: "Potwierdź wiązanie poprzez pojedyncze wciśnięcie przycisku na czujniku.",
+    confirmation: "Bramka rozpoczęła wiązanie. Potwierdź wiązanie poprzez pojedyncze wciśnięcie przycisku na czujniku.",
+    confirmationImage: "images/CO2_Nadtynkowy_2.gif",
+    confirmationImageAlt: "Potwierdzenie wiązania przyciskiem na czujniku CO₂",
+    confirmationHint: "Poprawne zakończenie procesu wiązania zostanie zasygnalizowane przez pięciokrotne mignięcie diody na zielono.",
     instructions: [
       {
-        text: "Wprowadź czujnik w tryb wiązania: przejdź do wyboru „Comfort”, a następnie przytrzymaj przycisk przez 5 sekund. Dioda sygnalizacyjna powinna świecić naprzemiennie na zielono i czerwono.",
+        text: "Wprowadź czujnik w tryb wiązania. W tym celu przejdź do pozycji „Comfort”, a następnie przytrzymaj przycisk przez około 5 sekund. Prawidłowe uruchomienie trybu wiązania zostanie zasygnalizowane naprzemiennym miganiem diody na zielono i czerwono.",
         image: "images/CO2_Nadtynkowy.gif",
         alt: "Wprowadzanie natynkowego czujnika CO₂ w tryb wiązania",
       },
@@ -109,7 +112,7 @@ class AlnorBindingPanel extends HTMLElement {
       this.resultDeadline = BINDING_GUIDES[this.model].confirmation ? 0 : Date.now() + 30000;
       this.scheduleResult();
       this.message = BINDING_GUIDES[this.model].confirmation
-        ? "Bramka rozpoczęła wiązanie. Teraz potwierdź je na czujniku, a następnie kliknij poniżej „Zrobione — sprawdź wiązanie”."
+        ? ""
         : "Wysłano polecenie wiązania. Poczekaj na wynik bramki.";
     } catch (error) { this.message = `Nie udało się rozpocząć wiązania: ${error.message || error}`; }
     finally { this.busy = false; this.render(); }
@@ -145,15 +148,16 @@ class AlnorBindingPanel extends HTMLElement {
         .steps{display:flex;gap:8px;flex-wrap:wrap;margin:24px 0}.steps span{padding:8px 12px;border-radius:20px;background:var(--secondary-background-color)}.steps .active{background:var(--primary-color);color:var(--text-primary-color,#fff)}
         article{background:var(--card-background-color);border:1px solid var(--divider-color);border-radius:16px;padding:28px}label{display:block;margin:20px 0 8px}select{box-sizing:border-box;width:100%;padding:12px;background:var(--card-background-color);color:inherit;border:1px solid var(--divider-color);border-radius:8px;font:inherit}
         button{padding:12px 18px;border:0;border-radius:8px;cursor:pointer;font:inherit;background:var(--secondary-background-color);color:inherit}button.primary{background:var(--primary-color);color:var(--text-primary-color,#fff)}button:disabled{opacity:.45;cursor:default}footer{display:flex;gap:12px;justify-content:flex-end;margin-top:28px}li{margin:18px 0;line-height:1.6}img{max-width:100%;max-height:360px;border-radius:10px}.notice{line-height:1.6;padding:14px;background:var(--secondary-background-color);border-radius:8px}figcaption{font-size:14px}
+        ol.unnumbered{list-style:none;padding-left:0}
         progress{display:block;width:100%;height:14px;accent-color:var(--primary-color)}
       </style><main><header><button id="menu" aria-label="Otwórz menu">☰</button><h1>Powiąż urządzenie</h1></header>
       <nav class="steps" aria-label="Etapy wiązania">${steps.map((name,i) => `<span class="${this.step === i+1 ? "active" : ""}" ${this.step === i+1 ? 'aria-current="step"' : ''}>${i+1}. ${name}</span>`).join("")}</nav>
       <article><h2>${titles[this.step-1]}</h2>
       ${this.step === 1 ? `<label for="gateway">Bramka BRDG</label><select id="gateway">${this.gateways.map(d => `<option value="${escapeHtml(d.id)}" ${d.id===this.gateway?'selected':''}>${escapeHtml(d.name_by_user || d.name)}</option>`).join("")}</select><label for="model">Model wiązanego urządzenia</label><select id="model">${Object.entries(BINDING_GUIDES).map(([key,g])=>`<option value="${key}" ${key === this.model ? "selected" : ""}>${escapeHtml(g.name)}</option>`).join("")}</select><p>Wybierz model urządzenia, które chcesz powiązać.</p>` : `<p><strong>${escapeHtml(guide.name)}</strong>${this.uid ? ` · UID ${escapeHtml(this.uid)}` : ""}</p>`}
       ${this.step === 2 ? `<label for="uid">Wolny UID</label><select id="uid"><option value="">Wybierz UID</option>${ids.map(id=>`<option value="${escapeHtml(id)}" ${id===this.uid?'selected':''}>${escapeHtml(id)}</option>`).join("")}</select><p>Lista zawiera tylko wolne adresy. Urządzenia usunięte z HA nadal zajmują UID w bramce.</p>` : ""}
-      ${this.step === 3 ? `<ol>${guide.instructions.map(item=>`<li>${escapeHtml(item.text)}${item.image ? `<figure><img src="/alnor_brdg_discovery_static/${escapeHtml(item.image)}" alt="${escapeHtml(item.alt || item.text)}">${item.caption ? `<figcaption>${escapeHtml(item.caption)}</figcaption>` : ""}</figure>` : ""}</li>`).join("")}</ol><p>${guide.confirmation ? "Po wykonaniu instrukcji kliknij Zrobione, aby uruchomić wiązanie w bramce. Następnie potwierdzisz je na czujniku." : "Kiedy dioda świeci stałym zielonym światłem, kliknij Dalej, aby rozpocząć próbę powiązania."}</p>` : ""}
+      ${this.step === 3 ? `<ol class="${guide.confirmation ? 'unnumbered' : ''}">${guide.instructions.map(item=>`<li>${escapeHtml(item.text)}${item.image ? `<figure><img src="/alnor_brdg_discovery_static/${escapeHtml(item.image)}" alt="${escapeHtml(item.alt || item.text)}">${item.caption ? `<figcaption>${escapeHtml(item.caption)}</figcaption>` : ""}</figure>` : ""}</li>`).join("")}</ol><p>${guide.confirmation ? "Po wprowadzeniu czujnika w tryb wiązania kliknij „Zrobione”, aby rozpocząć proces wiązania po stronie bramki." : "Kiedy dioda świeci stałym zielonym światłem, kliknij Dalej, aby rozpocząć próbę powiązania."}</p>` : ""}
       ${result && !waiting && this.entity("binding_status") ? `<p class="notice" role="status">Stan zgłaszany przez bramkę: ${escapeHtml(({idle:"Bezczynna",outgoing_waiting:"Oczekiwanie na urządzenie",incoming_waiting:"Oczekiwanie na urządzenie",outgoing_success:"Wiązanie zakończone",incoming_success:"Wiązanie zakończone",no_response:"Brak odpowiedzi urządzenia",incompatible:"Niekompatybilne urządzenie",device_list_full:"Lista urządzeń jest pełna",invalid_uid:"Nieprawidłowy UID",aborted:"Przerwano"})[this.state("binding_status")?.state] || "Status niedostępny lub błąd wiązania")}</p>` : ""}
-      ${confirming ? `<p class="notice">${escapeHtml(guide.confirmation)}</p>` : ""}
+      ${confirming ? `<p class="notice">${escapeHtml(guide.confirmation)}</p>${guide.confirmationImage ? `<figure><img src="/alnor_brdg_discovery_static/${escapeHtml(guide.confirmationImage)}" alt="${escapeHtml(guide.confirmationImageAlt || guide.confirmation)}"></figure>` : ""}${guide.confirmationHint ? `<p class="notice">${escapeHtml(guide.confirmationHint)}</p>` : ""}` : ""}
       ${waiting ? `<div class="notice"><p>Trwa próba wiązania. Wynik zostanie wyświetlony po 30 sekundach.</p><p><strong>Pozostało: ${remaining} s</strong></p><progress aria-label="Czas oczekiwania na wynik wiązania" max="30" value="${30 - remaining}"></progress></div>` : finished ? `<p class="notice">Próba wiązania została zakończona. Możesz wrócić do konfiguracji.</p>` : this.message ? `<p class="notice" role="status">${escapeHtml(this.message)}</p>` : ""}
       ${!ready && this.step < 4 ? `<p class="notice">${this.loading ? "Wczytywanie bramek…" : "Brak dostępnych encji wiązania. Sprawdź połączenie z bramką i czy encje są włączone."}</p>` : ""}
       <footer>${this.step > 1 && this.step < 4 ? `<button id="back" ${disabled}>Wstecz</button>` : ""}${this.step < 4 ? `<button class="primary" id="next" ${this.busy || !ready || (this.step===2 && !ids.includes(this.uid)) ? "disabled" : ""}>${this.busy ? "Wysyłanie…" : this.step===3 ? (guide.confirmation ? "Zrobione" : "Dalej — powiąż urządzenie") : "Dalej"}</button>` : finished ? `<button id="return" ${disabled}>Wróć do konfiguracji</button>` : ` ${confirming ? `<button class="primary" id="confirm" ${disabled}>Zrobione — sprawdź wiązanie</button>` : ""}<button id="abort" ${this.busy || !this.available("abort_binding") ? "disabled" : ""}>Przerwij wiązanie</button>`}</footer></article></main>`;

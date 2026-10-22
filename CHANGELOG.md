@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.9.18
+
+- Clarify the HRQ-SENS-CO2 preparation instructions and remove their list numbering.
+- Add the confirmation GIF and explain that five green LED flashes indicate successful binding.
+- Remove the duplicate confirmation message and refresh the binding panel cache version.
+
 ## 1.9.17
 
 - Add the HRQ-SENS-CO2 surface-mounted sensor binding guide with its preparation GIF and a separate physical confirmation step.
