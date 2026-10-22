@@ -338,6 +338,13 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     await _async_sync_rf_uid_registry(hass, entry, coordinator)
     await _async_cleanup_legacy_registry_devices(hass, entry, coordinator)
 
+    device_registry = dr.async_get(hass)
+    for device in list(
+        dr.async_entries_for_config_entry(device_registry, entry.entry_id)
+    ):
+        if device.model == "ZONING-BOARD":
+            _remove_registry_device(hass, device_registry, device)
+
     entity_registry = er.async_get(hass)
     # Remove experimental unbind buttons left in the registry by the test build.
     for entity in list(

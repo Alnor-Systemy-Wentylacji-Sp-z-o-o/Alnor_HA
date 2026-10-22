@@ -54,7 +54,6 @@ PRODUCT_VMI_02MC02: Final = 0x0001C86C
 PRODUCT_VMI_02MPH04: Final = 0x0001C86A
 PRODUCT_VMS_02C05: Final = 0x0001C845
 PRODUCT_VMS_02HB04: Final = 0x0001C846
-PRODUCT_ZONING_BOARD: Final = 0x0001C89C
 
 # Binding command values are the low byte written to register 43004.
 # 1 = incoming by product type, 3 = outgoing by product type.
@@ -68,17 +67,14 @@ BINDING_PRODUCTS: Final = {
     "VMI-02MC02": {"product_id": PRODUCT_VMI_02MC02, "binding_type": 1},
     "VMS-02C05": {"product_id": PRODUCT_VMS_02C05, "binding_type": 1},
     "VMS-02HB04": {"product_id": PRODUCT_VMS_02HB04, "binding_type": 1},
-    # Zoning board initiates binding, so BRDG uses incoming/listening mode.
-    "ZONING-BOARD": {"product_id": PRODUCT_ZONING_BOARD, "binding_type": 1},
 }
 
 SUPPORTED_PRODUCTS: Final = {
-    PRODUCT_VMD_02RPS66: "VMD-02RPS66",
-    PRODUCT_VMD_02RPS66_2: "VMD-02RPS66-2",
-    PRODUCT_VMI_02MC02: "VMI-02MC02",
-    PRODUCT_VMS_02C05: "VMS-02C05",
-    PRODUCT_VMS_02HB04: "VMS-02HB04",
-    PRODUCT_ZONING_BOARD: "ZONING-BOARD",
+    PRODUCT_VMD_02RPS66: "Rekuperator prod. do 2022",
+    PRODUCT_VMD_02RPS66_2: "Rekuperator",
+    PRODUCT_VMI_02MC02: "HRQ-SENS-I-CO2",
+    PRODUCT_VMS_02C05: "HRQ-SENS-CO2",
+    PRODUCT_VMS_02HB04: "HRQ-SENS-RH",
 }
 
 VMD_PRODUCTS: Final = {PRODUCT_VMD_02RPS66, PRODUCT_VMD_02RPS66_2}
@@ -86,7 +82,6 @@ VMI_CO2_SENSOR_PRODUCTS: Final = {PRODUCT_VMI_02MC02}
 VMS_CO2_SENSOR_PRODUCTS: Final = {PRODUCT_VMS_02C05}
 CO2_SENSOR_PRODUCTS: Final = VMI_CO2_SENSOR_PRODUCTS | VMS_CO2_SENSOR_PRODUCTS
 HUMIDITY_SENSOR_PRODUCTS: Final = {PRODUCT_VMS_02HB04}
-ZONING_PRODUCTS: Final = {PRODUCT_ZONING_BOARD}
 
 # Reserved/invalid 32-bit RF addresses must never become registry identities.
 INVALID_RF_ADDRESSES: Final = {0x00000000, 0xFFFFFFFF}

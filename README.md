@@ -209,8 +209,3 @@ Both use a `0–100%` range with `0.5%` steps. The integration performs the comp
 ## Boost settings behavior
 
 Boost supply (tag 149) and Boost extract (tag 150) are editable percentage fields from 0 to 100% with 0.5% resolution. The integration reads both values once after the VMD first becomes available, stores them in the coordinator, and confirms each later write by reading the changed tag back. Writes use the same atomic FC16 block as the Alnor service tool: registers 40949-40952 receive `[tag, 0, raw value, 0]` in a single request.
-
-
-### Zoning board
-
-The integration supports incoming binding for product type `0x0001C89C` as `ZONING-BOARD`. After pairing, the device uses its RF identity and exposes basic diagnostics. Zoning I/O will be added once its register map is verified.

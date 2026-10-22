@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.9.13
+
+- Use customer-facing names for binding choices and RF device models. Internal binding keys remain stable.
+- Remove Zoning Board support and clean up its existing Home Assistant registry entries.
+- Fall back to the default binding model when a removed model was previously selected.
+- Add source strings and local validation checks as preparation for Core.
+
 ## 1.9.12
 
 - Removing an RF device in Home Assistant now persists its RF identity so restarts, rescans and UID changes do not recreate it.

@@ -1,0 +1,395 @@
+{
+  "title": "Alnor",
+  "config": {
+    "step": {
+      "scan": {
+        "title": "Find an Alnor gateway",
+        "description": "No compatible gateway was found automatically. Enter a host manually or try the scan again by reopening this step.",
+        "data": {
+          "host": "Gateway IP address or hostname",
+          "port": "Modbus TCP port"
+        },
+        "data_description": {
+          "host": "Leave empty to scan the local network again.",
+          "port": "The default Modbus TCP port is 502."
+        }
+      },
+      "select": {
+        "title": "Select an Alnor gateway",
+        "description": "Select a gateway. Every row contains its model, current IP address and persistent MAC address.",
+        "data": {
+          "gateway": "Detected gateway"
+        }
+      },
+      "manual": {
+        "title": "Add gateway manually",
+        "description": "Enter the current address of the Alnor BRDG gateway. The integration will verify the device and read its MAC address before saving it.",
+        "data": {
+          "host": "Gateway IP address or hostname",
+          "port": "Modbus TCP port"
+        }
+      },
+      "discovery_confirm": {
+        "title": "Alnor gateway detected",
+        "description": "Add the Alnor gateway at {host} with MAC address {mac}?"
+      },
+      "reconfigure": {
+        "title": "Reconfigure Alnor gateway",
+        "description": "Enter the current network address. The change is accepted only if the detected gateway has the same persistent MAC address.",
+        "data": {
+          "host": "Gateway IP address or hostname",
+          "port": "Modbus TCP port"
+        }
+      }
+    },
+    "error": {
+      "no_devices_found": "No compatible Alnor gateway was found.",
+      "cannot_connect_or_identify": "Could not connect to and identify an Alnor BRDG gateway at this address."
+    },
+    "abort": {
+      "already_configured": "This gateway is already configured. Its current IP address was updated when necessary.",
+      "all_devices_configured": "All detected Alnor gateways are already configured.",
+      "cannot_connect": "The device was discovered but an Alnor BRDG could not be verified on the configured Modbus TCP port.",
+      "cannot_connect_or_identify": "Could not connect to and identify an Alnor BRDG gateway.",
+      "invalid_discovery": "The discovery data does not contain a valid network address or MAC address.",
+      "not_configured": "This gateway has not been configured yet. Add it from the Alnor integration.",
+      "wrong_gateway": "The entered address belongs to a different physical gateway.",
+      "reconfigure_successful": "The gateway connection settings were updated."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Alnor communication options",
+        "description": "Configure polling, automatic MAC-based address recovery, and the latest firmware information source.",
+        "data": {
+          "scan_interval": "Polling interval",
+          "recovery_failure_threshold": "Failures before address recovery",
+          "recovery_cooldown_seconds": "Recovery cooldown",
+          "firmware_manifest_url": "BRDG firmware source URL"
+        },
+        "data_description": {
+          "scan_interval": "Seconds between normal data updates (10–300).",
+          "recovery_failure_threshold": "Number of consecutive communication failures before looking for the same MAC at a new IP address (1–10).",
+          "recovery_cooldown_seconds": "Minimum number of seconds between full recovery scans (30–600).",
+          "firmware_manifest_url": "Public HTTP/HTTPS URL of a direct brdg_02em23_vNN.bin file, a stable URL redirecting to the latest file, a directory listing containing .bin files, or the existing JSON/text format. The number after v is used as the version."
+        }
+      }
+    }
+  },
+  "entity": {
+    "fan": {
+      "ventilation": {
+        "name": "Ventilation",
+        "state_attributes": {
+          "preset_mode": {
+            "state": {
+              "manual": "Manual",
+              "away": "Away",
+              "auto": "Auto",
+              "boost": "Boost"
+            }
+          }
+        }
+      }
+    },
+    "sensor": {
+      "actual_mode": {
+        "name": "Operating mode",
+        "state": {
+          "off": "Off",
+          "low": "Low",
+          "medium": "Medium",
+          "high": "High",
+          "low_temporary": "Temporary low",
+          "medium_temporary": "Temporary medium",
+          "high_temporary": "Temporary high",
+          "away": "Away",
+          "boost": "Boost",
+          "auto": "Auto",
+          "unrecognized": "Unrecognized"
+        }
+      },
+      "exhaust_fan": {
+        "name": "Extract fan"
+      },
+      "supply_fan": {
+        "name": "Supply fan"
+      },
+      "error_code": {
+        "name": "Error code"
+      },
+      "error_description": {
+        "name": "Error",
+        "state": {
+          "none": "No error",
+          "unspecified": "Unspecified error",
+          "emergency_stop": "Emergency stop",
+          "supply_fan": "Supply fan error",
+          "sensor_x22": "Sensor X22 error",
+          "sensor_x23": "Sensor X23 error",
+          "sensor_x21": "Sensor X21 error",
+          "sensor_x20": "Sensor X20 error",
+          "fan_2": "Fan 2 error",
+          "binding_active": "Binding active",
+          "identify_active": "Identification active",
+          "unrecognized": "Unrecognized error"
+        }
+      },
+      "timer_remaining": {
+        "name": "Timer remaining"
+      },
+      "indoor_temperature": {
+        "name": "Indoor temperature"
+      },
+      "outdoor_temperature": {
+        "name": "Outdoor temperature"
+      },
+      "exhaust_temperature": {
+        "name": "Extract temperature"
+      },
+      "supply_temperature": {
+        "name": "Supply temperature"
+      },
+      "preheater_demand": {
+        "name": "Preheater demand"
+      },
+      "bypass_position": {
+        "name": "Bypass position"
+      },
+      "indoor_humidity": {
+        "name": "Indoor humidity"
+      },
+      "outdoor_humidity": {
+        "name": "Outdoor humidity"
+      },
+      "supply_flow": {
+        "name": "Supply airflow"
+      },
+      "exhaust_flow": {
+        "name": "Extract airflow"
+      },
+      "air_quality": {
+        "name": "Air quality"
+      },
+      "co2": {
+        "name": "Carbon dioxide"
+      },
+      "secondary_heater_demand": {
+        "name": "Secondary heater demand"
+      },
+      "filter_days": {
+        "name": "Filter life remaining"
+      },
+      "filter_percent": {
+        "name": "Filter life"
+      },
+      "exhaust_rpm": {
+        "name": "Extract fan speed"
+      },
+      "supply_rpm": {
+        "name": "Supply fan speed"
+      },
+      "battery_status_raw": {
+        "name": "Battery status (raw)"
+      },
+      "co2_ventilation_demand": {
+        "name": "CO₂ ventilation demand"
+      },
+      "humidity": {
+        "name": "Humidity"
+      },
+      "temperature": {
+        "name": "Temperature"
+      },
+      "dew_point": {
+        "name": "Dew point"
+      },
+      "humidity_ventilation_demand": {
+        "name": "Humidity ventilation demand"
+      },
+      "binding_status": {
+        "name": "Binding status",
+        "state": {
+          "idle": "Idle",
+          "outgoing_waiting": "Waiting for device",
+          "outgoing_success": "Device bound",
+          "incoming_waiting": "Incoming binding request",
+          "incoming_success": "Incoming binding completed",
+          "no_response": "No response",
+          "incompatible": "Incompatible device",
+          "device_list_full": "Device list full",
+          "invalid_uid": "Invalid UID",
+          "failed_104": "Binding failed (104)",
+          "failed_105": "Binding failed (105)",
+          "aborted": "Aborted",
+          "failed_201": "Binding failed (201)",
+          "unrecognized": "Unrecognized"
+        }
+      },
+      "bound_device_count": {
+        "name": "Bound device count"
+      },
+      "gateway_firmware_version": {
+        "name": "BRDG firmware version"
+      },
+      "rf_product_type": {
+        "name": "Product type"
+      },
+      "rf_current_uid": {
+        "name": "Current Modbus UID"
+      },
+      "rf_firmware_version": {
+        "name": "Firmware version"
+      }
+    },
+    "binary_sensor": {
+      "rf_communication_error": {
+        "name": "RF communication error"
+      },
+      "fault": {
+        "name": "Fault"
+      },
+      "value_error": {
+        "name": "Invalid value"
+      },
+      "filter_dirty": {
+        "name": "Filter replacement required"
+      },
+      "defrost": {
+        "name": "Defrosting"
+      },
+      "co2_sensor_error": {
+        "name": "CO₂ sensor error"
+      },
+      "humidity_sensor_error": {
+        "name": "Humidity sensor error"
+      }
+    },
+    "select": {
+      "binding_model": {
+        "name": "Device model to bind",
+        "state": {
+          "VMD-02RPS66": "Rekuperator prod. do 2022",
+          "VMD-02RPS66-2": "Rekuperator",
+          "VMI-02MC02": "HRQ-SENS-I-CO2",
+          "VMS-02C05": "HRQ-SENS-CO2",
+          "VMS-02HB04": "HRQ-SENS-RH"
+        }
+      },
+      "binding_uid": {
+        "name": "Target UID"
+      },
+      "requested_mode": {
+        "name": "Requested operating mode",
+        "state": {
+          "off": "Off",
+          "away": "Away",
+          "low": "Low",
+          "medium": "Medium",
+          "high": "High",
+          "auto": "Auto",
+          "boost": "Boost"
+        }
+      },
+      "requested_bypass_mode": {
+        "name": "Requested bypass mode",
+        "state": {
+          "closed": "Closed",
+          "open": "Open",
+          "auto": "Auto"
+        }
+      }
+    },
+    "number": {
+      "standby_supply": {
+        "name": "Standby supply speed"
+      },
+      "standby_exhaust": {
+        "name": "Standby extract speed"
+      },
+      "low_supply": {
+        "name": "Low supply speed"
+      },
+      "low_exhaust": {
+        "name": "Low extract speed"
+      },
+      "medium_supply": {
+        "name": "Medium supply speed"
+      },
+      "medium_exhaust": {
+        "name": "Medium extract speed"
+      },
+      "high_supply": {
+        "name": "High supply speed"
+      },
+      "high_exhaust": {
+        "name": "High extract speed"
+      },
+      "boost_supply": {
+        "name": "Boost supply speed"
+      },
+      "boost_exhaust": {
+        "name": "Boost extract speed"
+      }
+    },
+    "button": {
+      "start_binding": {
+        "name": "Bind device"
+      },
+      "abort_binding": {
+        "name": "Abort binding"
+      },
+      "rescan_devices": {
+        "name": "Refresh bound devices"
+      },
+      "reset_filter": {
+        "name": "Reset filter counter"
+      }
+    },
+    "update": {
+      "gateway_firmware": {
+        "name": "BRDG firmware"
+      }
+    }
+  },
+  "exceptions": {
+    "command_failed": {
+      "message": "The command could not be sent to the Alnor device."
+    },
+    "uid_out_of_range": {
+      "message": "UID must be between 2 and 247."
+    },
+    "uid_already_occupied": {
+      "message": "UID {uid} is already occupied."
+    },
+    "invalid_preset_mode": {
+      "message": "Preset mode {preset_mode} is not supported."
+    },
+    "invalid_binding_model": {
+      "message": "Device model {model} cannot be bound by this integration."
+    },
+    "invalid_mode": {
+      "message": "Operating mode {mode} is not supported."
+    },
+    "invalid_bypass_mode": {
+      "message": "Bypass mode {mode} is not supported."
+    },
+    "binding_in_progress": {
+      "message": "A binding operation is already in progress."
+    },
+    "percentage_out_of_range": {
+      "message": "The percentage value must be between 0 and 100%."
+    }
+  },
+  "issues": {
+    "gateway_unreachable": {
+      "title": "Alnor gateway is unavailable",
+      "description": "Home Assistant cannot communicate with the Alnor gateway previously identified by MAC {mac}. The last known address is {host}. Check its power, Ethernet connection, DHCP configuration and TCP port 502. The integration will keep trying to find the same MAC automatically."
+    },
+    "invalid_rf_identity": {
+      "title": "Invalid RF device identity",
+      "description": "The device currently visible at UID {uid} reports the invalid RF address {rf_address}. It cannot be assigned a stable Home Assistant identity. Check the binding and device firmware."
+    }
+  }
+}

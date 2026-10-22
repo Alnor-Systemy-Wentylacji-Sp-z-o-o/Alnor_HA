@@ -33,7 +33,6 @@ from .const import (
     CO2_SENSOR_PRODUCTS,
     VMI_CO2_SENSOR_PRODUCTS,
     VMS_CO2_SENSOR_PRODUCTS,
-    ZONING_PRODUCTS,
     HUMIDITY_SENSOR_PRODUCTS,
     DEFAULT_BINDING_MODEL,
     DEFAULT_BINDING_UID,
@@ -131,6 +130,8 @@ class AlnorCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self.gateway_identity = self.mac.replace(":", "")
         self.client = AlnorModbusClient(self.host, self.port)
         self.binding_model = entry.options.get(CONF_BINDING_MODEL, DEFAULT_BINDING_MODEL)
+        if self.binding_model not in BINDING_PRODUCTS:
+            self.binding_model = DEFAULT_BINDING_MODEL
         self.binding_uid = int(entry.options.get(CONF_BINDING_UID, DEFAULT_BINDING_UID))
         self.scan_interval = int(entry.options.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL))
         self.firmware_manifest_url = validate_manifest_url(
@@ -211,6 +212,8 @@ class AlnorCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self.binding_model = self.entry.options.get(
             CONF_BINDING_MODEL, DEFAULT_BINDING_MODEL
         )
+        if self.binding_model not in BINDING_PRODUCTS:
+            self.binding_model = DEFAULT_BINDING_MODEL
         self.binding_uid = int(
             self.entry.options.get(CONF_BINDING_UID, DEFAULT_BINDING_UID)
         )
@@ -1006,32 +1009,11 @@ class AlnorCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                         "vmi_co2_sensor" if product in VMI_CO2_SENSOR_PRODUCTS else
                         "vms_co2_sensor" if product in VMS_CO2_SENSOR_PRODUCTS else
                         "humidity_sensor" if product in HUMIDITY_SENSOR_PRODUCTS else
-                        "zoning" if product in ZONING_PRODUCTS else
                         "generic"
                     ),
                     "current_uid": uid,
                     "product_type_hex": f"0x{product:08X}",
                 }
-
-                if product in ZONING_PRODUCTS:
-                    # No zoning-specific live register map is known yet. Read only
-                    # common RF-node metadata so the paired board is represented as
-                    # a stable Home Assistant device without guessing its I/O map.
-                    try:
-                        common = await self.client.read_batch(
-                            [("firmware", uid, 40004, 1)]
-                        )
-                        firmware_raw = int(common["firmware"][0])
-                        device["firmware_version"] = firmware_raw & 0xFF
-                        device["firmware_feature_version"] = (
-                            firmware_raw >> 8
-                        ) & 0xFF
-                    except AlnorModbusError as err:
-                        _LOGGER.debug(
-                            "Zoning board firmware read failed for UID %s: %s",
-                            uid,
-                            err,
-                        )
 
                 # Status registers differ by product family.
                 # VMI-02MC02 exposes only 41000 (CO2) and has no 401xx block.

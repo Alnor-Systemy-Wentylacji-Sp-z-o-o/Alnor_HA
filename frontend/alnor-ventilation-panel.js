@@ -313,7 +313,7 @@ class AlnorVentilationPanel extends HTMLElement {
         this._hass.callWS({ type: "config/entity_registry/list" }),
       ]);
       this._devices = devices.filter((d) =>
-        d.manufacturer === "Alnor" && String(d.model || "").startsWith("VMD-")
+        d.manufacturer === "Alnor" && (String(d.model || "").startsWith("VMD-") || ["Rekuperator", "Rekuperator prod. do 2022"].includes(d.model))
       );
       this._allEntities = entities;
       this._selectedDeviceId = this._selectedDeviceId || this._devices[0]?.id || null;
@@ -482,7 +482,7 @@ class AlnorVentilationPanel extends HTMLElement {
               <label for="model-select">Model rekuperatora</label>
               <select id="model-select" class="model">${Object.entries(MODEL_PROFILES).map(([key, item]) => `<option value="${key}" ${key===this._selectedModel?'selected':''}>${item.label}</option>`).join('')}</select>
             </div>
-            ${this._devices.length > 1 ? `<div class="selector-group"><label for="device-select">Urządzenie VMD</label><select id="device-select" class="device">${this._devices.map(d => `<option value="${d.id}" ${d.id===this._selectedDeviceId?'selected':''}>${d.name_by_user || d.name}</option>`).join('')}</select></div>` : ''}
+            ${this._devices.length > 1 ? `<div class="selector-group"><label for="device-select">Rekuperator</label><select id="device-select" class="device">${this._devices.map(d => `<option value="${d.id}" ${d.id===this._selectedDeviceId?'selected':''}>${d.name_by_user || d.name}</option>`).join('')}</select></div>` : ''}
             ${this._editMode ? `<button data-save-layout>Zapisz układ</button><button data-reset-layout>Przywróć układ modelu</button>` : `<button data-edit-layout>Edytuj układ</button>`}
           </div>
         </div>
@@ -497,7 +497,7 @@ class AlnorVentilationPanel extends HTMLElement {
             </div>
           </div>
         </div>` : ''}
-        ${this._error ? `<div class="card empty">Błąd: ${this._error}</div>` : !device ? `<div class="card empty">Nie znaleziono urządzenia VMD w integracji Alnor.</div>` : `
+        ${this._error ? `<div class="card empty">Błąd: ${this._error}</div>` : !device ? `<div class="card empty">Nie znaleziono rekuperatora w integracji Alnor.</div>` : `
         <div class="grid">
           <div class="visual-column">
           <div class="card visual ${this._editMode ? 'editing' : ''}">
