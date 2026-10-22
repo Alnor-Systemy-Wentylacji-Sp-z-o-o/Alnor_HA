@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.9.21
+
+- Open the binding wizard from the gateway device configuration link and hide it from the sidebar.
+- Select the gateway identified by the device link automatically.
+
 ## 1.9.20
 
 - Finish successful binding on a clear success screen with actions to open the gateway or bind another device from step one.

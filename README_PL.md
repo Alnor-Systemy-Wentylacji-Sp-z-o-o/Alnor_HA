@@ -84,6 +84,6 @@ Nawiew Boost (tag 149) i wywiew Boost (tag 150) są polami procentowymi 0–100%
 
 ## Kreator wiązania
 
-Administrator otwiera **Alnor — wiązanie** w menu bocznym. Wybiera bramkę i model, wolny UID, wykonuje instrukcję, a następnie wybiera **Dalej — powiąż urządzenie**. Obecnie dostępna jest procedura dla modelu Rekuperator.
+Administrator otwiera **Ustawienia → Urządzenia i usługi → Alnor → urządzenie Alnor BRDG**, a następnie link konfiguracji **Odwiedź** w karcie urządzenia. Kreator wybiera tę bramkę automatycznie. Dostępne są procedury dla rekuperatora oraz natynkowego czujnika HRQ-SENS-CO2. Kreator nie zajmuje miejsca w menu bocznym.
 
 Instrukcje znajdują się w `BINDING_GUIDES` w `frontend/alnor-binding-panel.js`. Każdy krok ma pole `text` oraz opcjonalne `image`, `alt` i `caption`. Przykład: `{ text: "Sprawdź diodę", image: "images/binding/rekuperator-led.jpg", alt: "Zielona dioda rekuperatora", caption: "Dioda świeci światłem stałym" }`. Obraz należy umieścić w podanej lokalizacji wewnątrz folderu frontend.

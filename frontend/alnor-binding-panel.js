@@ -77,7 +77,15 @@ class AlnorBindingPanel extends HTMLElement {
       ]);
       this.gateways = devices.filter(d => (d.identifiers || []).some(([domain, id]) => domain === "alnor_brdg_discovery" && id.startsWith("brdg_")));
       this.entities = entities;
-      this.gateway = this.gateway || this.gateways[0]?.id;
+      const requestedGateway = new URLSearchParams(window.location.search).get("gateway");
+      if (requestedGateway) {
+        this.gateway = this.gateways.find(d => (d.identifiers || []).some(
+          ([domain, id]) => domain === "alnor_brdg_discovery" && id === `brdg_${requestedGateway}`
+        ))?.id;
+        if (!this.gateway) this.message = "Nie znaleziono wskazanej bramki. Wybierz bramkę z listy.";
+      } else {
+        this.gateway = this.gateway || this.gateways[0]?.id;
+      }
       this.loaded = true;
     } catch (error) { this.message = `Nie udało się pobrać urządzeń: ${error.message || error}`; }
     finally { this.loading = false; this.render(); }
