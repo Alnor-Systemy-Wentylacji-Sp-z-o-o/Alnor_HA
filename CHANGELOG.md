@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.9.24
+
+- Add HRQ-SENS-I-CO2 and HRQ-SENS-RH to the wizard using the same five-step procedure and GIFs as HRQ-SENS-CO2.
+- Simplify the configuration card description and rename its action to "Dodaj urządzenie".
+
 ## 1.9.23
 
 - Explicitly hide the replaced Alnor configuration card despite Home Assistant host display styles, preventing duplicate configuration sections.

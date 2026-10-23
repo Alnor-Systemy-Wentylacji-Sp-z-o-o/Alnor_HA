@@ -44,9 +44,9 @@ customElements.whenDefined("ha-config-device-page").then(() => {
         const content = document.createElement("div");
         content.style.cssText = "padding:16px 24px 24px";
         const text = document.createElement("p");
-        text.textContent = "Dodaj urządzenie krok po kroku: wybierz model, UID i wykonaj instrukcje wiązania.";
+        text.textContent = "Dodaj rekuperator lub czujniki.";
         const link = document.createElement("a");
-        link.textContent = "Otwórz kreator wiązania";
+        link.textContent = "Dodaj urządzenie";
         link.style.cssText = "display:inline-block;padding:12px 16px;border-radius:8px;background:var(--primary-color);color:var(--text-primary-color,#fff);text-decoration:none";
         link.addEventListener("click", event => {
           if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;

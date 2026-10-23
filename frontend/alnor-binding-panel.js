@@ -27,6 +27,22 @@ const BINDING_GUIDES = {
     ],
   },
 };
+// These sensors use the same preparation and confirmation procedure.
+for (const [model, name] of [
+  ["VMI-02MC02", "HRQ-SENS-I-CO2"],
+  ["VMS-02HB04", "HRQ-SENS-RH"],
+]) {
+  const template = BINDING_GUIDES["VMS-02C05"];
+  BINDING_GUIDES[model] = {
+    ...template,
+    name,
+    confirmationImageAlt: `Potwierdzenie wiązania przyciskiem na czujniku ${name}`,
+    instructions: template.instructions.map(item => ({
+      ...item,
+      alt: `Wprowadzanie czujnika ${name} w tryb wiązania`,
+    })),
+  };
+}
 const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
 class AlnorBindingPanel extends HTMLElement {

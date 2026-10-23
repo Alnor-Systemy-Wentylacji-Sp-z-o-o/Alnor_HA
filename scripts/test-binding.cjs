@@ -112,5 +112,27 @@ vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../frontend/alnor-bindi
   assert.match(panel.shadowRoot.innerHTML, /Wiązanie zakończone/);
   assert.match(panel.shadowRoot.innerHTML, /id="done"/);
   assert.doesNotMatch(panel.shadowRoot.innerHTML, /id="return"/);
+  for (const [model, label] of [['VMI-02MC02', 'HRQ-SENS-I-CO2'], ['VMS-02HB04', 'HRQ-SENS-RH']]) {
+    panel.model = model;
+    panel.step = 3;
+    panel.uid = '8';
+    panel.render();
+    assert.match(panel.shadowRoot.innerHTML, new RegExp(label));
+    assert.match(panel.shadowRoot.innerHTML, /Comfort/);
+    assert.match(panel.shadowRoot.innerHTML, /CO2_Nadtynkowy.gif/);
+    const count = calls.length;
+    await panel.start();
+    assert.equal(calls[count][2].option, model);
+    assert.equal(calls.length, count + 3);
+    assert.equal(panel.step, 4);
+    assert.match(panel.shadowRoot.innerHTML, /CO2_Nadtynkowy_2.gif/);
+    panel.confirmDevice();
+    assert.equal(panel.step, 5);
+    assert.equal(calls.length, count + 3);
+    assert.match(panel.shadowRoot.innerHTML, /Pozostało: 30 s/);
+    now += 30000;
+    timer();
+    assert.match(panel.shadowRoot.innerHTML, /Wiązanie zakończone/);
+  }
   console.log('OK: never-pressed buttons, unavailable abort, terminal outcomes, return without commands, active abort');
 })().catch(error => { console.error(error); process.exitCode = 1; });
