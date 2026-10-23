@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.9.27
+
+- Show live measurement cards for CO2 and humidity sensors below the ventilation panel, scoped to the selected recuperator's gateway.
+- Refresh the device and entity lists every 15 seconds so added and removed sensors appear without reopening the panel; preserve layout edits during refresh.
+
 ## 1.9.26
 
 - Remove secondary heater information from the ventilation panel.

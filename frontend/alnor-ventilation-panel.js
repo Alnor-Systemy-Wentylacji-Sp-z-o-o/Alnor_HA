@@ -157,6 +157,36 @@ class AlnorVentilationPanel extends HTMLElement {
   set route(value) { this._route = value; }
   set panel(value) { this._panel = value; }
 
+  connectedCallback() {
+    clearInterval(this._registryTimer);
+    this._registryTimer = setInterval(() => this._loadRegistry(), 15000);
+    if (this._hass) this._loadRegistry();
+  }
+
+  disconnectedCallback() {
+    clearInterval(this._registryTimer);
+  }
+
+  _sensorCards(device) {
+    if (!device?.via_device_id) return "";
+    const models = ["HRQ-SENS-I-CO2", "HRQ-SENS-CO2", "HRQ-SENS-RH", "VMI-02MC02", "VMS-02C05", "VMS-02HB04"];
+    const labels = { co2: "CO₂", humidity: "Wilgotność", temperature: "Temperatura", dew_point: "Punkt rosy", ventilation_demand: "Zapotrzebowanie na wentylację" };
+    const escape = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[char]));
+    const sensors = (this._allDevices || []).filter((item) => item.manufacturer === "Alnor" && item.via_device_id === device.via_device_id && models.includes(item.model));
+    if (!sensors.length) return "";
+    return `<section class="sensor-section" aria-label="Czujniki"><h2>Czujniki</h2><div class="sensor-grid">${sensors.map((sensor) => {
+      const entities = (this._allEntities || []).filter((entity) => entity.device_id === sensor.id && entity.platform === "alnor_brdg_discovery" && entity.entity_id.startsWith("sensor.") && !entity.disabled_by && !entity.hidden_by && !entity.entity_category);
+      const rows = entities.map((entity) => {
+        const state = this._hass.states[entity.entity_id];
+        const key = Object.keys(labels).find((key) => String(entity.unique_id).endsWith(`_${key}`));
+        const label = entity.name || labels[key] || entity.original_name || state?.attributes.friendly_name || "Pomiar";
+        const value = !state || ["unknown", "unavailable"].includes(state.state) ? "Brak odczytu" : `${state.state}${state.attributes.unit_of_measurement ? ` ${state.attributes.unit_of_measurement}` : ""}`;
+        return `<div class="row"><span>${escape(label)}</span><span class="value">${escape(value)}</span></div>`;
+      }).join("");
+      return `<article class="card section sensor-card"><h3>${escape(sensor.name_by_user || sensor.name || sensor.model)}</h3><div class="sensor-model">${escape(sensor.model)}</div>${rows || '<p>Brak aktywnych pomiarów.</p>'}</article>`;
+    }).join("")}</div></section>`;
+  }
+
   _storagePrefix() {
     return `alnor_vmd_visual_${this._selectedDeviceId || "default"}`;
   }
@@ -311,12 +341,15 @@ class AlnorVentilationPanel extends HTMLElement {
         this._hass.callWS({ type: "config/device_registry/list" }),
         this._hass.callWS({ type: "config/entity_registry/list" }),
       ]);
+      this._allDevices = devices;
       this._devices = devices.filter((d) =>
         d.manufacturer === "Alnor" && (String(d.model || "").startsWith("VMD-") || ["Rekuperator", "Rekuperator prod. do 2022"].includes(d.model))
       );
       this._allEntities = entities;
-      this._selectedDeviceId = this._selectedDeviceId || this._devices[0]?.id || null;
-      this._buildEntityMap();
+      const previousDevice = this._selectedDeviceId;
+      this._selectedDeviceId = this._devices.some((d) => d.id === previousDevice) ? previousDevice : this._devices[0]?.id || null;
+      this._buildEntityMap(!this._loaded || previousDevice !== this._selectedDeviceId);
+      this._error = null;
       this._loaded = true;
     } catch (err) {
       this._error = String(err);
@@ -326,12 +359,14 @@ class AlnorVentilationPanel extends HTMLElement {
     }
   }
 
-  _buildEntityMap() {
+  _buildEntityMap(resetLayout = true) {
     this._entityByKey = {};
-    this._editMode = false;
     if (!this._selectedDeviceId) return;
-    this._selectedModel = this._loadSelectedModel();
-    this._layout = this._loadLayout();
+    if (resetLayout) {
+      this._editMode = false;
+      this._selectedModel = this._loadSelectedModel();
+      this._layout = this._loadLayout();
+    }
     const keys = Object.values(ENTITY_KEYS).sort((a, b) => b.length - a.length);
     for (const ent of this._allEntities || []) {
       if (ent.device_id !== this._selectedDeviceId) continue;
@@ -427,6 +462,13 @@ class AlnorVentilationPanel extends HTMLElement {
         .side { display:flex; flex-direction:column; gap:18px; }
         .section { padding:18px; }
         .section h2 { margin:0 0 14px; font-size:19px; }
+        .sensor-section { margin-top:24px; }
+        .sensor-section > h2 { font-size:21px; margin:0 0 14px; }
+        .sensor-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr)); gap:18px; }
+        .sensor-card { min-width:0; }
+        .sensor-card h3 { margin:0 0 6px; font-size:18px; overflow-wrap:anywhere; }
+        .sensor-model { color:var(--secondary-text-color); font-size:12px; margin-bottom:12px; }
+        .sensor-card .row { overflow-wrap:anywhere; }
         .modes { display:grid; grid-template-columns:repeat(3,1fr); gap:9px; }
         button { border:0; border-radius:11px; padding:12px 10px; cursor:pointer; background:var(--secondary-background-color); color:var(--primary-text-color); font-weight:650; }
         button:hover { filter:brightness(1.08); } button.active { background:var(--primary-color); color:var(--text-primary-color); }
@@ -525,7 +567,7 @@ class AlnorVentilationPanel extends HTMLElement {
               <button class="reset" data-reset>Reset licznika filtra</button>
             </div>
           </div>
-        </div>`}
+        </div>${this._sensorCards(device)}`}
       </div>`;
 
     const mobileMenu = this.shadowRoot.querySelector('[data-mobile-menu]');
