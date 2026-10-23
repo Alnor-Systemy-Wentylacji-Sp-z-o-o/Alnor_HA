@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.9.22
+
+- Replace the Alnor gateway configuration controls with a binding wizard link using a custom frontend extension. Preserve native controls when the extension cannot identify the configuration card.
+- Rename the update entity to distinguish update availability from the installed firmware version.
+
 ## 1.9.21
 
 - Open the binding wizard from the gateway device configuration link and hide it from the sidebar.
