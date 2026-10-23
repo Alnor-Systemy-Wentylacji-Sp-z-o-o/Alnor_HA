@@ -10,6 +10,14 @@ customElements.whenDefined("ha-config-device-page").then(() => {
     original?.call(this, changes);
     const root = this.shadowRoot;
     if (!root) return;
+    // HA styles its card hosts with display:block, overriding the browser's
+    // default [hidden] rule. Scope an explicit override to replaced cards only.
+    if (!root.querySelector("style[data-alnor-config-style]")) {
+      const style = document.createElement("style");
+      style.dataset.alnorConfigStyle = "true";
+      style.textContent = 'ha-device-entities-card[data-alnor-config-replaced="true"] { display: none !important; }';
+      root.append(style);
+    }
     const device = this.hass?.devices?.[this.deviceId];
     const identity = device?.identifiers?.find(([domain, id]) =>
       domain === "alnor_brdg_discovery" && id.startsWith("brdg_"))?.[1];
@@ -22,7 +30,11 @@ customElements.whenDefined("ha-config-device-page").then(() => {
         return item?.platform === "alnor_brdg_discovery" && item.entity_category === "config";
       });
       if (!identity || !isConfig || !this.hass.user?.is_admin) {
-        if (existing) { existing.remove(); card.hidden = false; }
+        if (existing) existing.remove();
+        if (card.dataset.alnorConfigReplaced) {
+          delete card.dataset.alnorConfigReplaced;
+          card.hidden = false;
+        }
         continue;
       }
       const replacement = existing || document.createElement("ha-card");
@@ -48,6 +60,7 @@ customElements.whenDefined("ha-config-device-page").then(() => {
       }
       replacement.querySelector("a").href = `/alnor-binding?gateway=${encodeURIComponent(identity.slice(5))}`;
       card.hidden = true;
+      card.dataset.alnorConfigReplaced = "true";
     }
   };
 });

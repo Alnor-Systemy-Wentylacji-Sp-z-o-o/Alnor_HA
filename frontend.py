@@ -20,7 +20,7 @@ async def async_setup_frontend(hass: HomeAssistant) -> None:
     await hass.http.async_register_static_paths(
         [StaticPathConfig(STATIC_URL, str(frontend_dir), True)]
     )
-    add_extra_js_url(hass, f"{STATIC_URL}/alnor-device-config.js?v=1.9.22", es5=False)
+    add_extra_js_url(hass, f"{STATIC_URL}/alnor-device-config.js?v=1.9.23", es5=False)
     async_register_built_in_panel(
         hass=hass,
         component_name="custom",

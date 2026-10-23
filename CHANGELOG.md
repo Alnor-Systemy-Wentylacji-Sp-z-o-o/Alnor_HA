@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.9.23
+
+- Explicitly hide the replaced Alnor configuration card despite Home Assistant host display styles, preventing duplicate configuration sections.
+- Restore native card visibility when navigating to another device.
+
 ## 1.9.22
 
 - Replace the Alnor gateway configuration controls with a binding wizard link using a custom frontend extension. Preserve native controls when the extension cannot identify the configuration card.
