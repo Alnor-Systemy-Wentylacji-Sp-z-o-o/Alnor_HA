@@ -93,6 +93,7 @@ class AlnorBindingPanel extends HTMLElement {
       ]);
       this.gateways = devices.filter(d => (d.identifiers || []).some(([domain, id]) => domain === "alnor_brdg_discovery" && id.startsWith("brdg_")));
       this.entities = entities;
+      this.devices = devices;
       const requestedGateway = new URLSearchParams(window.location.search).get("gateway");
       if (requestedGateway) {
         this.gateway = this.gateways.find(d => (d.identifiers || []).some(
@@ -111,6 +112,14 @@ class AlnorBindingPanel extends HTMLElement {
   }
   state(key) { return this._hass?.states[this.entity(key)]; }
   freeUids() { return this.state("binding_uid_select")?.attributes.options || []; }
+  sensorBindingBlocked() {
+    if (!BINDING_GUIDES[this.model].confirmation) return false;
+    const children = new Set((this.devices || []).filter(d => d.via_device_id === this.gateway).map(d => d.id));
+    return this.entities.some(e => children.has(e.device_id) && e.platform === "alnor_brdg_discovery" && (
+      (String(e.unique_id).endsWith("_error_code") && this._hass.states[e.entity_id]?.state === "254") ||
+      (String(e.unique_id).endsWith("_error_description") && this._hass.states[e.entity_id]?.state === "binding_active")
+    ));
+  }
   available(key) {
     const id = this.entity(key);
     const s = this.state(key);
@@ -124,6 +133,7 @@ class AlnorBindingPanel extends HTMLElement {
   }
   async start() {
     if (this.busy || this.step !== 3) return;
+    if (this.sensorBindingBlocked()) { this.render(); return; }
     if (!this.freeUids().includes(this.uid)) { this.message = "Wybrany UID jest już zajęty. Wybierz inny."; this.step = 2; this.render(); return; }
     this.busy = true;
     this.message = "";
@@ -161,6 +171,7 @@ class AlnorBindingPanel extends HTMLElement {
     const titles = ["Wybierz urządzenie", "Wybierz docelowy UID", "Przygotuj urządzenie", ...(guide.confirmation ? ["Potwierdź wiązanie na czujniku"] : []), "Próba powiązania"];
     const ids = this.freeUids();
     const ready = ["binding_model", "binding_uid_select", "start_binding"].every(key => this.available(key));
+    const blocked = this.step < 4 && this.sensorBindingBlocked();
     const disabled = this.busy ? "disabled" : "";
     const waiting = this.waitingForResult();
     const remaining = Math.max(0, Math.min(30, Math.ceil(((this.resultDeadline || 0) - Date.now()) / 1000)));
@@ -184,15 +195,16 @@ class AlnorBindingPanel extends HTMLElement {
       ${result && !waiting && this.entity("binding_status") ? `<p class="notice" role="status">Stan zgłaszany przez bramkę: ${escapeHtml(({idle:"Bezczynna",outgoing_waiting:"Oczekiwanie na urządzenie",incoming_waiting:"Oczekiwanie na urządzenie",outgoing_success:"Wiązanie zakończone",incoming_success:"Wiązanie zakończone",no_response:"Brak odpowiedzi urządzenia",incompatible:"Niekompatybilne urządzenie",device_list_full:"Lista urządzeń jest pełna",invalid_uid:"Nieprawidłowy UID",aborted:"Przerwano"})[this.state("binding_status")?.state] || "Status niedostępny lub błąd wiązania")}</p>` : ""}
       ${confirming ? `<p class="notice">${escapeHtml(guide.confirmation)}</p>${guide.confirmationImage ? `<figure><img src="/alnor_brdg_discovery_static/${escapeHtml(guide.confirmationImage)}" alt="${escapeHtml(guide.confirmationImageAlt || guide.confirmation)}"></figure>` : ""}${guide.confirmationHint ? `<p class="notice">${escapeHtml(guide.confirmationHint)}</p>` : ""}` : ""}
       ${waiting ? `<div class="notice"><p>Trwa próba wiązania. Wynik zostanie wyświetlony po 30 sekundach.</p><p><strong>Pozostało: ${remaining} s</strong></p><progress aria-label="Czas oczekiwania na wynik wiązania" max="30" value="${30 - remaining}"></progress></div>` : finished ? `<p class="notice">${success ? `Urządzenie zostało powiązane z UID ${escapeHtml(this.uid)}. Konfiguracja jest zakończona.` : "Próba wiązania nie zakończyła się sukcesem. Możesz spróbować ponownie."}</p>` : this.message ? `<p class="notice" role="status">${escapeHtml(this.message)}</p>` : ""}
+      ${blocked ? `<p class="notice" role="alert">Wyłącz rekuperator z trybu parowania lub wyłącz zasilanie rekuperatora</p>` : ""}
       ${!ready && this.step < 4 ? `<p class="notice">${this.loading ? "Wczytywanie bramek…" : "Brak dostępnych encji wiązania. Sprawdź połączenie z bramką i czy encje są włączone."}</p>` : ""}
-      <footer>${this.step > 1 && this.step < 4 ? `<button id="back" ${disabled}>Wstecz</button>` : ""}${this.step < 4 ? `<button class="primary" id="next" ${this.busy || !ready || (this.step===2 && !ids.includes(this.uid)) ? "disabled" : ""}>${this.busy ? "Wysyłanie…" : this.step===3 ? (guide.confirmation ? "Zrobione" : "Dalej — powiąż urządzenie") : "Dalej"}</button>` : finished ? (success ? `<button id="new-device" ${disabled}>Powiąż kolejne urządzenie</button><button class="primary" id="done" ${disabled}>Zakończ</button>` : `<button id="return" ${disabled}>Spróbuj ponownie</button>`) : ` ${confirming ? `<button class="primary" id="confirm" ${disabled}>Zrobione — sprawdź wiązanie</button>` : ""}<button id="abort" ${this.busy || !this.available("abort_binding") ? "disabled" : ""}>Przerwij wiązanie</button>`}</footer></article></main>`;
+      <footer>${this.step > 1 && this.step < 4 ? `<button id="back" ${disabled}>Wstecz</button>` : ""}${this.step < 4 ? `<button class="primary" id="next" ${this.busy || blocked || !ready || (this.step===2 && !ids.includes(this.uid)) ? "disabled" : ""}>${this.busy ? "Wysyłanie…" : this.step===3 ? (guide.confirmation ? "Zrobione" : "Dalej — powiąż urządzenie") : "Dalej"}</button>` : finished ? (success ? `<button id="new-device" ${disabled}>Powiąż kolejne urządzenie</button><button class="primary" id="done" ${disabled}>Zakończ</button>` : `<button id="return" ${disabled}>Spróbuj ponownie</button>`) : ` ${confirming ? `<button class="primary" id="confirm" ${disabled}>Zrobione — sprawdź wiązanie</button>` : ""}<button id="abort" ${this.busy || !this.available("abort_binding") ? "disabled" : ""}>Przerwij wiązanie</button>`}</footer></article></main>`;
     const on = (id, event, handler) => { const el=this.shadowRoot.getElementById(id); if(el) el[event]=handler; };
     on("menu", "onclick", ()=>this.dispatchEvent(new CustomEvent("hass-toggle-menu", {bubbles:true,composed:true})));
     on("gateway", "onchange", e=>{this.gateway=e.target.value;this.uid="";this.render();});
     on("model", "onchange", e=>{this.model=e.target.value;this.render();});
     on("uid", "onchange", e=>{this.uid=e.target.value;this.render();});
     on("back", "onclick", ()=>{this.step--;this.message="";this.render();});
-    on("next", "onclick", ()=>{if(this.step===3)this.start();else {this.step++;this.message="";this.render();}});
+    on("next", "onclick", ()=>{if(this.sensorBindingBlocked())return;if(this.step===3)this.start();else {this.step++;this.message="";this.render();}});
     on("confirm", "onclick", ()=>this.confirmDevice());
     on("abort", "onclick", ()=>this.abort());
     on("new-device", "onclick", ()=>{

@@ -29,7 +29,7 @@ async def async_setup_frontend(hass: HomeAssistant) -> None:
         require_admin=True,
         config={"_panel_custom": {
             "name": "alnor-binding-panel",
-            "module_url": f"{STATIC_URL}/alnor-binding-panel.js?v=1.9.24",
+            "module_url": f"{STATIC_URL}/alnor-binding-panel.js?v=1.9.26",
         }},
     )
     async_register_built_in_panel(
@@ -42,7 +42,7 @@ async def async_setup_frontend(hass: HomeAssistant) -> None:
         config={
             "_panel_custom": {
                 "name": PANEL_ELEMENT,
-                "module_url": f"{STATIC_URL}/alnor-ventilation-panel.js?v=1.9.13",
+                "module_url": f"{STATIC_URL}/alnor-ventilation-panel.js?v=1.9.26",
             }
         },
     )

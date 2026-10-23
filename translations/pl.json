@@ -380,6 +380,9 @@
     },
     "percentage_out_of_range": {
       "message": "Wartość procentowa musi mieścić się w zakresie od 0 do 100%."
+    },
+    "recuperator_pairing_active": {
+      "message": "Wyłącz rekuperator z trybu parowania lub wyłącz zasilanie rekuperatora"
     }
   },
   "issues": {

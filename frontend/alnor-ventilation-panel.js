@@ -15,7 +15,6 @@ const ENTITY_KEYS = {
   errorCode: "error_code",
   errorDescription: "error_description",
   preheater: "preheater_demand",
-  secondaryHeater: "secondary_heater_demand",
   defrost: "defrost",
   rfError: "rf_status",
   fault: "fault_status",
@@ -401,7 +400,7 @@ class AlnorVentilationPanel extends HTMLElement {
     const errorCodeState = this._state(ENTITY_KEYS.errorCode);
     const errorCode = errorCodeState && !["unknown", "unavailable"].includes(errorCodeState.state) ? errorCodeState.state : null;
     const errorDescription = this._displayMapped(ENTITY_KEYS.errorDescription, ERROR_LABELS);
-    const errorText = errorCode === null ? "—" : `${errorCode} — ${errorDescription}`;
+    const errorText = errorCode === null ? "—" : errorCode === "0" ? "0 - brak błędów" : `${errorCode} — ${errorDescription}`;
 
     this.shadowRoot.innerHTML = `
       <style>
@@ -518,7 +517,6 @@ class AlnorVentilationPanel extends HTMLElement {
               <div class="row"><span>Nawiew</span><span class="value">${this._display(ENTITY_KEYS.supplyFan)}</span></div>
               <div class="row"><span>Wywiew</span><span class="value">${this._display(ENTITY_KEYS.exhaustFan)}</span></div>
               <div class="row"><span>Nagrzewnica wstępna</span><span class="value">${this._display(ENTITY_KEYS.preheater, "Niedostępna")}</span></div>
-              <div class="row"><span>Nagrzewnica wtórna</span><span class="value">${this._display(ENTITY_KEYS.secondaryHeater, "Niedostępna")}</span></div>
               <div class="row"><span>Odszranianie</span><span class="value ${defrostActive?'alarm':''}">${defrostActive?'AKTYWNE':'Nieaktywne'}</span></div>
               <div class="row"><span>CO₂</span><span class="value">${this._display(ENTITY_KEYS.co2)}</span></div>
               <div class="row"><span>Filtr</span><span class="value">${this._display(ENTITY_KEYS.filterDays)}</span></div>

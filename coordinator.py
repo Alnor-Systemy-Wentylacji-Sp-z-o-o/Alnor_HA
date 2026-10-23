@@ -571,6 +571,14 @@ class AlnorCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 
         model = self.binding_model
         uid = self.binding_uid
+        if int(BINDING_PRODUCTS[model]["product_id"]) not in VMD_PRODUCTS and any(
+            device.get("device_type") == "vmd" and device.get("error_code") == 254
+            for device in self.data.get("devices", {}).values()
+        ):
+            raise ServiceValidationError(
+                translation_domain=DOMAIN,
+                translation_key="recuperator_pairing_active",
+            )
 
         # Re-read the BRDG immediately before binding. This prevents a stale HA
         # state or two open clients from assigning a UID that has just become busy.

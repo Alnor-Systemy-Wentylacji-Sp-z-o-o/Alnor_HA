@@ -134,5 +134,21 @@ vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../frontend/alnor-bindi
     timer();
     assert.match(panel.shadowRoot.innerHTML, /Wiązanie zakończone/);
   }
+  panel.model = 'VMS-02HB04'; panel.step = 1;
+  panel.devices = [{id:'vmd',via_device_id:'gateway'}];
+  panel.entities.push({device_id:'vmd',platform:'alnor_brdg_discovery',unique_id:'rf_x_error_code',entity_id:'sensor.error'});
+  panel._hass.states['sensor.error'] = {state:'254'};
+  panel.render();
+  assert.equal(panel.sensorBindingBlocked(),true);
+  assert.match(panel.shadowRoot.innerHTML,/Wyłącz rekuperator z trybu parowania/);
+  assert.match(panel.shadowRoot.innerHTML,/id="next" disabled/);
+  const blockedCalls = calls.length;
+  nodes.next.onclick(); assert.equal(panel.step,1);
+  panel.step=3; await panel.start(); assert.equal(calls.length,blockedCalls);
+  panel.model='VMD-02RPS66-2'; assert.equal(panel.sensorBindingBlocked(),false);
+  panel.model='VMS-02HB04'; panel.devices[0].via_device_id='other';
+  assert.equal(panel.sensorBindingBlocked(),false);
+  panel.devices[0].via_device_id='gateway'; panel._hass.states['sensor.error'].state='0';
+  assert.equal(panel.sensorBindingBlocked(),false);
   console.log('OK: never-pressed buttons, unavailable abort, terminal outcomes, return without commands, active abort');
 })().catch(error => { console.error(error); process.exitCode = 1; });

@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.9.26
+
+- Remove secondary heater information from the ventilation panel.
+- Keep fan controls available during a bounded mode-change readback gap and serialize rapid writes.
+- Block sensor binding when a recuperator on the same gateway reports pairing error code 254, in both the wizard and backend.
+
+## 1.9.25
+
+- Display "0 - brak błędów" for error code zero in the ventilation panel, even when the description entity has no usable value.
+
 ## 1.9.24
 
 - Add HRQ-SENS-I-CO2 and HRQ-SENS-RH to the wizard using the same five-step procedure and GIFs as HRQ-SENS-CO2.

@@ -380,6 +380,9 @@
     },
     "percentage_out_of_range": {
       "message": "The percentage value must be between 0 and 100%."
+    },
+    "recuperator_pairing_active": {
+      "message": "Exit pairing mode on the ventilation unit or turn off its power."
     }
   },
   "issues": {

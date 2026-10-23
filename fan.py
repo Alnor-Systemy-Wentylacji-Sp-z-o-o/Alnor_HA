@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import asyncio
+import time
 from typing import Any
 
 from homeassistant.components.fan import FanEntity, FanEntityFeature
@@ -85,6 +86,18 @@ class AlnorVmdFan(AlnorVmdEntity, FanEntity):
         self._optimistic_mode: int | None = None
         self._confirm_task: asyncio.Task[None] | None = None
         self._last_manual_mode: int = MODE_LOW
+        self._last_read_mode: int | None = None
+        self._transition_until = 0.0
+        self._mode_lock = asyncio.Lock()
+
+    @property
+    def available(self) -> bool:
+        """Allow a brief readback gap while changing mode, not an indefinite outage."""
+        return bool(super().available or (
+            time.monotonic() < self._transition_until
+            and self._optimistic_mode is not None
+            and self.uid in self.coordinator.data.get("hub", {}).get("uids", [])
+        ))
 
     @property
     def _mode(self) -> int | None:
@@ -93,7 +106,10 @@ class AlnorVmdFan(AlnorVmdEntity, FanEntity):
         value = self.coordinator.data.get("devices", {}).get(self.uid, {}).get(
             "requested_mode"
         )
-        return int(value) if value is not None else None
+        if value is not None:
+            self._last_read_mode = int(value)
+            return self._last_read_mode
+        return self._last_read_mode if time.monotonic() < self._transition_until else None
 
     @property
     def is_on(self) -> bool | None:
@@ -170,11 +186,16 @@ class AlnorVmdFan(AlnorVmdEntity, FanEntity):
         await self._async_set_mode(PRESET_TO_MODE[preset_mode])
 
     async def _async_set_mode(self, mode: int) -> None:
+        async with self._mode_lock:
+            await self._async_write_mode(mode)
+
+    async def _async_write_mode(self, mode: int) -> None:
         """Write mode with optimistic state and readback confirmation."""
         if self._confirm_task and not self._confirm_task.done():
             self._confirm_task.cancel()
 
         previous = self._mode
+        self._transition_until = time.monotonic() + 20
         if mode in MANUAL_MODES and mode != MODE_OFF:
             self._last_manual_mode = mode
         self._optimistic_mode = mode
@@ -183,6 +204,7 @@ class AlnorVmdFan(AlnorVmdEntity, FanEntity):
             await self.coordinator.async_write_register(self.uid, 41500, mode)
         except HomeAssistantError:
             self._optimistic_mode = previous
+            self._transition_until = 0
             self.async_write_ha_state()
             raise
 
@@ -203,15 +225,19 @@ class AlnorVmdFan(AlnorVmdEntity, FanEntity):
                     "requested_mode"
                 )
                 if actual == expected:
+                    self._last_read_mode = expected
+                    self._transition_until = 0
                     self._optimistic_mode = None
                     self.async_write_ha_state()
                     return
             self._optimistic_mode = None
+            self._transition_until = 0
             self.async_write_ha_state()
         except asyncio.CancelledError:
             raise
         finally:
-            self._confirm_task = None
+            if self._confirm_task is asyncio.current_task():
+                self._confirm_task = None
 
     async def async_will_remove_from_hass(self) -> None:
         """Cancel pending readback task when entity is unloaded."""
