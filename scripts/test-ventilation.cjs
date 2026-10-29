@@ -102,7 +102,8 @@ vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../frontend/alnor-venti
   states['sensor.exhaust_fan'].state = 'unavailable';
   assert.equal(panel._fanDisplay('exhaust_fan', 'exhaust_flow'), '—');
   panel._entityByKey = {fan:'fan.unit', actual_mode:'sensor.actual', requested_mode:'select.requested', timer_remaining:'sensor.remaining'};
-  states['fan.unit'] = {state:'on'};
+  // Timed control must work even when the separate fan entity is disabled.
+  delete states['fan.unit'];
   states['sensor.actual'] = {state:'medium_temporary'};
   states['select.requested'] = {state:'medium'};
   states['sensor.remaining'] = {state:'12', attributes:{unit_of_measurement:'min'}};
@@ -113,8 +114,8 @@ vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../frontend/alnor-venti
   draft.mode = 'medium'; draft.duration = '30';
   await panel._startTimedMode();
   assert.equal(commands[0][0], 'alnor_brdg_discovery');
-  assert.equal(commands[0][1], 'set_timed_mode');
-  assert.equal(commands[0][2].entity_id, 'fan.unit');
+  assert.equal(commands[0][1], 'set_timed_speed');
+  assert.equal(commands[0][2].entity_id, 'select.requested');
   assert.equal(commands[0][2].duration, 30);
   for (const value of ['0', '1.5', '1081', 'NaN']) {
     draft.duration = value; await panel._startTimedMode();
@@ -131,6 +132,7 @@ vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../frontend/alnor-venti
   panel._editMode = false;
   panel.shadowRoot = {innerHTML:'', querySelector:()=>null, querySelectorAll:()=>[]};
   Panel.prototype._render.call(panel);
+  assert.doesNotMatch(panel.shadowRoot.innerHTML, /data-timed-start disabled/);
   assert.match(panel.shadowRoot.innerHTML, /12 min/);
   assert.match(panel.shadowRoot.innerHTML, /Średni czasowy/);
   assert.doesNotMatch(panel.shadowRoot.innerHTML, /data-mode="medium" class="active"/);
@@ -141,5 +143,9 @@ vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../frontend/alnor-venti
     assert.ok(panel.shadowRoot.innerHTML.includes(`data-mode="${mode}" class="active"`));
     assert.match(panel.shadowRoot.innerHTML, /Nieaktywny/);
   }
+  states['select.requested'].state = 'unavailable';
+  Panel.prototype._render.call(panel);
+  assert.match(panel.shadowRoot.innerHTML, /data-timed-start disabled/);
+  assert.match(panel.shadowRoot.innerHTML, /Sterowanie trybem rekuperatora jest niedostępne/);
   console.log('Ventilation sensors, errors, airflow and timed controls: passed');
 })().catch(err => { console.error(err); process.exitCode = 1; });

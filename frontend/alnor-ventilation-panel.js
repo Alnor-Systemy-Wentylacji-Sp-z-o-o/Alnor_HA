@@ -426,7 +426,7 @@ class AlnorVentilationPanel extends HTMLElement {
 
   async _startTimedMode() {
     const draft = this._timedDraft();
-    const entity = this._entity(ENTITY_KEYS.fan);
+    const entity = this._entity(ENTITY_KEYS.requestedMode);
     if (draft.busy || !entity || [undefined, "unknown", "unavailable"].includes(this._hass.states[entity]?.state)) return;
     const duration = Number(draft.duration);
     const max = draft.mode === "low" ? 255 : 1080;
@@ -435,7 +435,7 @@ class AlnorVentilationPanel extends HTMLElement {
     }
     draft.busy = true; draft.message = ""; this._render();
     try {
-      await this._hass.callService("alnor_brdg_discovery", "set_timed_mode", {entity_id: entity, mode: draft.mode, duration});
+      await this._hass.callService("alnor_brdg_discovery", "set_timed_speed", {entity_id: entity, mode: draft.mode, duration});
       draft.message = "Wysłano polecenie. Sprawdź aktualny tryb i pozostały czas odczytane z rekuperatora.";
     } catch (_) {
       draft.message = "Nie udało się wykonać całego polecenia. Sprawdź stan rekuperatora — zapis czasu mógł już zostać wykonany.";
@@ -490,7 +490,7 @@ class AlnorVentilationPanel extends HTMLElement {
     const timed = this._timedDraft();
     const actualMode = this._validState(ENTITY_KEYS.actualMode);
     const isTimed = ["low_temporary", "medium_temporary", "high_temporary"].includes(actualMode);
-    const timedAvailable = this._entity(ENTITY_KEYS.fan) && ![undefined, "unknown", "unavailable"].includes(this._state(ENTITY_KEYS.fan)?.state);
+    const timedAvailable = modeId && ![undefined, "unknown", "unavailable"].includes(this._state(ENTITY_KEYS.requestedMode)?.state);
     const resetId = this._entity(ENTITY_KEYS.resetFilter);
     const rfError = this._state(ENTITY_KEYS.rfError)?.state === "on";
     const defrostActive = this._state(ENTITY_KEYS.defrost)?.state === "on";
@@ -625,6 +625,7 @@ class AlnorVentilationPanel extends HTMLElement {
                 <input id="timed-duration" type="number" min="1" max="${timed.mode === "low" ? 255 : 1080}" step="1" ${timed.busy ? "disabled" : ""}>
                 ${timed.mode === "low" ? '<p>Jednostka czasu biegu niskiego wymaga potwierdzenia. Wartość jest wysyłana bez przeliczenia.</p>' : ''}
                 <button data-timed-start ${timed.busy || !timedAvailable ? "disabled" : ""}>${timed.busy ? "Wysyłanie…" : "Uruchom bieg czasowy"}</button>
+                ${!timedAvailable ? '<p>Sterowanie trybem rekuperatora jest niedostępne. Sprawdź połączenie i czy encja wyboru trybu jest włączona.</p>' : ''}
                 <p role="status">${timed.message}</p>
               </div>
             </div>

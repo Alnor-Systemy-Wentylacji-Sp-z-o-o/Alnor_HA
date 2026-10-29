@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import voluptuous as vol
 
 from homeassistant.components.select import SelectEntity
 from homeassistant.config_entries import ConfigEntry
@@ -10,6 +11,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers.entity import EntityCategory
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
+from homeassistant.helpers import entity_platform
 
 from .const import BINDING_PRODUCTS, DOMAIN
 from .coordinator import AlnorCoordinator
@@ -43,6 +45,12 @@ async def async_setup_entry(
 ) -> None:
     """Set up Alnor select entities."""
     coordinator: AlnorCoordinator = entry.runtime_data
+    entity_platform.async_get_current_platform().async_register_entity_service(
+        "set_timed_speed",
+        {vol.Required("mode"): vol.In(["low", "medium", "high"]),
+         vol.Required("duration"): vol.All(vol.Coerce(float), vol.In(range(1, 1081)), vol.Coerce(int))},
+        "async_set_timed_speed",
+    )
     entities: list[SelectEntity] = [
         AlnorBindingModelSelect(coordinator),
         AlnorBindingUidSelect(coordinator),
@@ -118,6 +126,17 @@ class AlnorVmdModeSelect(AlnorRfEntity, SelectEntity):
 
     _attr_translation_key = "requested_mode"
     _attr_options = list(MODE_TO_VALUE)
+
+    async def async_set_timed_speed(self, mode: str, duration: int) -> None:
+        """Start timed ventilation through the existing mode control entity."""
+        if self._confirm_task and not self._confirm_task.done():
+            self._confirm_task.cancel()
+        self._optimistic_option = None
+        try:
+            await self.coordinator.async_set_vmd_mode(self.uid, MODE_TO_VALUE[mode], duration)
+        finally:
+            self.async_write_ha_state()
+        await self.coordinator.async_request_refresh()
 
     def __init__(self, coordinator: AlnorCoordinator, uid: int) -> None:
         super().__init__(coordinator, uid, "requested_mode")

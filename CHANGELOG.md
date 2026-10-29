@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.9.34
+
+- Run timed ventilation through the existing requested-mode select entity, removing the panel's dependency on an enabled fan entity. Keep the fan action for compatibility.
+- Explain when the requested-mode control is unavailable instead of only disabling the timed start button.
+
 ## 1.9.33
 
 - Add the VMD set_timed_mode action and ventilation panel controls for Low/Medium/High: write duration to 41501/41502/41503, then the normal requested mode to 41500.

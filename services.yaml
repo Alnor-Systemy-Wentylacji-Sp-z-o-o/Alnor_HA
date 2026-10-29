@@ -24,3 +24,30 @@ set_timed_mode:
           max: 1080
           step: 1
           mode: box
+
+set_timed_speed:
+  name: Uruchom bieg czasowy przez wybór trybu
+  description: "Medium/High: czas w minutach (1–1080). Low: surowa wartość rejestru (1–255); jednostka wymaga potwierdzenia."
+  target:
+    entity:
+      integration: alnor_brdg_discovery
+      domain: select
+  fields:
+    mode:
+      name: Bieg
+      required: true
+      selector:
+        select:
+          options:
+            - low
+            - medium
+            - high
+    duration:
+      name: Czas
+      required: true
+      selector:
+        number:
+          min: 1
+          max: 1080
+          step: 1
+          mode: box
