@@ -47,10 +47,13 @@ vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../frontend/alnor-venti
   devices = [unit];
   await panel._loadRegistry();
   assert.equal(panel._sensorCards(unit), '');
+  const savedHass = panel._hass;
+  panel._hass = null;
   panel.connectedCallback();
   assert.equal(typeof refresh, 'function');
   panel.disconnectedCallback();
   assert.equal(refresh, null);
+  panel._hass = savedHass;
   panel._entityByKey = {error_code:'sensor.error', error_description:'sensor.description', fault_status:'binary_sensor.fault'};
   const states = panel._hass.states;
   states['sensor.description'] = {state:'emergency_stop'};
@@ -98,5 +101,45 @@ vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../frontend/alnor-venti
   assert.equal(panel._fanDisplay('exhaust_fan', 'exhaust_flow'), '0 %');
   states['sensor.exhaust_fan'].state = 'unavailable';
   assert.equal(panel._fanDisplay('exhaust_fan', 'exhaust_flow'), '—');
-  console.log('Ventilation sensor cards, errors and airflow selection: passed');
+  panel._entityByKey = {fan:'fan.unit', actual_mode:'sensor.actual', requested_mode:'select.requested', timer_remaining:'sensor.remaining'};
+  states['fan.unit'] = {state:'on'};
+  states['sensor.actual'] = {state:'medium_temporary'};
+  states['select.requested'] = {state:'medium'};
+  states['sensor.remaining'] = {state:'12', attributes:{unit_of_measurement:'min'}};
+  assert.equal(panel._displayedMode(), 'medium_temporary');
+  const commands = [];
+  panel._hass.callService = async (...args) => commands.push(args);
+  const draft = panel._timedDraft();
+  draft.mode = 'medium'; draft.duration = '30';
+  await panel._startTimedMode();
+  assert.equal(commands[0][0], 'alnor_brdg_discovery');
+  assert.equal(commands[0][1], 'set_timed_mode');
+  assert.equal(commands[0][2].entity_id, 'fan.unit');
+  assert.equal(commands[0][2].duration, 30);
+  for (const value of ['0', '1.5', '1081', 'NaN']) {
+    draft.duration = value; await panel._startTimedMode();
+  }
+  draft.mode = 'low'; draft.duration = '256'; await panel._startTimedMode();
+  assert.equal(commands.length, 1);
+  draft.duration = '30';
+  panel._hass.callService = async () => {throw new Error('failure');};
+  await panel._startTimedMode();
+  assert.equal(draft.busy, false);
+  assert.match(draft.message, /Nie udało/);
+  // Exercise the rendered controls and preserve special-mode highlighting.
+  panel._devices = [unit];
+  panel._editMode = false;
+  panel.shadowRoot = {innerHTML:'', querySelector:()=>null, querySelectorAll:()=>[]};
+  Panel.prototype._render.call(panel);
+  assert.match(panel.shadowRoot.innerHTML, /12 min/);
+  assert.match(panel.shadowRoot.innerHTML, /Średni czasowy/);
+  assert.doesNotMatch(panel.shadowRoot.innerHTML, /data-mode="medium" class="active"/);
+  for (const mode of ['away', 'auto', 'boost', 'high']) {
+    states['select.requested'].state = mode;
+    states['sensor.actual'].state = mode;
+    Panel.prototype._render.call(panel);
+    assert.ok(panel.shadowRoot.innerHTML.includes(`data-mode="${mode}" class="active"`));
+    assert.match(panel.shadowRoot.innerHTML, /Nieaktywny/);
+  }
+  console.log('Ventilation sensors, errors, airflow and timed controls: passed');
 })().catch(err => { console.error(err); process.exitCode = 1; });

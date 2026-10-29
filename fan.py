@@ -3,12 +3,14 @@ from __future__ import annotations
 
 import asyncio
 import time
+import voluptuous as vol
 from typing import Any
 
 from homeassistant.components.fan import FanEntity, FanEntityFeature
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
+from homeassistant.helpers import entity_platform
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 
 from .coordinator import AlnorCoordinator
@@ -48,6 +50,13 @@ async def async_setup_entry(
 ) -> None:
     """Set up one native fan entity for every connected VMD."""
     coordinator: AlnorCoordinator = entry.runtime_data
+    # Keep compatibility with HA versions supported by this custom integration.
+    entity_platform.async_get_current_platform().async_register_entity_service(
+        "set_timed_mode",
+        {vol.Required("mode"): vol.In(["low", "medium", "high"]),
+         vol.Required("duration"): vol.All(vol.Coerce(float), vol.In(range(1, 1081)), vol.Coerce(int))},
+        "async_set_timed_mode",
+    )
     async_add_entities(
         AlnorVmdFan(coordinator, uid)
         for uid, device in coordinator.data.get("devices", {}).items()
@@ -185,6 +194,21 @@ class AlnorVmdFan(AlnorVmdEntity, FanEntity):
             )
         await self._async_set_mode(PRESET_TO_MODE[preset_mode])
 
+    async def async_set_timed_mode(self, mode: str, duration: int) -> None:
+        """Start a timed override; actual mode/remaining time come from VMD."""
+        async with self._mode_lock:
+            if self._confirm_task and not self._confirm_task.done():
+                self._confirm_task.cancel()
+            self._optimistic_mode = None
+            self._transition_until = 0.0
+            try:
+                await self.coordinator.async_set_vmd_mode(
+                    self.uid, {"low": 2, "medium": 3, "high": 4}[mode], duration
+                )
+            finally:
+                self.async_write_ha_state()
+            await self.coordinator.async_request_refresh()
+
     async def _async_set_mode(self, mode: int) -> None:
         async with self._mode_lock:
             await self._async_write_mode(mode)
@@ -201,7 +225,7 @@ class AlnorVmdFan(AlnorVmdEntity, FanEntity):
         self._optimistic_mode = mode
         self.async_write_ha_state()
         try:
-            await self.coordinator.async_write_register(self.uid, 41500, mode)
+            await self.coordinator.async_set_vmd_mode(self.uid, mode)
         except HomeAssistantError:
             self._optimistic_mode = previous
             self._transition_until = 0

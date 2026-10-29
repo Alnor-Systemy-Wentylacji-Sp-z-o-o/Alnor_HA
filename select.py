@@ -152,8 +152,8 @@ class AlnorVmdModeSelect(AlnorRfEntity, SelectEntity):
         self._optimistic_option = option
         self.async_write_ha_state()
         try:
-            await self.coordinator.async_write_register(
-                self.uid, 41500, MODE_TO_VALUE[option]
+            await self.coordinator.async_set_vmd_mode(
+                self.uid, MODE_TO_VALUE[option]
             )
         except HomeAssistantError:
             self._optimistic_option = previous

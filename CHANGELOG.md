@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.9.33
+
+- Add the VMD set_timed_mode action and ventilation panel controls for Low/Medium/High: write duration to 41501/41502/41503, then the normal requested mode to 41500.
+- Serialize timed and ordinary mode commands; retain existing manual and special-mode writes.
+- Reuse actual mode 41000 and remaining time 41004 for timed status, without synthesizing a countdown or declaring success from the requested mode.
+- Medium/High accept 1–1080 minutes. Low accepts raw 1–255 with an explicit unit warning and TODO because the Alnor manual has conflicting metadata for 41501.
+
 ## 1.9.32
 
 - Show the selected recuperator's built-in indoor humidity reading in the ventilation panel's unit status section.

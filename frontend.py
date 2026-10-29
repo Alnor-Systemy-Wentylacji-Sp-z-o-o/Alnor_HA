@@ -42,7 +42,7 @@ async def async_setup_frontend(hass: HomeAssistant) -> None:
         config={
             "_panel_custom": {
                 "name": PANEL_ELEMENT,
-                "module_url": f"{STATIC_URL}/alnor-ventilation-panel.js?v=1.9.32",
+                "module_url": f"{STATIC_URL}/alnor-ventilation-panel.js?v=1.9.33",
             }
         },
     )

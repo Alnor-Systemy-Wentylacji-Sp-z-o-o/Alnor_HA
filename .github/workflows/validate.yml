@@ -9,3 +9,9 @@ jobs:
         with:
           python-version: '3.13'
       - run: python scripts/validate.py
+      - run: python scripts/test-timed-modes.py
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node scripts/test-ventilation.cjs
+      - run: node scripts/test-binding.cjs

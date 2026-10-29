@@ -177,6 +177,7 @@ class AlnorCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self._last_recovery_attempt = 0.0
         self._recovery_lock = asyncio.Lock()
         self.filter_reset_optimistic: dict[int, dict[str, int | None]] = {}
+        self._vmd_mode_locks: dict[int, asyncio.Lock] = {}
         # Boost tags 149/150 are generic RF settings, not normal cached
         # registers. Keep the last confirmed values by RF identity so a temporary
         # mailbox read failure (or a UID change) does not disable the controls.
@@ -455,6 +456,24 @@ class AlnorCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                     self.host,
                 )
             return True
+
+    async def async_set_vmd_mode(self, uid: int, mode: int, duration: int | None = None) -> None:
+        """Serialize ordinary and timed mode commands for the same VMD."""
+        device = self.data.get("devices", {}).get(uid, {})
+        if device.get("device_type") != "vmd" or mode not in (0, 1, 2, 3, 4, 5, 7):
+            raise ServiceValidationError("Invalid VMD or ventilation mode")
+        if duration is not None:
+            # TODO: confirm 41501 units/type on VMD hardware. Alnor manual v1024
+            # lists %/UINT8 for Low but minutes/UINT16 for Medium and High.
+            # Low accepts raw 1..255, with no conversion or claimed time unit.
+            limit = 255 if mode == 2 else 1080
+            if mode not in (2, 3, 4) or type(duration) is not int or not 1 <= duration <= limit:
+                raise ServiceValidationError("Invalid timed mode duration")
+        async with self._vmd_mode_locks.setdefault(uid, asyncio.Lock()):
+            if duration is not None:
+                await self.async_write_register(uid, 41501 + mode - 2, duration)
+            # Preserve the existing manual/special command (no timer writes).
+            await self.async_write_register(uid, 41500, mode)
 
     async def async_write_register(
         self, unit_id: int, address: int, value: int

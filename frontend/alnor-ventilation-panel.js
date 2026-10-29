@@ -15,6 +15,8 @@ const ENTITY_KEYS = {
   filterDays: "filter_days",
   co2: "co2",
   indoorHumidity: "indoor_humidity",
+  fan: "fan",
+  timerRemaining: "timer_remaining",
   errorCode: "error_code",
   errorDescription: "error_description",
   preheater: "preheater_demand",
@@ -153,6 +155,7 @@ class AlnorVentilationPanel extends HTMLElement {
     this._selectedLayoutKey = "outdoor";
     this._layoutMessage = "";
     this._showResetConfirm = false;
+    this._timedDrafts = {};
   }
 
   set hass(value) {
@@ -411,7 +414,32 @@ class AlnorVentilationPanel extends HTMLElement {
   }
 
   _displayedMode() {
-    return this._validState(ENTITY_KEYS.requestedMode) || this._validState(ENTITY_KEYS.actualMode) || null;
+    const requested = this._validState(ENTITY_KEYS.requestedMode);
+    const actual = this._validState(ENTITY_KEYS.actualMode);
+    if (actual?.endsWith("_temporary") && (!requested || requested === actual.replace("_temporary", ""))) return actual;
+    return requested || actual || null;
+  }
+
+  _timedDraft() {
+    return this._timedDrafts[this._selectedDeviceId] ||= {mode: "medium", duration: "30", message: "", busy: false};
+  }
+
+  async _startTimedMode() {
+    const draft = this._timedDraft();
+    const entity = this._entity(ENTITY_KEYS.fan);
+    if (draft.busy || !entity || [undefined, "unknown", "unavailable"].includes(this._hass.states[entity]?.state)) return;
+    const duration = Number(draft.duration);
+    const max = draft.mode === "low" ? 255 : 1080;
+    if (!["low", "medium", "high"].includes(draft.mode) || !Number.isInteger(duration) || duration < 1 || duration > max) {
+      draft.message = `Wpisz liczbę całkowitą od 1 do ${max}.`; this._render(); return;
+    }
+    draft.busy = true; draft.message = ""; this._render();
+    try {
+      await this._hass.callService("alnor_brdg_discovery", "set_timed_mode", {entity_id: entity, mode: draft.mode, duration});
+      draft.message = "Wysłano polecenie. Sprawdź aktualny tryb i pozostały czas odczytane z rekuperatora.";
+    } catch (_) {
+      draft.message = "Nie udało się wykonać całego polecenia. Sprawdź stan rekuperatora — zapis czasu mógł już zostać wykonany.";
+    } finally { draft.busy = false; this._render(); }
   }
 
   _displayMapped(key, labels, fallback = "—") {
@@ -459,6 +487,10 @@ class AlnorVentilationPanel extends HTMLElement {
     const modeId = this._entity(ENTITY_KEYS.requestedMode);
     const bypassId = this._entity(ENTITY_KEYS.bypassMode);
     const displayedMode = this._displayedMode();
+    const timed = this._timedDraft();
+    const actualMode = this._validState(ENTITY_KEYS.actualMode);
+    const isTimed = ["low_temporary", "medium_temporary", "high_temporary"].includes(actualMode);
+    const timedAvailable = this._entity(ENTITY_KEYS.fan) && ![undefined, "unknown", "unavailable"].includes(this._state(ENTITY_KEYS.fan)?.state);
     const resetId = this._entity(ENTITY_KEYS.resetFilter);
     const rfError = this._state(ENTITY_KEYS.rfError)?.state === "on";
     const defrostActive = this._state(ENTITY_KEYS.defrost)?.state === "on";
@@ -504,6 +536,10 @@ class AlnorVentilationPanel extends HTMLElement {
         .value { font-weight:700; text-align:right; }
         .alarm { color:var(--error-color); } .ok { color:var(--success-color); }
         .bypass-controls { display:grid; grid-template-columns:repeat(3,1fr); gap:9px; }
+        .timed-controls { display:grid; gap:10px; }
+        .timed-controls input { box-sizing:border-box; width:100%; padding:10px; border:1px solid var(--divider-color); border-radius:8px; background:var(--card-background-color); color:var(--primary-text-color); font:inherit; }
+        .timed-controls p { margin:0; font-size:13px; }
+        button:disabled { opacity:.5; cursor:default; }
         .reset { width:100%; margin-top:12px; background:var(--warning-color); color:#111; }
         .modal-backdrop { position:fixed; inset:0; z-index:1000; display:grid; place-items:center; padding:20px; background:rgba(0,0,0,.62); }
         .confirm-modal { width:min(420px,100%); padding:22px; border-radius:16px; background:var(--card-background-color); color:var(--primary-text-color); border:1px solid var(--divider-color); box-shadow:0 18px 55px rgba(0,0,0,.45); }
@@ -580,6 +616,18 @@ class AlnorVentilationPanel extends HTMLElement {
           </div>
           <div class="side">
             <div class="card section"><h2>Tryb pracy</h2><div class="modes">${["off","away","low","medium","high","auto","boost"].map(mode => `<button data-mode="${mode}" class="${displayedMode===mode?'active':''}">${MODE_LABELS[mode]}</button>`).join('')}</div></div>
+            <div class="card section"><h2>Tryb czasowy</h2>
+              <div class="row"><span>Aktualny tryb</span><span class="value">${this._displayMapped(ENTITY_KEYS.actualMode, MODE_LABELS)}</span></div>
+              <div class="row"><span>Pozostały czas</span><span class="value">${isTimed ? this._display(ENTITY_KEYS.timerRemaining, "Brak odczytu") : "Nieaktywny"}</span></div>
+              <div class="timed-controls">
+                <label for="timed-mode">Bieg czasowy</label><select id="timed-mode" ${timed.busy ? "disabled" : ""}>${["low", "medium", "high"].map(mode => `<option value="${mode}" ${timed.mode === mode ? "selected" : ""}>${MODE_LABELS[mode]}</option>`).join("")}</select>
+                <label for="timed-duration">${timed.mode === "low" ? "Czas — wartość rejestru (1–255)" : "Czas w minutach (1–1080)"}</label>
+                <input id="timed-duration" type="number" min="1" max="${timed.mode === "low" ? 255 : 1080}" step="1" ${timed.busy ? "disabled" : ""}>
+                ${timed.mode === "low" ? '<p>Jednostka czasu biegu niskiego wymaga potwierdzenia. Wartość jest wysyłana bez przeliczenia.</p>' : ''}
+                <button data-timed-start ${timed.busy || !timedAvailable ? "disabled" : ""}>${timed.busy ? "Wysyłanie…" : "Uruchom bieg czasowy"}</button>
+                <p role="status">${timed.message}</p>
+              </div>
+            </div>
             <div class="card section"><h2>Bypass</h2><div class="bypass-controls">${["closed","open","auto"].map(mode => `<button data-bypass="${mode}" class="${this._state(ENTITY_KEYS.bypassMode)?.state===mode?'active':''}">${BYPASS_LABELS[mode]}</button>`).join('')}</div></div>
             <div class="card section">
               <h2>Stan jednostki</h2>
@@ -619,6 +667,12 @@ class AlnorVentilationPanel extends HTMLElement {
     const deviceSelect = this.shadowRoot.querySelector('select.device');
     if (deviceSelect) deviceSelect.onchange = (ev) => { this._selectedDeviceId = ev.target.value; this._buildEntityMap(); this._render(); };
     this.shadowRoot.querySelectorAll('[data-mode]').forEach((el) => el.onclick = () => this._selectOption(modeId, el.dataset.mode));
+    const timedMode = this.shadowRoot.querySelector('#timed-mode');
+    if (timedMode) timedMode.onchange = ev => { timed.mode = ev.target.value; timed.message = ""; this._render(); };
+    const timedDuration = this.shadowRoot.querySelector('#timed-duration');
+    if (timedDuration) { timedDuration.value = timed.duration; timedDuration.oninput = ev => { timed.duration = ev.target.value; }; }
+    const timedStart = this.shadowRoot.querySelector('[data-timed-start]');
+    if (timedStart) timedStart.onclick = () => this._startTimedMode();
     this.shadowRoot.querySelectorAll('[data-bypass]').forEach((el) => el.onclick = () => this._selectOption(bypassId, el.dataset.bypass));
     const reset = this.shadowRoot.querySelector('[data-reset]');
     if (reset) reset.onclick = () => { this._showResetConfirm = true; this._render(); };
