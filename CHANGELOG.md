@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.9.31
+
+- Show measured supply/exhaust airflow when both the respective fan output and airflow are positive; otherwise show fan output in percent, including zero or unavailable airflow.
+
 ## 1.9.30
 
 - Display ventilation errors using the description enum when the numeric error sensor is disabled or unavailable. Missing error data is no longer shown in green.

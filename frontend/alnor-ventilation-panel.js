@@ -9,6 +9,8 @@ const ENTITY_KEYS = {
   exhaustTemp: "exhaust_temperature",
   supplyFan: "supply_fan",
   exhaustFan: "exhaust_fan",
+  supplyFlow: "supply_flow",
+  exhaustFlow: "exhaust_flow",
   bypassPosition: "bypass_position",
   filterDays: "filter_days",
   co2: "co2",
@@ -416,6 +418,15 @@ class AlnorVentilationPanel extends HTMLElement {
     return state ? (labels[state] || state) : fallback;
   }
 
+  _fanDisplay(fanKey, flowKey) {
+    const fan = Number(this._state(fanKey)?.state);
+    const flow = Number(this._state(flowKey)?.state);
+    if (Number.isFinite(fan) && fan > 0 && Number.isFinite(flow) && flow > 0) {
+      return this._display(flowKey);
+    }
+    return this._display(fanKey);
+  }
+
   _errorPresentation() {
     const raw = this._state(ENTITY_KEYS.errorCode)?.state;
     const description = this._state(ENTITY_KEYS.errorDescription)?.state;
@@ -571,8 +582,8 @@ class AlnorVentilationPanel extends HTMLElement {
             <div class="card section"><h2>Bypass</h2><div class="bypass-controls">${["closed","open","auto"].map(mode => `<button data-bypass="${mode}" class="${this._state(ENTITY_KEYS.bypassMode)?.state===mode?'active':''}">${BYPASS_LABELS[mode]}</button>`).join('')}</div></div>
             <div class="card section">
               <h2>Stan jednostki</h2>
-              <div class="row"><span>Nawiew</span><span class="value">${this._display(ENTITY_KEYS.supplyFan)}</span></div>
-              <div class="row"><span>Wywiew</span><span class="value">${this._display(ENTITY_KEYS.exhaustFan)}</span></div>
+              <div class="row"><span>Nawiew</span><span class="value">${this._fanDisplay(ENTITY_KEYS.supplyFan, ENTITY_KEYS.supplyFlow)}</span></div>
+              <div class="row"><span>Wywiew</span><span class="value">${this._fanDisplay(ENTITY_KEYS.exhaustFan, ENTITY_KEYS.exhaustFlow)}</span></div>
               <div class="row"><span>Nagrzewnica wstępna</span><span class="value">${this._display(ENTITY_KEYS.preheater, "Niedostępna")}</span></div>
               <div class="row"><span>Odszranianie</span><span class="value ${defrostActive?'alarm':''}">${defrostActive?'AKTYWNE':'Nieaktywne'}</span></div>
               <div class="row"><span>CO₂</span><span class="value">${this._display(ENTITY_KEYS.co2)}</span></div>

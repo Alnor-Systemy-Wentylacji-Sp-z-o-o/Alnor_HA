@@ -73,5 +73,30 @@ vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../frontend/alnor-venti
   states['sensor.error'].state = '0';
   states['binary_sensor.fault'].state = 'off';
   assert.equal(panel._errorPresentation().text, '0 - brak błędów');
-  console.log('Ventilation sensor cards and error presentation: passed');
+  // Both airflow entities are found through the real registry mapping.
+  panel._selectedDeviceId = 'unit';
+  panel._allEntities = ['supply_fan', 'exhaust_fan', 'supply_flow', 'exhaust_flow'].map(key => ({device_id:'unit', unique_id:`rf_123_${key}`, entity_id:`sensor.${key}`}));
+  panel._buildEntityMap(false);
+  states['sensor.supply_fan'] = {state:'60', attributes:{unit_of_measurement:'%'}};
+  states['sensor.exhaust_fan'] = {state:'55', attributes:{unit_of_measurement:'%'}};
+  states['sensor.supply_flow'] = {state:'0', attributes:{unit_of_measurement:'m³/h'}};
+  states['sensor.exhaust_flow'] = {state:'0', attributes:{unit_of_measurement:'m³/h'}};
+  assert.equal(panel._fanDisplay('supply_fan', 'supply_flow'), '60 %');
+  assert.equal(panel._fanDisplay('exhaust_fan', 'exhaust_flow'), '55 %');
+  states['sensor.supply_flow'].state = '210';
+  states['sensor.exhaust_flow'].state = '195';
+  assert.equal(panel._fanDisplay('supply_fan', 'supply_flow'), '210 m³/h');
+  assert.equal(panel._fanDisplay('exhaust_fan', 'exhaust_flow'), '195 m³/h');
+  for (const value of ['0', 'unknown', 'unavailable', '-1', 'NaN', 'Infinity']) {
+    states['sensor.supply_flow'].state = value;
+    assert.equal(panel._fanDisplay('supply_fan', 'supply_flow'), '60 %');
+    assert.equal(panel._fanDisplay('exhaust_fan', 'exhaust_flow'), '195 m³/h');
+  }
+  delete states['sensor.supply_flow'];
+  assert.equal(panel._fanDisplay('supply_fan', 'supply_flow'), '60 %');
+  states['sensor.exhaust_fan'].state = '0';
+  assert.equal(panel._fanDisplay('exhaust_fan', 'exhaust_flow'), '0 %');
+  states['sensor.exhaust_fan'].state = 'unavailable';
+  assert.equal(panel._fanDisplay('exhaust_fan', 'exhaust_flow'), '—');
+  console.log('Ventilation sensor cards, errors and airflow selection: passed');
 })().catch(err => { console.error(err); process.exitCode = 1; });
