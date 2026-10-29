@@ -71,12 +71,13 @@ vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../frontend/alnor-bindi
   panel._hass.states['sensor.binding_status'].state = 'outgoing_success';
   panel.render();
   assert.match(panel.shadowRoot.innerHTML, /Wiązanie zakończone/);
-  assert.doesNotMatch(panel.shadowRoot.innerHTML, /Konfiguracja jest zakończona/);
-  now += 15000;
-  timer();
+  assert.match(panel.shadowRoot.innerHTML, /Konfiguracja jest zakończona/);
+  assert.equal(timer, undefined);
+  panel.render();
   assert.match(panel.shadowRoot.innerHTML, /Wiązanie zakończone/);
   assert.doesNotMatch(panel.shadowRoot.innerHTML, /<progress/);
   assert.equal(timer, undefined);
+  panel.bindingAttempt = null;
   panel.resultDeadline = now + 30000;
   panel.scheduleResult();
   panel.disconnectedCallback();
@@ -131,6 +132,7 @@ vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../frontend/alnor-bindi
     assert.equal(panel.step, 5);
     assert.equal(calls.length, count + 3);
     assert.match(panel.shadowRoot.innerHTML, /Pozostało: 30 s/);
+    panel._hass.states['sensor.binding_status'].last_changed = String(now);
     now += 30000;
     timer();
     assert.match(panel.shadowRoot.innerHTML, /Wiązanie zakończone/);
@@ -157,7 +159,8 @@ vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../frontend/alnor-bindi
     panel.model = model;
     for (let step = 1; step <= panel.resultStep(); step++) {
       panel.step = step;
-      panel.resultDeadline = now + 30000;
+      panel.bindingAttempt = null;
+  panel.resultDeadline = now + 30000;
       for (const state of ['idle', 'outgoing_waiting', 'incoming_success', 'failed_104', 'unavailable']) {
         panel._hass.states['sensor.binding_status'].state = state;
         panel.hass = panel._hass;
@@ -166,10 +169,34 @@ vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../frontend/alnor-bindi
       }
     }
   }
+  // A stale success cannot shorten a new attempt. A fresh success during
+  // sensor confirmation is remembered even if the gateway returns to idle.
+  panel.model = 'VMS-02C05'; panel.step = 3; panel.uid = '8';
+  panel._hass.states['sensor.binding_status'] = {state:'outgoing_success', last_changed:'old'};
+  await panel.start();
+  panel.confirmDevice();
+  assert.equal(panel.waitingForResult(), true);
+  panel._hass.states['sensor.binding_status'].last_changed = 'new';
+  panel.hass = panel._hass;
+  assert.equal(panel.waitingForResult(), false);
+  assert.equal(timer, undefined);
+  assert.match(panel.shadowRoot.innerHTML, /Konfiguracja jest zakończona/);
+  panel.step = 3;
+  await panel.start();
+  panel._hass.states['sensor.binding_status'].state = 'incoming_waiting';
+  panel.hass = panel._hass;
+  panel._hass.states['sensor.binding_status'].state = 'incoming_success';
+  panel.hass = panel._hass;
+  assert.equal(panel.step, 4);
+  panel._hass.states['sensor.binding_status'].state = 'idle';
+  panel.hass = panel._hass;
+  panel.confirmDevice();
+  assert.match(panel.shadowRoot.innerHTML, /Konfiguracja jest zakończona/);
+  assert.doesNotMatch(panel.shadowRoot.innerHTML, /<progress/);
   panel.gateway = 'missing';
   panel.render();
   assert.match(panel.shadowRoot.innerHTML, /<code>brak odczytu<\/code>/);
   assert.doesNotMatch(panel.shadowRoot.innerHTML, /<code>unavailable<\/code>/);
-  assert.equal(calls.length, beforeStatusChecks);
+  assert.equal(calls.length, beforeStatusChecks + 6);
   console.log('OK: binding flow and live gateway status across all steps and models');
 })().catch(error => { console.error(error); process.exitCode = 1; });

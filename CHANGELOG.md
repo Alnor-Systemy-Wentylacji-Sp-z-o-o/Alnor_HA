@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.9.29
+
+- End the binding countdown immediately on fresh gateway success, ignoring success left over from an earlier attempt.
+- Remember success received during sensor confirmation and show it when proceeding to the result step.
+
 ## 1.9.28
 
 - Show the latest gateway binding status and its raw HA state in every wizard step, including preparation, confirmation and the 30-second countdown.

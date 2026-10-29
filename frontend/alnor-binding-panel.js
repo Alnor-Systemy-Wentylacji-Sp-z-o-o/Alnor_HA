@@ -64,6 +64,21 @@ class AlnorBindingPanel extends HTMLElement {
   connectedCallback() { this.scheduleResult(); }
   disconnectedCallback() { clearTimeout(this.resultTimer); }
   resultStep() { return BINDING_GUIDES[this.model].confirmation ? 5 : 4; }
+  updateBindingResult() {
+    const attempt = this.bindingAttempt;
+    if (!attempt || attempt.gateway !== this.gateway || this.step < 3) return;
+    const status = this.state("binding_status");
+    if (!status) return;
+    const successful = ["outgoing_success", "incoming_success"].includes(status.state);
+    if (!successful && !["unknown", "unavailable"].includes(status.state)) attempt.sawNonSuccess = true;
+    // A success left over from the previous attempt must not finish this one.
+    if (successful && (attempt.sawNonSuccess || status.state !== attempt.initialState ||
+        (status.last_changed && status.last_changed !== attempt.initialChanged))) attempt.success = true;
+    if (attempt.success && this.step === this.resultStep()) {
+      this.resultDeadline = 0;
+      clearTimeout(this.resultTimer);
+    }
+  }
   confirmDevice() {
     if (this.busy || this.step !== 4 || !BINDING_GUIDES[this.model].confirmation) return;
     this.step = 5;
@@ -73,6 +88,7 @@ class AlnorBindingPanel extends HTMLElement {
     this.render();
   }
   waitingForResult() {
+    this.updateBindingResult();
     return this.step === this.resultStep() && Date.now() < (this.resultDeadline || 0);
   }
   scheduleResult() {
@@ -141,6 +157,8 @@ class AlnorBindingPanel extends HTMLElement {
     try {
       await this._hass.callService("select", "select_option", {entity_id: this.entity("binding_model"), option: this.model});
       await this._hass.callService("select", "select_option", {entity_id: this.entity("binding_uid_select"), option: this.uid});
+      this.bindingAttempt = {gateway: this.gateway, initialState: this.state("binding_status")?.state,
+        initialChanged: this.state("binding_status")?.last_changed, success: false, sawNonSuccess: false};
       await this._hass.callService("button", "press", {entity_id: this.entity("start_binding")});
       this.step = 4;
       this.resultDeadline = BINDING_GUIDES[this.model].confirmation ? 0 : Date.now() + 30000;
@@ -148,7 +166,7 @@ class AlnorBindingPanel extends HTMLElement {
       this.message = BINDING_GUIDES[this.model].confirmation
         ? ""
         : "Wysłano polecenie wiązania. Poczekaj na wynik bramki.";
-    } catch (error) { this.message = `Nie udało się rozpocząć wiązania: ${error.message || error}`; }
+    } catch (error) { this.bindingAttempt = null; this.message = `Nie udało się rozpocząć wiązania: ${error.message || error}`; }
     finally { this.busy = false; this.render(); }
   }
   async abort() {
@@ -157,6 +175,7 @@ class AlnorBindingPanel extends HTMLElement {
     try {
       await this._hass.callService("button", "press", {entity_id: this.entity("abort_binding")});
       clearTimeout(this.resultTimer);
+      this.bindingAttempt = null;
       this.resultDeadline = 0;
       this.step = 2; this.message = "Przerwano wiązanie. Możesz wybrać UID i spróbować ponownie.";
     } catch (error) { this.message = `Nie udało się przerwać wiązania: ${error.message || error}`; }
@@ -175,8 +194,9 @@ class AlnorBindingPanel extends HTMLElement {
     const disabled = this.busy ? "disabled" : "";
     const waiting = this.waitingForResult();
     const remaining = Math.max(0, Math.min(30, Math.ceil(((this.resultDeadline || 0) - Date.now()) / 1000)));
-    const finished = result && !waiting && this.bindingFinished();
-    const success = finished && ["outgoing_success", "incoming_success"].includes(this.state("binding_status")?.state);
+    const currentSuccess = this.bindingAttempt ? this.bindingAttempt.gateway === this.gateway && this.bindingAttempt.success : ["outgoing_success", "incoming_success"].includes(this.state("binding_status")?.state);
+    const finished = result && !waiting && (currentSuccess || this.bindingFinished());
+    const success = finished && currentSuccess;
     const gatewayStatus = this.state("binding_status")?.state;
     const gatewayStatusLabel = ({idle:"Bezczynna",outgoing_waiting:"Oczekiwanie na urządzenie",incoming_waiting:"Przychodzące żądanie wiązania",outgoing_success:"Wiązanie zakończone",incoming_success:"Wiązanie zakończone",no_response:"Brak odpowiedzi urządzenia",incompatible:"Niekompatybilne urządzenie",device_list_full:"Lista urządzeń jest pełna",invalid_uid:"Nieprawidłowy UID",aborted:"Przerwano",unknown:"Status nieznany",unavailable:"Bramka niedostępna"})[gatewayStatus] || (gatewayStatus?.startsWith("failed_") ? `Wiązanie nieudane (${gatewayStatus.slice(7)})` : "Status niedostępny lub nierozpoznany");
     this.shadowRoot.innerHTML = `
@@ -200,7 +220,7 @@ class AlnorBindingPanel extends HTMLElement {
       ${this.step === 2 ? `<label for="uid">Wolny UID</label><select id="uid"><option value="">Wybierz UID</option>${ids.map(id=>`<option value="${escapeHtml(id)}" ${id===this.uid?'selected':''}>${escapeHtml(id)}</option>`).join("")}</select><p class="notice">Lista zawiera tylko wolne adresy. Urządzenia usunięte z HA nadal zajmują UID w bramce.</p>` : ""}
       ${this.step === 3 ? `<ol class="${guide.confirmation ? 'unnumbered' : ''}">${guide.instructions.map(item=>`<li><p class="notice">${escapeHtml(item.text)}</p>${item.image ? `<figure><img src="/alnor_brdg_discovery_static/${escapeHtml(item.image)}" alt="${escapeHtml(item.alt || item.text)}">${item.caption ? `<figcaption>${escapeHtml(item.caption)}</figcaption>` : ""}</figure>` : ""}</li>`).join("")}</ol><p class="notice">${guide.confirmation ? "Po wprowadzeniu czujnika w tryb wiązania kliknij „Zrobione”, aby rozpocząć proces wiązania po stronie bramki." : "Kiedy dioda świeci stałym zielonym światłem, kliknij Dalej, aby rozpocząć próbę powiązania."}</p>` : ""}
       ${confirming ? `<p class="notice">${escapeHtml(guide.confirmation)}</p>${guide.confirmationImage ? `<figure><img src="/alnor_brdg_discovery_static/${escapeHtml(guide.confirmationImage)}" alt="${escapeHtml(guide.confirmationImageAlt || guide.confirmation)}"></figure>` : ""}${guide.confirmationHint ? `<p class="notice">${escapeHtml(guide.confirmationHint)}</p>` : ""}` : ""}
-      ${waiting ? `<div class="notice"><p>Trwa próba wiązania. Wynik zostanie wyświetlony po 30 sekundach.</p><p><strong>Pozostało: ${remaining} s</strong></p><progress aria-label="Czas oczekiwania na wynik wiązania" max="30" value="${30 - remaining}"></progress></div>` : finished ? `<p class="notice">${success ? `Urządzenie zostało powiązane z UID ${escapeHtml(this.uid)}. Konfiguracja jest zakończona.` : "Próba wiązania nie zakończyła się sukcesem. Możesz spróbować ponownie."}</p>` : this.message ? `<p class="notice" role="status">${escapeHtml(this.message)}</p>` : ""}
+      ${waiting ? `<div class="notice"><p>Trwa próba wiązania. Sukces zostanie pokazany od razu po odebraniu potwierdzenia z bramki. Pozostałe wyniki po 30 sekundach.</p><p><strong>Pozostało: ${remaining} s</strong></p><progress aria-label="Czas oczekiwania na wynik wiązania" max="30" value="${30 - remaining}"></progress></div>` : finished ? `<p class="notice">${success ? `Urządzenie zostało powiązane z UID ${escapeHtml(this.uid)}. Konfiguracja jest zakończona.` : "Próba wiązania nie zakończyła się sukcesem. Możesz spróbować ponownie."}</p>` : this.message ? `<p class="notice" role="status">${escapeHtml(this.message)}</p>` : ""}
       ${blocked ? `<p class="notice" role="alert">Wyłącz rekuperator z trybu parowania lub wyłącz zasilanie rekuperatora</p>` : ""}
       ${!ready && this.step < 4 ? `<p class="notice">${this.loading ? "Wczytywanie bramek…" : "Brak dostępnych encji wiązania. Sprawdź połączenie z bramką i czy encje są włączone."}</p>` : ""}
       <footer>${this.step > 1 && this.step < 4 ? `<button id="back" ${disabled}>Wstecz</button>` : ""}${this.step < 4 ? `<button class="primary" id="next" ${this.busy || blocked || !ready || (this.step===2 && !ids.includes(this.uid)) ? "disabled" : ""}>${this.busy ? "Wysyłanie…" : this.step===3 ? (guide.confirmation ? "Zrobione" : "Dalej — powiąż urządzenie") : "Dalej"}</button>` : finished ? (success ? `<button id="new-device" ${disabled}>Powiąż kolejne urządzenie</button><button class="primary" id="done" ${disabled}>Zakończ</button>` : `<button id="return" ${disabled}>Spróbuj ponownie</button>`) : ` ${confirming ? `<button class="primary" id="confirm" ${disabled}>Zrobione — sprawdź wiązanie</button>` : ""}<button id="abort" ${this.busy || !this.available("abort_binding") ? "disabled" : ""}>Przerwij wiązanie</button>`}</footer></article></main>`;
@@ -216,7 +236,7 @@ class AlnorBindingPanel extends HTMLElement {
     on("new-device", "onclick", ()=>{
       if(this.busy)return;
       clearTimeout(this.resultTimer);
-      this.resultDeadline=0;this.step=1;this.uid="";this.message="";this.render();
+      this.bindingAttempt=null;this.resultDeadline=0;this.step=1;this.uid="";this.message="";this.render();
     });
     on("done", "onclick", ()=>{
       if(this.busy)return;
