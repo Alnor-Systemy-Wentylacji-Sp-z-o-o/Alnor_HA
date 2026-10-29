@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.9.28
+
+- Show the latest gateway binding status and its raw HA state in every wizard step, including preparation, confirmation and the 30-second countdown.
+
 ## 1.9.27
 
 - Show live measurement cards for CO2 and humidity sensors below the ventilation panel, scoped to the selected recuperator's gateway.

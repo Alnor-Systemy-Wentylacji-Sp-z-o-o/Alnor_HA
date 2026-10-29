@@ -62,7 +62,7 @@ vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../frontend/alnor-bindi
   panel.render();
   assert.match(panel.shadowRoot.innerHTML, /Pozostało: 30 s/);
   assert.match(panel.shadowRoot.innerHTML, /max="30" value="0"/);
-  assert.doesNotMatch(panel.shadowRoot.innerHTML, /Brak odpowiedzi urządzenia/);
+  assert.match(panel.shadowRoot.innerHTML, /Brak odpowiedzi urządzenia/);
   assert.match(panel.shadowRoot.innerHTML, /id="abort"/);
   now += 15000;
   timer();
@@ -70,7 +70,8 @@ vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../frontend/alnor-bindi
   assert.match(panel.shadowRoot.innerHTML, /max="30" value="15"/);
   panel._hass.states['sensor.binding_status'].state = 'outgoing_success';
   panel.render();
-  assert.doesNotMatch(panel.shadowRoot.innerHTML, /Wiązanie zakończone/);
+  assert.match(panel.shadowRoot.innerHTML, /Wiązanie zakończone/);
+  assert.doesNotMatch(panel.shadowRoot.innerHTML, /Konfiguracja jest zakończona/);
   now += 15000;
   timer();
   assert.match(panel.shadowRoot.innerHTML, /Wiązanie zakończone/);
@@ -98,7 +99,7 @@ vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../frontend/alnor-bindi
   assert.equal(panel.step, 4);
   assert.equal(panel.waitingForResult(), false);
   assert.match(panel.shadowRoot.innerHTML, /pojedyncze wciśnięcie/);
-  assert.doesNotMatch(panel.shadowRoot.innerHTML, /Stan zgłaszany przez bramkę/);
+  assert.match(panel.shadowRoot.innerHTML, /Stan zgłaszany przez bramkę/);
   assert.match(panel.shadowRoot.innerHTML, /id="confirm"/);
   nodes.confirm.onclick();
   assert.equal(panel.step, 5);
@@ -150,5 +151,25 @@ vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../frontend/alnor-bindi
   assert.equal(panel.sensorBindingBlocked(),false);
   panel.devices[0].via_device_id='gateway'; panel._hass.states['sensor.error'].state='0';
   assert.equal(panel.sensorBindingBlocked(),false);
-  console.log('OK: never-pressed buttons, unavailable abort, terminal outcomes, return without commands, active abort');
+  panel.loaded = true;
+  const beforeStatusChecks = calls.length;
+  for (const model of ['VMD-02RPS66-2', 'VMS-02C05', 'VMI-02MC02', 'VMS-02HB04']) {
+    panel.model = model;
+    for (let step = 1; step <= panel.resultStep(); step++) {
+      panel.step = step;
+      panel.resultDeadline = now + 30000;
+      for (const state of ['idle', 'outgoing_waiting', 'incoming_success', 'failed_104', 'unavailable']) {
+        panel._hass.states['sensor.binding_status'].state = state;
+        panel.hass = panel._hass;
+        assert.match(panel.shadowRoot.innerHTML, /Aktualny status wiązania bramki/);
+        assert.ok(panel.shadowRoot.innerHTML.includes(`<code>${state}</code>`));
+      }
+    }
+  }
+  panel.gateway = 'missing';
+  panel.render();
+  assert.match(panel.shadowRoot.innerHTML, /<code>brak odczytu<\/code>/);
+  assert.doesNotMatch(panel.shadowRoot.innerHTML, /<code>unavailable<\/code>/);
+  assert.equal(calls.length, beforeStatusChecks);
+  console.log('OK: binding flow and live gateway status across all steps and models');
 })().catch(error => { console.error(error); process.exitCode = 1; });
