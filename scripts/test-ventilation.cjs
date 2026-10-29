@@ -108,6 +108,8 @@ vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../frontend/alnor-venti
   states['select.requested'] = {state:'medium'};
   states['sensor.remaining'] = {state:'12', attributes:{unit_of_measurement:'min'}};
   assert.equal(panel._displayedMode(), 'medium_temporary');
+  states['select.requested'].state = 'auto';
+  assert.equal(panel._displayedMode(), 'medium_temporary');
   const commands = [];
   panel._hass.callService = async (...args) => commands.push(args);
   const draft = panel._timedDraft();

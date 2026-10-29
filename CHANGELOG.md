@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.9.35
+
+- Start timed ventilation using only the duration command 41501/41502/41503. Remove the following ordinary 41500 write, which can cancel the timed override.
+- Prioritize actual timed mode 41000 over the cached requested mode 41500 in the panel. Keep ordinary and special-mode commands unchanged.
+
 ## 1.9.34
 
 - Run timed ventilation through the existing requested-mode select entity, removing the panel's dependency on an enabled fan entity. Keep the fan action for compatibility.

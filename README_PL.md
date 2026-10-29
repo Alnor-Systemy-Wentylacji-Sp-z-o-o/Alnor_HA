@@ -101,10 +101,11 @@ Dla Low wartość 1–255 trafia bez przeliczenia do rejestru 41501.
 TODO: potwierdzić jednostkę i zakres Low na VMD przed opisaniem go jako minuty.
 Źródło: https://www.alnor.com.pl/assets/files/instrukcje-obslugi/Instrukcja-modbus-PremAIR-PL-EN.pdf
 
-Zgodnie z przyjętą sekwencją integracja zapisuje najpierw czas do rejestru
-41501/41502/41503, potem zwykły bieg 2/3/4 do 41500. Instrukcja opisuje
-sam zapis czasu jako uruchamiający nadpisanie; działanie sekwencji dwóch zapisów
-wymaga sprawdzenia na docelowym firmware. Błąd drugiego zapisu nie cofa pierwszego.
+Od wersji 1.9.35 integracja uruchamia tryb czasowy przez zapis wyłącznie czasu
+do 41501/41502/41503. Sam zapis uruchamia odpowiedni bieg czasowy zgodnie
+z instrukcją. Usunięto następujący po nim zwykły zapis do 41500, który może
+anulować tryb czasowy. Panel używa akcji `alnor_brdg_discovery.set_timed_speed`
+z docelową encją wyboru trybu; wcześniejsza akcja dla `fan` pozostaje dostępna.
 Panel pokazuje stan faktyczny z 41000 (11/12/13) oraz istniejący licznik 41004.
 Poza trybem czasowym licznik w panelu jest oznaczony jako nieaktywny.
 Zwykłe polecenia ręczne oraz Away/Auto/Boost nadal zapisują tylko 41500.

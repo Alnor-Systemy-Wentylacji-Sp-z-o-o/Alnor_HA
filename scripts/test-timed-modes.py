@@ -23,7 +23,7 @@ async def main():
     for mode in (2, 3, 4):
         writes.clear()
         await command(mode, 30)
-        assert writes == [(2, 41501 + mode - 2, 30), (2, 41500, mode)]
+        assert writes == [(2, 41501 + mode - 2, 30)]
     for mode in (0, 1, 2, 3, 4, 5, 7):
         writes.clear()
         await command(mode)
@@ -39,7 +39,7 @@ async def main():
         assert writes == []
     writes.clear()
     await asyncio.gather(command(3, 30), command(5))
-    assert writes == [(2, 41502, 30), (2, 41500, 3), (2, 41500, 5)]
+    assert writes == [(2, 41502, 30), (2, 41500, 5)]
     async def failed_write(uid, register, value):
         writes.append((uid, register, value))
         raise RuntimeError('Modbus failed')

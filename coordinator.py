@@ -471,9 +471,12 @@ class AlnorCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 raise ServiceValidationError("Invalid timed mode duration")
         async with self._vmd_mode_locks.setdefault(uid, asyncio.Lock()):
             if duration is not None:
+                # 41501..41503 are commands: writing the time starts the timed
+                # override. A subsequent ordinary 41500 write can cancel it.
                 await self.async_write_register(uid, 41501 + mode - 2, duration)
-            # Preserve the existing manual/special command (no timer writes).
-            await self.async_write_register(uid, 41500, mode)
+            else:
+                # Preserve the existing manual/special command (no timer writes).
+                await self.async_write_register(uid, 41500, mode)
 
     async def async_write_register(
         self, unit_id: int, address: int, value: int

@@ -416,7 +416,8 @@ class AlnorVentilationPanel extends HTMLElement {
   _displayedMode() {
     const requested = this._validState(ENTITY_KEYS.requestedMode);
     const actual = this._validState(ENTITY_KEYS.actualMode);
-    if (actual?.endsWith("_temporary") && (!requested || requested === actual.replace("_temporary", ""))) return actual;
+    // Timed commands do not write 41500; its cached requested mode may be stale.
+    if (["low_temporary", "medium_temporary", "high_temporary"].includes(actual)) return actual;
     return requested || actual || null;
   }
 
