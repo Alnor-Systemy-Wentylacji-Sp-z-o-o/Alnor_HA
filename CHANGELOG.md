@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.9.32
+
+- Show the selected recuperator's built-in indoor humidity reading in the ventilation panel's unit status section.
+
 ## 1.9.31
 
 - Show measured supply/exhaust airflow when both the respective fan output and airflow are positive; otherwise show fan output in percent, including zero or unavailable airflow.

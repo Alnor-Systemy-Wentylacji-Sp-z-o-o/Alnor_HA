@@ -14,6 +14,7 @@ const ENTITY_KEYS = {
   bypassPosition: "bypass_position",
   filterDays: "filter_days",
   co2: "co2",
+  indoorHumidity: "indoor_humidity",
   errorCode: "error_code",
   errorDescription: "error_description",
   preheater: "preheater_demand",
@@ -587,6 +588,7 @@ class AlnorVentilationPanel extends HTMLElement {
               <div class="row"><span>Nagrzewnica wstępna</span><span class="value">${this._display(ENTITY_KEYS.preheater, "Niedostępna")}</span></div>
               <div class="row"><span>Odszranianie</span><span class="value ${defrostActive?'alarm':''}">${defrostActive?'AKTYWNE':'Nieaktywne'}</span></div>
               <div class="row"><span>CO₂</span><span class="value">${this._display(ENTITY_KEYS.co2)}</span></div>
+              <div class="row"><span>Wilgotność wewnętrzna</span><span class="value">${this._display(ENTITY_KEYS.indoorHumidity, "Brak odczytu")}</span></div>
               <div class="row"><span>Filtr</span><span class="value">${this._display(ENTITY_KEYS.filterDays)}</span></div>
               <div class="row"><span>Kod błędu</span><span class="value ${error.css}">${error.text}</span></div>
               <div class="row"><span>Komunikacja RF</span><span class="value ${rfError?'alarm':'ok'}">${rfError?'Błąd':'OK'}</span></div>
