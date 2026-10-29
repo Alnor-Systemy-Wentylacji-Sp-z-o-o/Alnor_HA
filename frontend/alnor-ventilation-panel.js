@@ -55,6 +55,11 @@ const ERROR_LABELS = {
   unrecognized: "Nierozpoznany błąd",
 };
 
+// Same enum as sensor.py; the numeric diagnostic entity is disabled by default.
+const ERROR_CODES = { none: 0, unspecified: 1, emergency_stop: 2, supply_fan: 3,
+  sensor_x22: 4, sensor_x23: 5, sensor_x21: 6, sensor_x20: 7, fan_2: 8,
+  binding_active: 254, identify_active: 255 };
+
 const MODEL_PROFILES = {
   maistair: {
     label: "MaistAir",
@@ -411,6 +416,20 @@ class AlnorVentilationPanel extends HTMLElement {
     return state ? (labels[state] || state) : fallback;
   }
 
+  _errorPresentation() {
+    const raw = this._state(ENTITY_KEYS.errorCode)?.state;
+    const description = this._state(ENTITY_KEYS.errorDescription)?.state;
+    const fault = this._state(ENTITY_KEYS.fault)?.state === "on";
+    const code = /^\d+$/.test(String(raw)) ? Number(raw) : ERROR_CODES[description];
+    if (code === 0 && !fault) return { text: "0 - brak błędów", css: "ok" };
+    if (code !== undefined && code !== 0) {
+      const key = Object.keys(ERROR_CODES).find(key => ERROR_CODES[key] === code);
+      return { text: `${code} — ${ERROR_LABELS[key] || "Nierozpoznany błąd"}`, css: "alarm" };
+    }
+    if (fault || description === "unrecognized") return { text: "Błąd — szczegóły niedostępne", css: "alarm" };
+    return { text: "Brak odczytu", css: "" };
+  }
+
   async _selectOption(entityId, option) {
     if (!entityId) return;
     await this._hass.callService("select", "select_option", { entity_id: entityId, option });
@@ -429,13 +448,9 @@ class AlnorVentilationPanel extends HTMLElement {
     const bypassId = this._entity(ENTITY_KEYS.bypassMode);
     const displayedMode = this._displayedMode();
     const resetId = this._entity(ENTITY_KEYS.resetFilter);
-    const fault = this._state(ENTITY_KEYS.fault)?.state === "on";
     const rfError = this._state(ENTITY_KEYS.rfError)?.state === "on";
     const defrostActive = this._state(ENTITY_KEYS.defrost)?.state === "on";
-    const errorCodeState = this._state(ENTITY_KEYS.errorCode);
-    const errorCode = errorCodeState && !["unknown", "unavailable"].includes(errorCodeState.state) ? errorCodeState.state : null;
-    const errorDescription = this._displayMapped(ENTITY_KEYS.errorDescription, ERROR_LABELS);
-    const errorText = errorCode === null ? "—" : errorCode === "0" ? "0 - brak błędów" : `${errorCode} — ${errorDescription}`;
+    const error = this._errorPresentation();
 
     this.shadowRoot.innerHTML = `
       <style>
@@ -562,7 +577,7 @@ class AlnorVentilationPanel extends HTMLElement {
               <div class="row"><span>Odszranianie</span><span class="value ${defrostActive?'alarm':''}">${defrostActive?'AKTYWNE':'Nieaktywne'}</span></div>
               <div class="row"><span>CO₂</span><span class="value">${this._display(ENTITY_KEYS.co2)}</span></div>
               <div class="row"><span>Filtr</span><span class="value">${this._display(ENTITY_KEYS.filterDays)}</span></div>
-              <div class="row"><span>Kod błędu</span><span class="value ${fault || (errorCode !== null && errorCode !== "0")?'alarm':'ok'}">${errorText}</span></div>
+              <div class="row"><span>Kod błędu</span><span class="value ${error.css}">${error.text}</span></div>
               <div class="row"><span>Komunikacja RF</span><span class="value ${rfError?'alarm':'ok'}">${rfError?'Błąd':'OK'}</span></div>
               <button class="reset" data-reset>Reset licznika filtra</button>
             </div>

@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.9.30
+
+- Display ventilation errors using the description enum when the numeric error sensor is disabled or unavailable. Missing error data is no longer shown in green.
+
 ## 1.9.29
 
 - End the binding countdown immediately on fresh gateway success, ignoring success left over from an earlier attempt.
