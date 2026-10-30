@@ -87,6 +87,22 @@ Nawiew Boost (tag 149) i wywiew Boost (tag 150) są polami procentowymi 0–100%
 Administrator otwiera **Ustawienia → Urządzenia i usługi → Alnor → urządzenie Alnor BRDG**, a następnie link konfiguracji **Odwiedź** w karcie urządzenia. Kreator wybiera tę bramkę automatycznie. Dostępne są procedury dla rekuperatora oraz natynkowego czujnika HRQ-SENS-CO2. Kreator nie zajmuje miejsca w menu bocznym.
 
 Instrukcje znajdują się w `BINDING_GUIDES` w `frontend/alnor-binding-panel.js`. Każdy krok ma pole `text` oraz opcjonalne `image`, `alt` i `caption`. Przykład: `{ text: "Sprawdź diodę", image: "images/binding/rekuperator-led.jpg", alt: "Zielona dioda rekuperatora", caption: "Dioda świeci światłem stałym" }`. Obraz należy umieścić w podanej lokalizacji wewnątrz folderu frontend.
+# Siedem trybów w oknie Wentylacja (1.9.39)
+
+Okno encji „Wentylacja” otwierane z sekcji Klimat zawiera pasek siedmiu
+przycisków: Wyłączony, Away, Niski, Średni, Wysoki, Auto i Boost.
+Przyciski zachowują podtrzymanie wybranego trybu przez około 45 sekund,
+do wcześniejszego potwierdzenia przez rekuperator. Biegi czasowe pokazują
+odpowiednią prędkość i opis z pozostałym czasem.
+
+Jest to rozszerzenie interfejsu custom integracji, działające tylko dla encji
+Alnor. Korzysta ze struktury okna HA; przy nierozpoznanej strukturze pozostawia
+standardowe kontrolki. Po aktualizacji wymagany jest restart HA i odświeżenie
+przeglądarki/aplikacji. Układ głównej strony Klimat pozostaje bez zmian.
+
+Test przeglądarkowy: `node scripts/test-fan-controls.cjs` (wymaga Playwright;
+opcjonalnie `PLAYWRIGHT_CHANNEL=msedge` dla zainstalowanego Edge).
+
 # Tryby czasowe VMD (1.9.33)
 
 Panel „Alnor wentylacja” zawiera sekcję „Tryb czasowy”: wybierz bieg,

@@ -92,3 +92,27 @@ for filename, classname, methodname, optimistic, argument in [
     asyncio.run(check(2))
     asyncio.run(check(99))
 print('Optimistic hold: both control paths retain selection until device confirmation or timeout')
+
+# Seven-button strip uses the same mode setter as the native fan controls.
+fan_tree = ast.parse((ROOT / 'fan.py').read_text(encoding='utf-8'))
+fan_class = next(n for n in fan_tree.body if isinstance(n, ast.ClassDef) and n.name == 'AlnorVmdFan')
+seven_method = next(n for n in fan_class.body if isinstance(n, ast.AsyncFunctionDef) and n.name == 'async_set_operating_mode')
+namespace['ServiceValidationError'] = ValueError
+exec(compile(ast.Module(body=[seven_method],type_ignores=[]), 'fan.py', 'exec'), namespace)
+async def check_seven_modes():
+    written = []
+    async def set_mode(mode):
+        written.append(mode)
+    target = SimpleNamespace(_async_set_mode=set_mode)
+    for mode in ('off','away','low','medium','high','auto','boost'):
+        await namespace['async_set_operating_mode'](target, mode)
+    assert written == [0,1,2,3,4,5,7]
+    try:
+        await namespace['async_set_operating_mode'](target, 'invalid')
+    except ValueError:
+        pass
+    else:
+        raise AssertionError('Unknown mode must be rejected')
+    assert len(written) == 7
+asyncio.run(check_seven_modes())
+print('Seven-button commands preserve native mode setter and reject invalid modes')

@@ -51,6 +51,11 @@ async def async_setup_entry(
 ) -> None:
     """Set up one native fan entity for every connected VMD."""
     coordinator: AlnorCoordinator = entry.runtime_data
+    entity_platform.async_get_current_platform().async_register_entity_service(
+        "set_operating_mode",
+        {vol.Required("mode"): vol.In(["off", "away", "low", "medium", "high", "auto", "boost"])},
+        "async_set_operating_mode",
+    )
     # Keep compatibility with HA versions supported by this custom integration.
     entity_platform.async_get_current_platform().async_register_entity_service(
         "set_timed_mode",
@@ -132,6 +137,7 @@ class AlnorVmdFan(AlnorVmdEntity, FanEntity):
         actual = device.get("actual_mode")
         timed = actual in (11, 12, 13)
         return {
+            "alnor_mode_controls": 1,
             "actual_mode": actual,
             "timed_mode": timed,
             "remaining_time_minutes": device.get("timer_remaining") if timed else None,
@@ -204,6 +210,15 @@ class AlnorVmdFan(AlnorVmdEntity, FanEntity):
                 translation_placeholders={"preset_mode": preset_mode},
             )
         await self._async_set_mode(PRESET_TO_MODE[preset_mode])
+
+    async def async_set_operating_mode(self, mode: str) -> None:
+        """Select a real VMD mode from the seven-button more-info control."""
+        modes = {"off": MODE_OFF, "away": MODE_AWAY, "low": MODE_LOW,
+                 "medium": MODE_MEDIUM, "high": MODE_HIGH, "auto": MODE_AUTO,
+                 "boost": MODE_BOOST}
+        if mode not in modes:
+            raise ServiceValidationError("Invalid VMD operating mode")
+        await self._async_set_mode(modes[mode])
 
     async def async_set_timed_mode(self, mode: str, duration: int) -> None:
         """Start a timed override; actual mode/remaining time come from VMD."""

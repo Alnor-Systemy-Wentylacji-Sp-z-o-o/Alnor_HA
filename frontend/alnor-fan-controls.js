@@ -1,0 +1,136 @@
+// Alnor-only extension of HA's fan more-info dialog. Never encode presets as
+// percentages: all buttons use the same real VMD mode command as native controls.
+(() => {
+  const MODES = [
+    ["off", "Wyłączony"], ["away", "Away"], ["low", "Niski"],
+    ["medium", "Średni"], ["high", "Wysoki"], ["auto", "Auto"], ["boost", "Boost"],
+  ];
+
+  class AlnorFanModeBar extends HTMLElement {
+    constructor() {
+      super();
+      this.attachShadow({mode: "open"});
+    }
+
+    setState(state, api) {
+      if (this._state?.entity_id !== state.entity_id) {
+        this._pending = null;
+        this._error = "";
+      }
+      this._state = state;
+      this._api = api;
+      this.render();
+    }
+
+    selectedMode() {
+      if (this._pending) return this._pending.mode;
+      const state = this._state;
+      if (!state || ["unknown", "unavailable"].includes(state.state)) return null;
+      if (state.state === "off") return "off";
+      const preset = state.attributes.preset_mode;
+      if (["away", "auto", "boost"].includes(preset)) return preset;
+      const percentage = state.attributes.percentage;
+      return ({33: "low", 67: "medium", 100: "high"})[percentage] || null;
+    }
+
+    async selectMode(mode) {
+      if (this._pending || !this._api?.callService || !this._state ||
+          this._state.state === "unavailable" || !MODES.some(([value]) => value === mode)) return;
+      const request = {entity: this._state.entity_id, mode};
+      this._pending = request;
+      this._error = "";
+      this.render();
+      try {
+        await this._api.callService("alnor_brdg_discovery", "set_operating_mode", {
+          entity_id: request.entity, mode,
+        });
+      } catch (_) {
+        if (this._pending === request) this._error = "Nie udało się zmienić trybu. Sprawdź połączenie z rekuperatorem.";
+      } finally {
+        if (this._pending === request) { this._pending = null; this.render(); }
+      }
+    }
+
+    render() {
+      if (!this._state) return;
+      const selected = this.selectedMode();
+      const disabled = this._pending || this._state.state === "unavailable" || !this._api?.callService;
+      this.shadowRoot.innerHTML = `
+        <style>
+          :host { display:block; width:min(280px,100%); color:var(--primary-text-color); }
+          .bar { display:flex; flex-direction:column; gap:4px; padding:6px; border-radius:30px; background:var(--secondary-background-color); }
+          button { width:100%; min-height:46px; border:0; border-radius:24px; background:transparent; color:inherit; font:inherit; font-weight:600; cursor:pointer; }
+          button[aria-pressed="true"] { background:var(--primary-color); color:var(--text-primary-color,#fff); }
+          button:hover:not(:disabled) { box-shadow:inset 0 0 0 2px var(--primary-color); }
+          button:focus-visible { outline:2px solid var(--primary-color); outline-offset:2px; }
+          button:disabled { cursor:default; opacity:.6; }
+          .status { font-size:13px; text-align:center; margin-top:12px; }
+          .error { color:var(--error-color); }
+        </style>
+        <div class="bar" role="group" aria-label="Tryb pracy rekuperatora">
+          ${MODES.map(([value, label]) => `<button type="button" data-mode="${value}" aria-pressed="${selected === value}" ${disabled ? "disabled" : ""}>${label}</button>`).join("")}
+        </div>
+        <div class="status" role="status"></div>`;
+      const status = this.shadowRoot.querySelector(".status");
+      const remaining = this._state.attributes.remaining_time_minutes;
+      const timed = this._state.attributes.timed_mode && !this._pending;
+      status.textContent = this._error || (timed ? `Bieg czasowy${remaining != null ? ` — pozostało ${remaining} min` : ""}` : "");
+      status.classList.toggle("error", Boolean(this._error));
+      this.shadowRoot.querySelectorAll("[data-mode]").forEach(button => {
+        button.onclick = () => this.selectMode(button.dataset.mode);
+      });
+    }
+  }
+
+  if (!customElements.get("alnor-fan-mode-bar")) customElements.define("alnor-fan-mode-bar", AlnorFanModeBar);
+
+  function restore(root) {
+    root.querySelector("alnor-fan-mode-bar")?.remove();
+    root.querySelectorAll("[data-alnor-fan-replaced]").forEach(node => node.removeAttribute("data-alnor-fan-replaced"));
+  }
+
+  function sync(host) {
+    const root = host.shadowRoot;
+    if (!root) return;
+    const state = host.stateObj;
+    const api = host.hass?.callService ? host.hass : host._api;
+    const controls = root.querySelector(".controls");
+    const native = controls?.querySelector("ha-state-control-fan-speed, ha-state-control-toggle");
+    if (!state?.entity_id?.startsWith("fan.") || state.attributes.alnor_mode_controls !== 1 ||
+        !api?.callService || !native) { restore(root); return; }
+
+    let bar = root.querySelector("alnor-fan-mode-bar");
+    if (!bar) {
+      bar = document.createElement("alnor-fan-mode-bar");
+      controls.append(bar);
+    }
+    // Populate working controls before hiding anything supplied by HA.
+    bar.setState(state, api);
+    if (!root.querySelector("style[data-alnor-fan-style]")) {
+      const style = document.createElement("style");
+      style.dataset.alnorFanStyle = "true";
+      style.textContent = '[data-alnor-fan-replaced] { display:none !important; }';
+      root.append(style);
+    }
+    for (const child of controls.children) {
+      if (child !== bar) child.setAttribute("data-alnor-fan-replaced", "");
+    }
+    root.querySelector("ha-more-info-control-select-container")?.setAttribute("data-alnor-fan-replaced", "");
+  }
+
+  customElements.whenDefined("more-info-fan").then(() => {
+    const prototype = customElements.get("more-info-fan").prototype;
+    const marker = Symbol.for("alnor.fanModeBar");
+    if (prototype[marker]) return;
+    prototype[marker] = true;
+    const original = prototype.updated;
+    prototype.updated = function (changes) {
+      original?.call(this, changes);
+      try { sync(this); }
+      catch (error) {
+        if (this.shadowRoot) restore(this.shadowRoot);
+        console.warn("Alnor: pozostawiono standardowe sterowanie wentylacją", error);
+      }
+    };
+  });
+})();

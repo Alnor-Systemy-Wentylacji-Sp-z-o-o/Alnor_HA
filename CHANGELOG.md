@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.9.39
+
+- Replace the Alnor fan more-info speed strip with seven mode buttons: Off, Away, Low, Medium, High, Auto and Boost. Other fan dialogs remain native.
+- Route all seven buttons through the existing native fan mode command, preserving 45-second optimistic feedback and actual device confirmation.
+- Retain native controls when the expected HA dialog structure is unavailable.
+
 ## 1.9.38
 
 - Extend optimistic speed selection to a 45-second confirmation window for both native fan and mode selector, ending early on actual device confirmation. Extend the fan availability grace to cover this window.
