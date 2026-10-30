@@ -10,6 +10,7 @@ jobs:
           python-version: '3.13'
       - run: python scripts/validate.py
       - run: python scripts/test-timed-modes.py
+      - run: python scripts/test-mode-feedback.py
       - uses: actions/setup-node@v4
         with:
           node-version: '22'

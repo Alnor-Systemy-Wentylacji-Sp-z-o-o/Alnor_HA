@@ -16,6 +16,7 @@ from homeassistant.helpers import entity_platform
 from .const import BINDING_PRODUCTS, DOMAIN
 from .coordinator import AlnorCoordinator
 from .entity import AlnorHubEntity, AlnorRfEntity
+from .modes import effective_mode, mode_confirmed
 
 PARALLEL_UPDATES = 0
 
@@ -148,9 +149,7 @@ class AlnorVmdModeSelect(AlnorRfEntity, SelectEntity):
         """Return the requested mode."""
         if self._optimistic_option is not None:
             return self._optimistic_option
-        value = self.coordinator.data["devices"].get(self.uid, {}).get(
-            "requested_mode"
-        )
+        value = effective_mode(self.coordinator.data.get("devices", {}).get(self.uid, {}))
         return VALUE_TO_MODE.get(value)
 
     async def async_select_option(self, option: str) -> None:
@@ -184,18 +183,16 @@ class AlnorVmdModeSelect(AlnorRfEntity, SelectEntity):
         )
 
     async def _async_confirm_option(self, option: str) -> None:
-        """Poll readback for up to 15 seconds."""
+        """Poll mode readback for up to 45 seconds."""
         expected = MODE_TO_VALUE[option]
         try:
             elapsed = 0
-            for deadline in (2, 5, 10, 15):
+            for deadline in (2, 5, 10, 15, 25, 35, 45):
                 await asyncio.sleep(deadline - elapsed)
                 elapsed = deadline
                 await self.coordinator.async_request_refresh()
-                actual = self.coordinator.data.get("devices", {}).get(
-                    self.uid, {}
-                ).get("requested_mode")
-                if actual == expected:
+                device = self.coordinator.data.get("devices", {}).get(self.uid, {})
+                if mode_confirmed(device, expected):
                     self._optimistic_option = None
                     self.async_write_ha_state()
                     return
@@ -204,7 +201,8 @@ class AlnorVmdModeSelect(AlnorRfEntity, SelectEntity):
         except asyncio.CancelledError:
             raise
         finally:
-            self._confirm_task = None
+            if self._confirm_task is asyncio.current_task():
+                self._confirm_task = None
 
     async def async_will_remove_from_hass(self) -> None:
         """Cancel pending confirmation task."""

@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.9.38
+
+- Extend optimistic speed selection to a 45-second confirmation window for both native fan and mode selector, ending early on actual device confirmation. Extend the fan availability grace to cover this window.
+
+## 1.9.37
+
+- Keep optimistic speed selection until actual VMD mode confirms the command or the existing 15-second polling window expires; a cached requested mode no longer ends the hold early.
+
+## 1.9.36
+
+- Use actual VMD mode 41000 for native fan and mode selector feedback, falling back to valid requested mode only when actual mode is missing.
+- Map timed speeds to the corresponding native fan speed and expose timed_mode and remaining_time_minutes attributes. Preserve optimistic command feedback and independent special presets.
+
 ## 1.9.35
 
 - Start timed ventilation using only the duration command 41501/41502/41503. Remove the following ordinary 41500 write, which can cancel the timed override.

@@ -16,6 +16,7 @@ from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from .coordinator import AlnorCoordinator
 from .entity import AlnorVmdEntity
 from .const import DOMAIN
+from .modes import effective_mode, mode_confirmed
 
 PARALLEL_UPDATES = 0
 
@@ -112,9 +113,7 @@ class AlnorVmdFan(AlnorVmdEntity, FanEntity):
     def _mode(self) -> int | None:
         if self._optimistic_mode is not None:
             return self._optimistic_mode
-        value = self.coordinator.data.get("devices", {}).get(self.uid, {}).get(
-            "requested_mode"
-        )
+        value = effective_mode(self.coordinator.data.get("devices", {}).get(self.uid, {}))
         if value is not None:
             self._last_read_mode = int(value)
             return self._last_read_mode
@@ -125,6 +124,18 @@ class AlnorVmdFan(AlnorVmdEntity, FanEntity):
         """Return whether ventilation is enabled."""
         mode = self._mode
         return None if mode is None else mode != MODE_OFF
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        """Expose timed operation without introducing selectable fake presets."""
+        device = self.coordinator.data.get("devices", {}).get(self.uid, {})
+        actual = device.get("actual_mode")
+        timed = actual in (11, 12, 13)
+        return {
+            "actual_mode": actual,
+            "timed_mode": timed,
+            "remaining_time_minutes": device.get("timer_remaining") if timed else None,
+        }
 
     @property
     def percentage(self) -> int | None:
@@ -219,7 +230,7 @@ class AlnorVmdFan(AlnorVmdEntity, FanEntity):
             self._confirm_task.cancel()
 
         previous = self._mode
-        self._transition_until = time.monotonic() + 20
+        self._transition_until = time.monotonic() + 50
         if mode in MANUAL_MODES and mode != MODE_OFF:
             self._last_manual_mode = mode
         self._optimistic_mode = mode
@@ -238,17 +249,15 @@ class AlnorVmdFan(AlnorVmdEntity, FanEntity):
         )
 
     async def _async_confirm_mode(self, expected: int) -> None:
-        """Poll readback for up to 15 seconds."""
+        """Poll readback for up to 45 seconds."""
         try:
             elapsed = 0
-            for deadline in (2, 5, 10, 15):
+            for deadline in (2, 5, 10, 15, 25, 35, 45):
                 await asyncio.sleep(deadline - elapsed)
                 elapsed = deadline
                 await self.coordinator.async_request_refresh()
-                actual = self.coordinator.data.get("devices", {}).get(self.uid, {}).get(
-                    "requested_mode"
-                )
-                if actual == expected:
+                device = self.coordinator.data.get("devices", {}).get(self.uid, {})
+                if mode_confirmed(device, expected):
                     self._last_read_mode = expected
                     self._transition_until = 0
                     self._optimistic_mode = None
