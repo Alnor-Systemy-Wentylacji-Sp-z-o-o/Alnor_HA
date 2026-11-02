@@ -191,7 +191,14 @@ Before an official submission, the protocol code must be extracted to a public, 
 The integration reads the installed BRDG firmware number from register `40004`
 (Unit ID 1). The official latest released version can be entered under
 **Configure → Options**. A value of `0` means that the latest version is unknown.
-The update entity is informational only and does not install firmware.
+Since 1.9.41, the update entity can install the known BRDG-02EM23 firmware 53
+on a gateway running an older version. Open the update entity in Diagnostics
+and choose Install. The gateway downloads the configured production HTTP URL
+itself, using registers 46001–46081 and action 46000=1. Download progress comes
+from 46082; installation is confirmed only when 40004 reports version 53.
+Other custom releases remain informational. The implementation follows Remote
+Access rev. 22, pages 59–61, and has been tested with a simulated gateway;
+installation on physical hardware has not yet been verified.
 
 ## Automatic latest firmware lookup
 

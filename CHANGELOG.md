@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.9.41
+
+- Enable installation of the known BRDG firmware 53 via Ethernet registers 46001–46081 and action 46000=1, following Remote Access rev. 22.
+- Verify gateway identity, older installed version and URL readback before starting; never retry the start command automatically.
+- Show download progress from 46082 and confirm success only after firmware 53 is read from 40004 after reboot.
+- Keep the update entity in Diagnostics so the binding configuration card does not hide it.
+
+## 1.9.40
+
+- Use the supplied BRDG-02EM23 production firmware 53 URL as the default known release when no custom firmware source is configured.
+- Recognize versioned production URLs under /0001c848/<version>/firmware.bin without reading the binary payload.
+- Installation remains unsupported until the gateway's update command/API is provided; release availability is not an installation action.
+
 ## 1.9.39
 
 - Replace the Alnor fan more-info speed strip with seven mode buttons: Off, Away, Low, Medium, High, Auto and Boost. Other fan dialogs remain native.

@@ -50,7 +50,6 @@ To nadal jest integracja niestandardowa, a nie oficjalna integracja Home Assista
 - testy w repozytorium Home Assistant Core;
 - publikacja dokumentacji na stronie Home Assistant;
 - mDNS emitowany przez firmware BRDG;
-- potwierdzony mechanizm aktualizacji firmware;
 - review, testy sprzętowe i certyfikacja programu Works with Home Assistant.
 
 Pełny opis funkcji, encji, automatyzacji i rozwiązywania problemów znajduje się w `README.md`.
@@ -59,9 +58,13 @@ Pełny opis funkcji, encji, automatyzacji i rozwiązywania problemów znajduje s
 ## Status firmware BRDG
 
 Integracja odczytuje numer firmware BRDG z rejestru `40004` (Unit ID 1).
-W **Konfiguruj → Opcje** można wpisać oficjalny numer najnowszej wydanej wersji.
-Wartość `0` oznacza brak informacji o najnowszej wersji. Encja `update` jest tylko
-informacyjna i nie uruchamia aktualizacji urządzenia.
+Od 1.9.40, bez własnego źródła aktualizacji, integracja zna wersję 53 dla BRDG-02EM23
+i jej adres `http://su-cloud-production-fw.storage.googleapis.com/0001c848/53/firmware.bin`.
+Wersje poniżej 53 są oznaczane jako wymagające aktualizacji; wersja 53 lub wyższa
+nie jest oznaczana do aktualizacji do 53. Nieznany odczyt nie oznacza starszego firmware.
+Od 1.9.41 encja w Diagnostyce pozwala zainstalować znaną wersję 53 na starszej bramce BRDG-02EM23. Otwórz encję dostępności aktualizacji i wybierz instalację. Bramka musi mieć dostęp do Internetu.
+Adres HTTP trafia do 46001–46081, a 46000=1 uruchamia aktualizację Ethernet. Postęp pochodzi z 46082; sukces wymaga odczytu wersji 53 z 40004. Pobranie pliku nie jest jeszcze zakończeniem instalacji. Własne źródła innych wersji pozostają informacyjne.
+Protokół: Remote Access rev. 22, strony 59–61. Implementacja sprawdzona testami z symulowaną bramką; wymaga testu instalacji na sprzęcie.
 
 ## Automatyczne sprawdzanie najnowszej wersji firmware
 

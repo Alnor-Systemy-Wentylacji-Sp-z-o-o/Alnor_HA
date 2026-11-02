@@ -45,6 +45,13 @@ class FirmwareRelease:
     published_at: str | None = None
 
 
+BUILTIN_BRDG_RELEASE = FirmwareRelease(
+    latest_version=53,
+    release_url="http://su-cloud-production-fw.storage.googleapis.com/0001c848/53/firmware.bin",
+    release_summary="Firmware 53 dla BRDG-02EM23. Aktualizacja przez Ethernet. Bramka pobierze firmware i uruchomi się ponownie.",
+)
+
+
 def validate_manifest_url(value: str | None) -> str:
     """Return a normalized HTTP(S) firmware source URL or an empty string."""
     url = str(value or "").strip()
@@ -66,6 +73,15 @@ def _validate_version(version: int) -> int:
 def _release_from_filename(value: str, *, base_url: str | None = None) -> FirmwareRelease | None:
     """Extract a firmware version from a BRDG binary filename or URL."""
     decoded = unquote(value)
+    parsed = urlparse(decoded)
+    if (parsed.scheme in {"http", "https"}
+            and parsed.netloc == "su-cloud-production-fw.storage.googleapis.com"):
+        production = re.fullmatch(r"/0001c848/(\d{1,3})/firmware\.bin", parsed.path)
+        if production:
+            return FirmwareRelease(
+                latest_version=_validate_version(int(production.group(1))),
+                release_url=value,
+            )
     match = _FIRMWARE_FILENAME_RE.search(decoded)
     if match is None:
         return None

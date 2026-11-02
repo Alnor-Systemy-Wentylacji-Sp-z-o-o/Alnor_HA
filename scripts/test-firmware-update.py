@@ -1,0 +1,86 @@
+"""Exercise real update protocol with a fake gateway; never contact hardware."""
+import ast
+import asyncio
+from pathlib import Path
+from types import SimpleNamespace
+import time
+
+tree = ast.parse((Path(__file__).resolve().parents[1] / "firmware_update.py").read_text(encoding="utf-8"))
+tree.body = [n for n in tree.body if not isinstance(n, (ast.Import, ast.ImportFrom))]
+class ModbusError(Exception):
+    pass
+
+async def no_sleep(_):
+    pass
+
+scope = dict(asyncio=SimpleNamespace(sleep=no_sleep), time=time,
+             BRDG_PRODUCT_ID=0x1C848, BRDG_UNIT_ID=1, AlnorModbusError=ModbusError)
+exec(compile(tree, "firmware_update.py", "exec"), scope)
+url = "http://su-cloud-production-fw.storage.googleapis.com/0001c848/53/firmware.bin"
+encode = scope["encode_firmware_url"]
+assert encode(url)[:4] == [0x6874, 0x7470, 0x3a2f, 0x2f73]
+assert len(encode(url)) == 81
+assert b"".join(w.to_bytes(2, "big") for w in encode(url)).rstrip(b"\0").decode() == url
+
+class Gateway:
+    def __init__(self, version=52, product=0x1C848, error=False, mismatch=False, lost_reply=False):
+        self.version, self.product = version, product
+        self.error, self.mismatch, self.lost_reply = error, mismatch, lost_reply
+        self.writes, self.poll, self.words = [], 0, []
+
+    async def read_batch(self, requests):
+        result = {}
+        for name, unit, address, count in requests:
+            assert unit == 1
+            if name == "product":
+                result[name] = [self.product & 65535, self.product >> 16]
+            elif name == "url":
+                result[name] = [] if self.mismatch else self.words
+            elif name == "status":
+                result[name] = [(4 if self.error else 2) << 8 | 100]
+            else:
+                if any(w[0] == 46000 for w in self.writes):
+                    self.poll += 1
+                    if self.poll == 2:
+                        raise ModbusError("Reboot")
+                result[name] = [53 if self.poll >= 3 else self.version]
+        return result
+
+    async def write_registers(self, unit, address, words):
+        self.writes.append((address, words))
+        self.words = words
+
+    async def write_register(self, unit, address, value):
+        self.writes.append((address, value))
+        if self.lost_reply:
+            raise ModbusError("Reply lost")
+
+async def main():
+    for lost in (False, True):
+        gateway = Gateway(lost_reply=lost)
+        reports = []
+        raw = await scope["async_install_firmware"](lambda: gateway, url, 53, lambda *args: reports.append(args))
+        assert raw == 53
+        assert [w[0] for w in gateway.writes] == [46001, 46000]
+        assert gateway.writes[-1][1] == 1
+        assert reports[-1] == ("Aktualizacja zakończona", 100)
+        assert any("restart" in r[0] for r in reports)
+    for gateway, writes in [(Gateway(version=53), 0), (Gateway(version=54), 0),
+                             (Gateway(product=123), 0), (Gateway(mismatch=True), 1),
+                             (Gateway(error=True), 2)]:
+        try:
+            await scope["async_install_firmware"](lambda: gateway, url, 53, lambda *args: None)
+        except ValueError:
+            assert len(gateway.writes) == writes
+        else:
+            raise AssertionError("Unsafe or failed update accepted")
+    gateway = Gateway()
+    try:
+        await scope["async_install_firmware"](lambda: gateway, url, 53, lambda *args: None, timeout=0)
+    except ValueError:
+        assert len(gateway.writes) == 2
+    else:
+        raise AssertionError("Unconfirmed firmware reported as installed")
+
+asyncio.run(main())
+print("Firmware update protocol checks passed")

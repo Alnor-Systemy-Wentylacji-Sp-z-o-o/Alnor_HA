@@ -1,14 +1,19 @@
-"""Read-only firmware update status for the Alnor BRDG gateway."""
+"""Firmware update status and Ethernet installation for the BRDG gateway."""
 
 from __future__ import annotations
 
-from homeassistant.components.update import UpdateDeviceClass, UpdateEntity
+from homeassistant.components.update import UpdateDeviceClass, UpdateEntity, UpdateEntityFeature
+from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers.entity import EntityCategory
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .coordinator import AlnorCoordinator
 from .entity import AlnorHubEntity
+from .firmware_manifest import BUILTIN_BRDG_RELEASE
+from .firmware_update import async_install_firmware
+from .modbus_client import AlnorModbusError
 
 PARALLEL_UPDATES = 0
 
@@ -24,13 +29,70 @@ async def async_setup_entry(
 
 
 class AlnorBrdgFirmwareUpdate(AlnorHubEntity, UpdateEntity):
-    """Show installed and expected BRDG firmware without installing it."""
+    """Install the known firmware release on an older BRDG."""
 
     _attr_translation_key = "gateway_firmware"
     _attr_device_class = UpdateDeviceClass.FIRMWARE
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
 
     def __init__(self, coordinator: AlnorCoordinator) -> None:
         super().__init__(coordinator, "gateway_firmware")
+        self._installing = False
+        self._update_status = None
+
+    @property
+    def supported_features(self) -> UpdateEntityFeature:
+        features = UpdateEntityFeature.PROGRESS
+        try:
+            eligible = (
+                int(self.installed_version) < BUILTIN_BRDG_RELEASE.latest_version
+                and self.latest_version == str(BUILTIN_BRDG_RELEASE.latest_version)
+                and self.release_url == BUILTIN_BRDG_RELEASE.release_url
+            )
+        except (TypeError, ValueError):
+            eligible = False
+        if eligible or self._installing:
+            features |= UpdateEntityFeature.INSTALL
+        return features
+
+    @property
+    def available(self) -> bool:
+        return self._installing or super().available
+
+    async def async_install(self, version: str | None, backup: bool, **kwargs) -> None:
+        """Install only the approved release, without downgrade or double start."""
+        if self._installing:
+            raise HomeAssistantError("Aktualizacja jest już w toku")
+        if backup or version not in (None, str(BUILTIN_BRDG_RELEASE.latest_version)):
+            raise HomeAssistantError("Nieobsługiwana wersja lub kopia zapasowa firmware")
+        if not self.supported_features & UpdateEntityFeature.INSTALL:
+            raise HomeAssistantError("Brak obsługiwanej aktualizacji dla tej bramki")
+        self._installing = self._attr_in_progress = True
+
+        def report(status, percentage):
+            self._update_status = status
+            self._attr_update_percentage = percentage
+            self.async_write_ha_state()
+
+        report("Przygotowanie aktualizacji", None)
+        try:
+            raw = await async_install_firmware(
+                lambda: self.coordinator.client,
+                BUILTIN_BRDG_RELEASE.release_url,
+                BUILTIN_BRDG_RELEASE.latest_version,
+                report,
+            )
+            hub = self.coordinator.data["hub"]
+            hub["firmware_raw"] = raw
+            hub["firmware_version"] = raw & 0xFF
+            hub["firmware_feature_version"] = raw >> 8
+            self.coordinator.async_set_updated_data(self.coordinator.data)
+        except (ValueError, AlnorModbusError) as err:
+            report(str(err), None)
+            raise HomeAssistantError(str(err)) from err
+        finally:
+            self._installing = self._attr_in_progress = False
+            self.async_write_ha_state()
 
     @property
     def installed_version(self) -> str | None:
@@ -67,6 +129,7 @@ class AlnorBrdgFirmwareUpdate(AlnorHubEntity, UpdateEntity):
             "last_checked": hub.get("firmware_manifest_last_checked"),
             "manifest_error": hub.get("firmware_manifest_error"),
             "published_at": hub.get("firmware_release_published_at"),
+            "firmware_update_status": self._update_status,
         }
 
     def version_is_newer(self, latest_version: str, installed_version: str) -> bool:

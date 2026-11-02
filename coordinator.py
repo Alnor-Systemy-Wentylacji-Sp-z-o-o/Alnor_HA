@@ -64,6 +64,7 @@ from .const import (
     VMD_PRODUCTS,
 )
 from .firmware_manifest import (
+    BUILTIN_BRDG_RELEASE,
     FirmwareManifestError,
     FirmwareRelease,
     async_fetch_firmware_manifest,
@@ -259,17 +260,26 @@ class AlnorCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self.async_update_listeners()
 
     @property
+    def _effective_firmware_release(self) -> FirmwareRelease | None:
+        """Use the supplied production release when no custom source is set."""
+        if self._firmware_release is not None:
+            return self._firmware_release
+        if not self.firmware_manifest_url and self._legacy_latest_brdg_firmware_version <= 53:
+            return BUILTIN_BRDG_RELEASE
+        return None
+
+    @property
     def _effective_latest_firmware_version(self) -> int | None:
         """Return remote release version, with legacy manual value as fallback."""
-        if self._firmware_release is not None:
-            return self._firmware_release.latest_version
+        if self._effective_firmware_release is not None:
+            return self._effective_firmware_release.latest_version
         if self._legacy_latest_brdg_firmware_version > 0:
             return self._legacy_latest_brdg_firmware_version
         return None
 
     def _apply_firmware_manifest_metadata(self, hub: dict[str, Any]) -> None:
         """Expose cached firmware source metadata without performing I/O."""
-        release = self._firmware_release
+        release = self._effective_firmware_release
         hub["firmware_manifest_url"] = self.firmware_manifest_url or None
         hub["firmware_manifest_last_checked"] = self._firmware_manifest_last_checked
         hub["firmware_manifest_error"] = self._firmware_manifest_last_error
