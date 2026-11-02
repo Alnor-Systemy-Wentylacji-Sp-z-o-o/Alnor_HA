@@ -19,8 +19,20 @@ exec(compile(tree, "firmware_update.py", "exec"), scope)
 url = "http://su-cloud-production-fw.storage.googleapis.com/0001c848/53/firmware.bin"
 encode = scope["encode_firmware_url"]
 assert encode(url)[:4] == [0x6874, 0x7470, 0x3a2f, 0x2f73]
-assert len(encode(url)) == 81
+assert len(encode(url)) == (len(url) + 2) // 2
 assert b"".join(w.to_bytes(2, "big") for w in encode(url)).rstrip(b"\0").decode() == url
+for length in (72, 73, 160, 161):
+    value = 'http://' + 'a' * (length - 7)
+    raw = b''.join(w.to_bytes(2, 'big') for w in encode(value))
+    assert raw[:length] == value.encode()
+    assert raw[length] == 0
+    assert len(raw) <= 162
+try:
+    encode('http://' + 'a' * 155)
+except ValueError:
+    pass
+else:
+    raise AssertionError('Oversized URL accepted')
 
 class Gateway:
     def __init__(self, version=52, product=0x1C848, error=False, mismatch=False, lost_reply=False):
@@ -35,6 +47,7 @@ class Gateway:
             if name == "product":
                 result[name] = [self.product & 65535, self.product >> 16]
             elif name == "url":
+                assert count == len(self.words)
                 result[name] = [] if self.mismatch else self.words
             elif name == "status":
                 result[name] = [(4 if self.error else 2) << 8 | 100]
@@ -56,6 +69,29 @@ class Gateway:
             raise ModbusError("Reply lost")
 
 async def main():
+    # Reproduce the reported rejection of a padded 81-register write, then
+    # verify the minimal terminated URL can pass this simulated constraint.
+    class LimitedGateway(Gateway):
+        async def write_registers(self, unit, address, words):
+            if len(words) > 40:
+                err = ModbusError('Modbus exception 2')
+                err.exception_code = 2
+                raise err
+            await super().write_registers(unit, address, words)
+    limited = LimitedGateway()
+    assert await scope['async_install_firmware'](lambda: limited, url, 53, lambda *args: None) == 53
+    class RejectUrlGateway(Gateway):
+        async def write_registers(self, unit, address, words):
+            err = ModbusError('Modbus exception 2')
+            err.exception_code = 2
+            raise err
+    reject_url = RejectUrlGateway()
+    try:
+        await scope['async_install_firmware'](lambda: reject_url, url, 53, lambda *args: None)
+    except ModbusError:
+        assert reject_url.writes == []
+    else:
+        raise AssertionError('Rejected URL did not stop installation')
     # An explicit rejection must not be mistaken for reboot/accepted command.
     class RejectedGateway(Gateway):
         async def write_register(self, unit, address, value):

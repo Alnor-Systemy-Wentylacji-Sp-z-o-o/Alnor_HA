@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.9.43
+
+- Write and verify only the firmware URL and its NUL terminator instead of padding to all 81 registers. This narrows the rejected FC16 range reported on firmware 48; hardware compatibility remains to be confirmed.
+- Report the actual URL register range and retain the stop-before-start behavior on any rejected or unverified URL write.
+
 ## 1.9.42
 
 - Include firmware update stage, Modbus function, unit, register address and count in exception messages.

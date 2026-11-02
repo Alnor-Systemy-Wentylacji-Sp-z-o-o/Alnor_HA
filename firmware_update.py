@@ -25,8 +25,13 @@ def encode_firmware_url(url: str) -> list[int]:
     data = url.encode("ascii")
     if b"\0" in data or len(data) > 161:
         raise ValueError("Nieprawidłowa długość adresu firmware")
-    data = data.ljust(162, b"\0")
-    return [int.from_bytes(data[i:i + 2], "big") for i in range(0, 162, 2)]
+    # The documented range is capacity, not a required write length. Include
+    # the terminator even when the URL ends exactly on a register boundary.
+    # Avoid touching unused trailing registers on older gateway firmware.
+    data += b"\0"
+    if len(data) % 2:
+        data += b"\0"
+    return [int.from_bytes(data[i:i + 2], "big") for i in range(0, len(data), 2)]
 
 
 async def async_install_firmware(get_client, url, target, report, *, timeout=300):
@@ -42,10 +47,11 @@ async def async_install_firmware(get_client, url, target, report, *, timeout=300
         raise ValueError("Aktualizacja jest przeznaczona wyłącznie dla BRDG-02EM23")
     if current["version"][0] & 0xFF >= target:
         raise ValueError("Bramka ma już tę lub nowszą wersję firmware")
-    report("Zapis adresu firmware: FC16, 46001–46081", None)
+    url_end = 46000 + len(words)
+    report(f"Zapis adresu firmware: FC16, 46001–{url_end} ({len(words)} rejestrów)", None)
     await get_client().write_registers(BRDG_UNIT_ID, 46001, words)
-    report("Kontrola zapisanego adresu: FC03, 46001–46081", None)
-    check = await get_client().read_batch([("url", BRDG_UNIT_ID, 46001, 81)])
+    report(f"Kontrola zapisanego adresu: FC03, 46001–{url_end}", None)
+    check = await get_client().read_batch([("url", BRDG_UNIT_ID, 46001, len(words))])
     if check["url"] != words:
         raise ValueError("Bramka nie potwierdziła zapisu adresu firmware")
     report("Uruchamianie aktualizacji: FC06, 46000 = 1", None)
