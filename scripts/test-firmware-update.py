@@ -53,7 +53,7 @@ class Gateway:
                 assert count == len(self.words)
                 result[name] = [] if self.mismatch else self.words
             elif name == "status":
-                result[name] = [(4 if self.error else 2) << 8 | 100]
+                result[name] = [(self.error << 8) if self.error else (2 << 8 | 100)]
             else:
                 if any(w[0] == 46000 for w in self.writes):
                     self.poll += 1
@@ -121,9 +121,36 @@ async def main():
         assert gateway.writes[-1][1] == 1
         assert reports[-1] == ("Aktualizacja zakończona", 100)
         assert any("restart" in r[0] for r in reports)
+    # Reported hardware sequence: error 3, reboot gap, then version 53.
+    for status in (3, 4, 10, 11, 12, 13):
+        gateway = Gateway(error=status)
+        reports = []
+        assert await scope['async_install_firmware'](lambda: gateway, url, 53, lambda *a: reports.append(a)) == 53
+        assert reports[-1] == ('Aktualizacja zakończona', 100)
+        assert any('Zgłoszony status' in r[0] for r in reports)
+        assert len(gateway.writes) == 2
+    # A persistent download error without the new version must still fail.
+    class FailedGateway(Gateway):
+        async def read_batch(self, requests):
+            result = await super().read_batch(requests)
+            if 'version' in result:
+                result['version'] = [48]
+            return result
+    ticks = iter(range(100))
+    scope['time'] = SimpleNamespace(monotonic=lambda: next(ticks))
+    failed = FailedGateway(error=3)
+    try:
+        await scope['async_install_firmware'](lambda: failed, url, 53, lambda *a: None, timeout=6)
+    except ValueError as err:
+        assert 'Nie potwierdzono' in str(err)
+        assert '46082=768' in str(err)
+        assert len(failed.writes) == 2
+    else:
+        raise AssertionError('Persistent error reported as success')
+    finally:
+        scope['time'] = time
     for gateway, writes in [(Gateway(version=53), 0), (Gateway(version=54), 0),
-                             (Gateway(product=123), 0), (Gateway(mismatch=True), 1),
-                             (Gateway(error=True), 2)]:
+                             (Gateway(product=123), 0), (Gateway(mismatch=True), 1)]:
         try:
             await scope["async_install_firmware"](lambda: gateway, url, 53, lambda *args: None)
         except ValueError:

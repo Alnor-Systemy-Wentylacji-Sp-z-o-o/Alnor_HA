@@ -64,6 +64,7 @@ async def async_install_firmware(get_client, url, target, report, *, timeout=300
             raise
         report("Brak potwierdzenia polecenia; sprawdzanie wersji bramki", None)
     deadline = time.monotonic() + timeout
+    last_download_error = None
     while time.monotonic() < deadline:
         await asyncio.sleep(2)
         try:
@@ -80,14 +81,25 @@ async def async_install_firmware(get_client, url, target, report, *, timeout=300
             continue
         status, progress = divmod(state["status"][0], 256)
         if status in DOWNLOAD_ERRORS:
-            raise ValueError(
+            # Firmware 48 can retain status 3 while a successful self-update
+            # is already underway. Only the installed version confirms success;
+            # retain the status for diagnostics if confirmation times out.
+            last_download_error = (
                 f"{DOWNLOAD_ERRORS[status]} (46082={state['status'][0]}, "
                 f"status={status}, URL={url})"
             )
+            report(
+                f"Oczekiwanie na restart i potwierdzenie wersji {target}. "
+                f"Zgłoszony status pobierania: {last_download_error}", None
+            )
+            continue
         if status == 1:
             report("Pobieranie firmware", min(progress, 100))
         elif status == 2:
             report("Pobrano firmware; oczekiwanie na instalację i restart", None)
         else:
             report("Oczekiwanie na potwierdzenie aktualizacji", None)
-    raise ValueError("Nie potwierdzono wersji firmware w ciągu 5 minut. Sprawdź bramkę przed ponowieniem aktualizacji")
+    message = "Nie potwierdzono wersji firmware w ciągu 5 minut. Sprawdź bramkę przed ponowieniem aktualizacji"
+    if last_download_error:
+        message += f". Ostatni zgłoszony błąd pobierania: {last_download_error}"
+    raise ValueError(message)

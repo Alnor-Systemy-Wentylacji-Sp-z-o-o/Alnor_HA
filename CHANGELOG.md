@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.9.45
+
+- Continue checking installed firmware after a download-error status, instead of failing immediately: hardware testing showed status 3 followed by a successful update.
+- Confirm success from register 40004 and preserve download errors for diagnostics if the five-minute confirmation window expires. Do not resend the update command.
+
 ## 1.9.44
 
 - Pass the production firmware directory URL to the gateway self-update register, following Remote Access rev. 22 p. 60, while retaining the full binary URL as the HA release link. This addresses the reported firmware-not-found response; hardware verification is pending.
