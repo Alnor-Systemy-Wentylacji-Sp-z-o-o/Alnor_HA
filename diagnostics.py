@@ -59,6 +59,7 @@ async def async_get_config_entry_diagnostics(
             "options": dict(entry.options),
         },
         "coordinator": {
+            "firmware_update": deepcopy(getattr(coordinator, "firmware_update_diagnostics", [])),
             "last_update_success": coordinator.last_update_success,
             "update_interval_seconds": coordinator.scan_interval,
             "consecutive_update_failures": coordinator._consecutive_update_failures,

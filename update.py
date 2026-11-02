@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import logging
+from datetime import datetime, timezone
+
 from homeassistant.components.update import UpdateDeviceClass, UpdateEntity, UpdateEntityFeature
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.entity import EntityCategory
@@ -16,6 +19,7 @@ from .firmware_update import async_install_firmware
 from .modbus_client import AlnorModbusError
 
 PARALLEL_UPDATES = 0
+_LOGGER = logging.getLogger(__name__)
 
 
 async def async_setup_entry(
@@ -39,6 +43,7 @@ class AlnorBrdgFirmwareUpdate(AlnorHubEntity, UpdateEntity):
         super().__init__(coordinator, "gateway_firmware")
         self._installing = False
         self._update_status = None
+        self.coordinator.firmware_update_diagnostics = []
 
     @property
     def supported_features(self) -> UpdateEntityFeature:
@@ -68,10 +73,16 @@ class AlnorBrdgFirmwareUpdate(AlnorHubEntity, UpdateEntity):
         if not self.supported_features & UpdateEntityFeature.INSTALL:
             raise HomeAssistantError("Brak obsługiwanej aktualizacji dla tej bramki")
         self._installing = self._attr_in_progress = True
+        self.coordinator.firmware_update_diagnostics = []
 
         def report(status, percentage):
             self._update_status = status
             self._attr_update_percentage = percentage
+            history = self.coordinator.firmware_update_diagnostics
+            if not history or history[-1]["status"] != status:
+                history.append({"time": datetime.now(timezone.utc).isoformat(), "status": status})
+                del history[:-50]
+                _LOGGER.info("BRDG firmware update: %s", status)
             self.async_write_ha_state()
 
         report("Przygotowanie aktualizacji", None)
@@ -88,8 +99,10 @@ class AlnorBrdgFirmwareUpdate(AlnorHubEntity, UpdateEntity):
             hub["firmware_feature_version"] = raw >> 8
             self.coordinator.async_set_updated_data(self.coordinator.data)
         except (ValueError, AlnorModbusError) as err:
-            report(str(err), None)
-            raise HomeAssistantError(str(err)) from err
+            message = f"{self._update_status}: {err}"
+            report(message, None)
+            _LOGGER.error("BRDG firmware update failed: %s", message)
+            raise HomeAssistantError(message) from err
         finally:
             self._installing = self._attr_in_progress = False
             self.async_write_ha_state()

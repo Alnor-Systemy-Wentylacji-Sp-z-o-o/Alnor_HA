@@ -16,6 +16,8 @@ from .const import (
 class AlnorModbusError(Exception):
     """Raised when a Modbus operation fails."""
 
+    exception_code: int | None = None
+
 
 class AlnorSettingVerificationError(AlnorModbusError):
     """Raised when a generic setting cannot be verified after transmission."""
@@ -63,7 +65,14 @@ class AlnorModbusClient:
             raise AlnorModbusError("Empty Modbus response")
         if response[0] == (function | 0x80):
             code = response[1] if len(response) > 1 else -1
-            raise AlnorModbusError(f"Modbus exception {code}")
+            address = int.from_bytes(payload[:2], "big")
+            count = int.from_bytes(payload[2:4], "big") if function in (3, 16) else 1
+            error = AlnorModbusError(
+                f"Modbus exception {code} (Unit ID {unit_id}, FC{function:02d}, "
+                f"rejestr {address}, liczba rejestrów {count})"
+            )
+            error.exception_code = code
+            raise error
         if response[0] != function:
             raise AlnorModbusError("Unexpected Modbus function code")
         return response[1:]

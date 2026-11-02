@@ -56,6 +56,23 @@ class Gateway:
             raise ModbusError("Reply lost")
 
 async def main():
+    # An explicit rejection must not be mistaken for reboot/accepted command.
+    class RejectedGateway(Gateway):
+        async def write_register(self, unit, address, value):
+            self.writes.append((address, value))
+            err = ModbusError('Modbus exception 2')
+            err.exception_code = 2
+            raise err
+    rejected = RejectedGateway()
+    try:
+        await scope['async_install_firmware'](lambda: rejected, url, 53, lambda *args: None)
+    except ModbusError as err:
+        assert err.exception_code == 2
+        assert rejected.poll == 0
+        assert len(rejected.writes) == 2
+    else:
+        raise AssertionError('Explicit rejection was swallowed')
+
     for lost in (False, True):
         gateway = Gateway(lost_reply=lost)
         reports = []
@@ -84,3 +101,30 @@ async def main():
 
 asyncio.run(main())
 print("Firmware update protocol checks passed")
+
+# Exercise actual Modbus exception parsing with a synthetic TCP reply.
+import struct
+source = ast.parse((Path(__file__).resolve().parents[1] / 'modbus_client.py').read_text(encoding='utf-8'))
+method = next(n for n in ast.walk(source) if isinstance(n, ast.AsyncFunctionDef) and n.name == '_request')
+ns = dict(asyncio=asyncio, struct=struct, AlnorModbusError=ModbusError)
+exec(compile(ast.Module(body=[method], type_ignores=[]), 'modbus_client.py', 'exec'), ns)
+class Reader:
+    async def readexactly(self, size):
+        return struct.pack('>HHHB', 1, 0, 3, 1) if size == 7 else bytes([0x90, 2])
+class Writer:
+    def write(self, data):
+        pass
+    async def drain(self):
+        pass
+async def check_exception():
+    client = SimpleNamespace(timeout=1, _next_transaction_id=lambda: 1)
+    try:
+        await ns['_request'](client, Reader(), Writer(), 1, 16, struct.pack('>HH', 46001, 81))
+    except ModbusError as err:
+        assert err.exception_code == 2
+        for detail in ('FC16', '46001', '81', 'Unit ID 1'):
+            assert detail in str(err)
+    else:
+        raise AssertionError('Missing exception context')
+asyncio.run(check_exception())
+print('Modbus exception context and explicit rejection checks passed')

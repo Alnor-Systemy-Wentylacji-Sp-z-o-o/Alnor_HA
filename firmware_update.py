@@ -32,6 +32,7 @@ def encode_firmware_url(url: str) -> list[int]:
 async def async_install_firmware(get_client, url, target, report, *, timeout=300):
     """Start once and confirm installation from 40004, tolerating reboot gaps."""
     words = encode_firmware_url(url)
+    report("Sprawdzanie modelu i wersji: FC03, 40002–40004", None)
     current = await get_client().read_batch([
         ("product", BRDG_UNIT_ID, 40002, 2),
         ("version", BRDG_UNIT_ID, 40004, 1),
@@ -41,15 +42,19 @@ async def async_install_firmware(get_client, url, target, report, *, timeout=300
         raise ValueError("Aktualizacja jest przeznaczona wyłącznie dla BRDG-02EM23")
     if current["version"][0] & 0xFF >= target:
         raise ValueError("Bramka ma już tę lub nowszą wersję firmware")
+    report("Zapis adresu firmware: FC16, 46001–46081", None)
     await get_client().write_registers(BRDG_UNIT_ID, 46001, words)
+    report("Kontrola zapisanego adresu: FC03, 46001–46081", None)
     check = await get_client().read_batch([("url", BRDG_UNIT_ID, 46001, 81)])
     if check["url"] != words:
         raise ValueError("Bramka nie potwierdziła zapisu adresu firmware")
-    report("Uruchamianie aktualizacji", None)
+    report("Uruchamianie aktualizacji: FC06, 46000 = 1", None)
     try:
         # Never retry this command: a lost reply may mean the reboot started.
         await get_client().write_register(BRDG_UNIT_ID, 46000, 1)
-    except AlnorModbusError:
+    except AlnorModbusError as err:
+        if getattr(err, "exception_code", None) is not None:
+            raise
         report("Brak potwierdzenia polecenia; sprawdzanie wersji bramki", None)
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
@@ -61,7 +66,9 @@ async def async_install_firmware(get_client, url, target, report, *, timeout=300
                 report("Aktualizacja zakończona", 100)
                 return raw
             state = await get_client().read_batch([("status", BRDG_UNIT_ID, 46082, 1)])
-        except AlnorModbusError:
+        except AlnorModbusError as err:
+            if getattr(err, "exception_code", None) is not None:
+                raise
             report("Oczekiwanie na ponowne połączenie z bramką", None)
             continue
         status, progress = divmod(state["status"][0], 256)

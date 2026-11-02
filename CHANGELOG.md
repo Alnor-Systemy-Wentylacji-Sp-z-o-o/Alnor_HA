@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.9.42
+
+- Include firmware update stage, Modbus function, unit, register address and count in exception messages.
+- Keep a timestamped update-stage history in downloadable diagnostics (until restart/reload or the next attempt).
+- Stop on explicit Modbus exception replies; only communication failures during start/reboot are treated as potentially accepted commands. No automatic installation or retry was added.
+
 ## 1.9.41
 
 - Enable installation of the known BRDG firmware 53 via Ethernet registers 46001–46081 and action 46000=1, following Remote Access rev. 22.
