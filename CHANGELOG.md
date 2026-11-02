@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.9.46
+
+- Replace logo assets with the supplied Alnor_logo artwork and icon assets with Alnor_falka, including dark-theme and @2x filenames. Preserve the supplied 512×512 PNG files unchanged.
+
 ## 1.9.45
 
 - Continue checking installed firmware after a download-error status, instead of failing immediately: hardware testing showed status 3 followed by a successful update.
