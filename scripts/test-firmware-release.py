@@ -11,10 +11,11 @@ scope = {'re':re, 'unquote':unquote, 'urljoin':urljoin, 'urlparse':urlparse,
          'FirmwareRelease':Release, 'FirmwareManifestError':ValueError,
          'MIN_BRDG_FIRMWARE_VERSION':0, 'MAX_BRDG_FIRMWARE_VERSION':255}
 tree = ast.parse((ROOT / 'firmware_manifest.py').read_text(encoding='utf-8'))
-nodes = [n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name in ('_validate_version','_release_from_filename','_release_from_headers') or isinstance(n,ast.Assign) and any(isinstance(t,ast.Name) and t.id in ('_FIRMWARE_FILENAME_RE','BUILTIN_BRDG_RELEASE') for t in n.targets)]
+nodes = [n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name in ('_validate_version','_release_from_filename','_release_from_headers') or isinstance(n,ast.Assign) and any(isinstance(t,ast.Name) and t.id in ('_FIRMWARE_FILENAME_RE','BUILTIN_BRDG_RELEASE','BUILTIN_BRDG_DOWNLOAD_URL') for t in n.targets)]
 exec(compile(ast.Module(body=nodes,type_ignores=[]), 'firmware_manifest.py','exec'),scope)
 parse = scope['_release_from_filename']
 url = 'http://su-cloud-production-fw.storage.googleapis.com/0001c848/53/firmware.bin'
+assert scope['BUILTIN_BRDG_DOWNLOAD_URL'] + '/firmware.bin' == url
 assert parse(url).latest_version == 53
 assert parse(url.replace('http:', 'https:')).latest_version == 53
 assert parse(url.replace('/53/', '/52/')).latest_version == 52

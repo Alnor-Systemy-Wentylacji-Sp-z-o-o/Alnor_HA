@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.9.44
+
+- Pass the production firmware directory URL to the gateway self-update register, following Remote Access rev. 22 p. 60, while retaining the full binary URL as the HA release link. This addresses the reported firmware-not-found response; hardware verification is pending.
+- Include the download URL and raw register 46082 value in download errors and retain the URL in update diagnostics.
+
 ## 1.9.43
 
 - Write and verify only the firmware URL and its NUL terminator instead of padding to all 81 registers. This narrows the rejected FC16 range reported on firmware 48; hardware compatibility remains to be confirmed.

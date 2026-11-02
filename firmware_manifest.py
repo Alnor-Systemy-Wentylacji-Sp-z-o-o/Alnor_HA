@@ -51,6 +51,11 @@ BUILTIN_BRDG_RELEASE = FirmwareRelease(
     release_summary="Firmware 53 dla BRDG-02EM23. Aktualizacja przez Ethernet. Bramka pobierze firmware i uruchomi się ponownie.",
 )
 
+# Remote Access rev. 22, p. 60: self-update uses a folder URL; the gateway
+# appends its hardware-specific filename. Keep the binary link for HA release
+# information, but do not pass that full filename to register 46001.
+BUILTIN_BRDG_DOWNLOAD_URL = "http://su-cloud-production-fw.storage.googleapis.com/0001c848/53"
+
 
 def validate_manifest_url(value: str | None) -> str:
     """Return a normalized HTTP(S) firmware source URL or an empty string."""

@@ -16,7 +16,10 @@ async def no_sleep(_):
 scope = dict(asyncio=SimpleNamespace(sleep=no_sleep), time=time,
              BRDG_PRODUCT_ID=0x1C848, BRDG_UNIT_ID=1, AlnorModbusError=ModbusError)
 exec(compile(tree, "firmware_update.py", "exec"), scope)
-url = "http://su-cloud-production-fw.storage.googleapis.com/0001c848/53/firmware.bin"
+manifest = ast.parse((Path(__file__).resolve().parents[1] / 'firmware_manifest.py').read_text(encoding='utf-8'))
+url = next(ast.literal_eval(n.value) for n in manifest.body if isinstance(n, ast.Assign)
+           and any(isinstance(t, ast.Name) and t.id == 'BUILTIN_BRDG_DOWNLOAD_URL' for t in n.targets))
+assert url == 'http://su-cloud-production-fw.storage.googleapis.com/0001c848/53'
 encode = scope["encode_firmware_url"]
 assert encode(url)[:4] == [0x6874, 0x7470, 0x3a2f, 0x2f73]
 assert len(encode(url)) == (len(url) + 2) // 2

@@ -47,6 +47,7 @@ async def async_install_firmware(get_client, url, target, report, *, timeout=300
         raise ValueError("Aktualizacja jest przeznaczona wyłącznie dla BRDG-02EM23")
     if current["version"][0] & 0xFF >= target:
         raise ValueError("Bramka ma już tę lub nowszą wersję firmware")
+    report(f"Adres pobierania przekazywany bramce: {url}", None)
     url_end = 46000 + len(words)
     report(f"Zapis adresu firmware: FC16, 46001–{url_end} ({len(words)} rejestrów)", None)
     await get_client().write_registers(BRDG_UNIT_ID, 46001, words)
@@ -79,7 +80,10 @@ async def async_install_firmware(get_client, url, target, report, *, timeout=300
             continue
         status, progress = divmod(state["status"][0], 256)
         if status in DOWNLOAD_ERRORS:
-            raise ValueError(DOWNLOAD_ERRORS[status])
+            raise ValueError(
+                f"{DOWNLOAD_ERRORS[status]} (46082={state['status'][0]}, "
+                f"status={status}, URL={url})"
+            )
         if status == 1:
             report("Pobieranie firmware", min(progress, 100))
         elif status == 2:

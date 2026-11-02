@@ -14,7 +14,7 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .coordinator import AlnorCoordinator
 from .entity import AlnorHubEntity
-from .firmware_manifest import BUILTIN_BRDG_RELEASE
+from .firmware_manifest import BUILTIN_BRDG_RELEASE, BUILTIN_BRDG_DOWNLOAD_URL
 from .firmware_update import async_install_firmware
 from .modbus_client import AlnorModbusError
 
@@ -89,7 +89,7 @@ class AlnorBrdgFirmwareUpdate(AlnorHubEntity, UpdateEntity):
         try:
             raw = await async_install_firmware(
                 lambda: self.coordinator.client,
-                BUILTIN_BRDG_RELEASE.release_url,
+                BUILTIN_BRDG_DOWNLOAD_URL,
                 BUILTIN_BRDG_RELEASE.latest_version,
                 report,
             )
