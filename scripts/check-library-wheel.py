@@ -6,13 +6,13 @@ import sys
 from zipfile import ZipFile
 
 ROOT = Path(__file__).resolve().parents[1]
-wheel = ROOT / "dist" / "pyalnor-0.1.0.dev1-py3-none-any.whl"
+wheel = ROOT / "dist" / "pyalnor-0.1.0.dev2-py3-none-any.whl"
 with ZipFile(wheel) as archive:
     files = archive.namelist()
-    assert all(name.startswith(("pyalnor/", "pyalnor-0.1.0.dev1.dist-info/")) for name in files)
+    assert all(name.startswith(("pyalnor/", "pyalnor-0.1.0.dev2.dist-info/")) for name in files)
     assert "pyalnor/modbus_client.py" in files
-    metadata = archive.read("pyalnor-0.1.0.dev1.dist-info/METADATA").decode()
-    assert "Requires-Dist:" not in metadata
+    metadata = archive.read("pyalnor-0.1.0.dev2.dist-info/METADATA").decode()
+    assert "Requires-Dist: aiohttp" in metadata
 
 subprocess.run(
     [sys.executable, "-I", "-c", """
@@ -21,6 +21,8 @@ sys.path.insert(0, sys.argv[1])
 import pyalnor
 assert sys.argv[1] in pyalnor.__file__
 assert pyalnor.AlnorDeviceApi is not None
+from pyalnor.firmware_manifest import parse_firmware_manifest
+assert parse_firmware_manifest('53').latest_version == 53
 assert 'homeassistant' not in sys.modules
 assert pyalnor.effective_mode({'actual_mode': 12}) == 3
 assert pyalnor.mode_confirmed({'actual_mode': 2}, 3)

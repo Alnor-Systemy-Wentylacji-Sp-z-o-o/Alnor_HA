@@ -6,14 +6,15 @@ from pathlib import Path
 from urllib.parse import unquote, urljoin, urlparse
 
 ROOT = Path(__file__).resolve().parents[1]
-Release = namedtuple('Release', 'latest_version release_url release_summary published_at', defaults=[None,None,None])
-scope = {'re':re, 'unquote':unquote, 'urljoin':urljoin, 'urlparse':urlparse,
-         'FirmwareRelease':Release, 'FirmwareManifestError':ValueError,
-         'MIN_BRDG_FIRMWARE_VERSION':0, 'MAX_BRDG_FIRMWARE_VERSION':255}
+import sys
+import asyncio  # Import stdlib before adding the HA integration directory.
+sys.path.insert(0, str(ROOT))
+from pyalnor.firmware_manifest import FirmwareRelease as Release, FirmwareManifestError
+from pyalnor.firmware_manifest import _release_from_filename as parse
+scope = {'FirmwareRelease': Release}
 tree = ast.parse((ROOT / 'firmware_manifest.py').read_text(encoding='utf-8'))
-nodes = [n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name in ('_validate_version','_release_from_filename','_release_from_headers') or isinstance(n,ast.Assign) and any(isinstance(t,ast.Name) and t.id in ('_FIRMWARE_FILENAME_RE','BUILTIN_BRDG_RELEASE','BUILTIN_BRDG_DOWNLOAD_URL') for t in n.targets)]
-exec(compile(ast.Module(body=nodes,type_ignores=[]), 'firmware_manifest.py','exec'),scope)
-parse = scope['_release_from_filename']
+nodes = [n for n in tree.body if isinstance(n, ast.Assign) and any(isinstance(t, ast.Name) and t.id.startswith('BUILTIN_') for t in n.targets)]
+exec(compile(ast.Module(body=nodes, type_ignores=[]), 'firmware_manifest.py', 'exec'), scope)
 url = 'http://su-cloud-production-fw.storage.googleapis.com/0001c848/53/firmware.bin'
 assert scope['BUILTIN_BRDG_DOWNLOAD_URL'] + '/firmware.bin' == url
 assert parse(url).latest_version == 53
@@ -24,7 +25,7 @@ assert parse(url.replace('storage.googleapis.com', 'storage.googleapis.com.fake'
 assert parse('https://example.com/brdg_02em23_v54.bin').latest_version == 54
 try:
     parse(url.replace('/53/', '/999/'))
-except ValueError:
+except FirmwareManifestError:
     pass
 else:
     raise AssertionError('Out-of-range firmware accepted')

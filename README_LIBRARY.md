@@ -1,7 +1,7 @@
 # pyalnor — pierwszy etap wydzielenia biblioteki
 
-Samodzielny klient asynchroniczny, bez zależności od Home Assistant i bez
-zewnętrznych zależności wykonawczych. Wersja robocza: `0.1.0.dev1`.
+Samodzielny klient asynchroniczny, bez zależności od Home Assistant.
+Wersja robocza: `0.1.0.dev2`. Obsługa źródeł firmware korzysta z `aiohttp`.
 
 ## Zakres
 
@@ -14,6 +14,15 @@ zewnętrznych zależności wykonawczych. Wersja robocza: `0.1.0.dev1`.
   VMS CO2 i RH; izolacja błędów opcjonalnych bloków oraz dekodowanie wartości.
 - Operacje wiązania, biegi zwykłe/czasowe, bypass, reset filtra,
   ustawienia prędkości oraz odczyt i zweryfikowany zapis Boost.
+- `pyalnor.firmware_manifest`: walidacja URL, model wydania, pobieranie
+  informacji przez HTTP oraz interpretacja JSON, tekstu i list katalogów.
+  Obsługuje przekierowania oraz rozpoznawanie pliku binarnego po adresie lub
+  nagłówku; dla rozpoznanego pliku nie odczytuje jego treści.
+
+`async_fetch_firmware_manifest(session, url)` przyjmuje istniejącą sesję
+`aiohttp.ClientSession`. Biblioteka nie tworzy ani nie zamyka sesji wywołującego.
+Adapter HA przekazuje sesję z `async_get_clientsession`. Samo sprawdzenie
+wersji nie uruchamia aktualizacji urządzenia.
 
 `AlnorDeviceApi(lambda: client)` przyjmuje dostawcę aktualnego klienta, aby
 odzyskanie adresu IP nie pozostawiało operacji na starym połączeniu.
@@ -72,8 +81,9 @@ moduł biblioteki, bez wycinania jego funkcji przez AST.
 
 ## Przed publikacją i zgłoszeniem do Core
 
-Mapy odczytów i operacje urządzeń są już w bibliotece. Nadal trzeba wydzielić
-niezależną od HA część obsługi źródeł firmware. Odkrywanie poprzez HA,
+Mapy odczytów, operacje urządzeń i obsługa źródeł firmware są już w bibliotece.
+Zatwierdzony adres firmware 53, harmonogram sprawdzania i cache pozostają
+w integracji jako jej konfiguracja i polityka aktualizacji. Odkrywanie poprzez HA,
 rejestry encji, konfiguracja, trwały cache, ukrywanie urządzeń, komunikaty i
 tłumaczenia pozostają w integracji. Testy adaptera koordynatora dodatkowo
 sprawdzają zachowanie nazw, cache oraz ukrywania usuniętych urządzeń.

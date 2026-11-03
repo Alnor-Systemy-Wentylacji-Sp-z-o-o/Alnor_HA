@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.9.49
+
+- Extract firmware-source fetching, URL validation, release models and JSON/text/directory parsing into pyalnor 0.1.0.dev2. The HA adapter supplies its shared aiohttp session; approved release metadata, refresh scheduling and cache remain in the integration.
+- Read fragmented HTTP responses to completion within the existing size limit; retain HEAD/redirect detection without consuming identified firmware binary bodies.
+- Add standalone HTTP and parser tests. Firmware installation remains a separate explicit action.
+
 ## 1.9.48
 
 - Move BRDG/VMD/VMI/VMS register reads and decoding into pyalnor.AlnorDeviceApi (0.1.0.dev1), including optional-block handling and speed-setting read fallback.
