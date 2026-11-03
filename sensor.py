@@ -27,20 +27,11 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from .coordinator import AlnorCoordinator
 from .entity import AlnorHubEntity, AlnorRfEntity
 
+from .pyalnor.modes import (BINDING_STATES, ERROR_STATES, MODE_STATES)
+
 PARALLEL_UPDATES = 0
 
-MODE_STATES = {
-    0: "off",
-    1: "low",
-    2: "medium",
-    3: "high",
-    11: "low_temporary",
-    12: "medium_temporary",
-    13: "high_temporary",
-    21: "away",
-    23: "boost",
-    24: "auto",
-}
+
 MODE_OPTIONS = [
     "off",
     "low",
@@ -55,19 +46,7 @@ MODE_OPTIONS = [
     "unrecognized",
 ]
 
-ERROR_STATES = {
-    0: "none",
-    1: "unspecified",
-    2: "emergency_stop",
-    3: "supply_fan",
-    4: "sensor_x22",
-    5: "sensor_x23",
-    6: "sensor_x21",
-    7: "sensor_x20",
-    8: "fan_2",
-    254: "binding_active",
-    255: "identify_active",
-}
+
 ERROR_OPTIONS = [
     "none",
     "unspecified",
@@ -83,21 +62,7 @@ ERROR_OPTIONS = [
     "unrecognized",
 ]
 
-BINDING_STATES = {
-    0: "idle",
-    1: "outgoing_waiting",
-    2: "outgoing_success",
-    3: "incoming_waiting",
-    4: "incoming_success",
-    100: "no_response",
-    101: "incompatible",
-    102: "device_list_full",
-    103: "invalid_uid",
-    104: "failed_104",
-    105: "failed_105",
-    200: "aborted",
-    201: "failed_201",
-}
+
 BINDING_OPTIONS = [
     "idle",
     "outgoing_waiting",

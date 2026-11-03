@@ -2,7 +2,7 @@
 import ast
 import json
 from pathlib import Path
-import runpy
+from test_support import integration_constants
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -20,7 +20,7 @@ def main():
     for path in (ROOT / "translations").glob("*.json"):
         translated = json.loads(path.read_text(encoding="utf-8"))
         assert leaf_keys(translated) == leaf_keys(source), f"Translation keys differ: {path}"
-    constants = runpy.run_path(str(ROOT / "const.py"))
+    constants = integration_constants()
     products = constants["BINDING_PRODUCTS"]
     assert constants["DEFAULT_BINDING_MODEL"] in products
     assert set(source["entity"]["select"]["binding_model"]["state"]) == set(products)

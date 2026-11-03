@@ -14,6 +14,7 @@ from homeassistant.components.dhcp.models import DATA_DHCP
 from homeassistant.core import HomeAssistant
 
 from .modbus_probe import probe_brdg
+from .pyalnor.discovery import tcp_port_open
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -157,22 +158,7 @@ def _read_arp_table() -> dict[str, str]:
 
 
 async def _tcp_port_open(host: str, port: int) -> bool:
-    """Quickly test whether a TCP port accepts a connection."""
-    writer: asyncio.StreamWriter | None = None
-    try:
-        _reader, writer = await asyncio.wait_for(
-            asyncio.open_connection(host, port), timeout=PORT_CHECK_TIMEOUT
-        )
-        return True
-    except (OSError, asyncio.TimeoutError):
-        return False
-    finally:
-        if writer is not None:
-            writer.close()
-            try:
-                await writer.wait_closed()
-            except OSError:
-                pass
+    return await tcp_port_open(host, port, timeout=PORT_CHECK_TIMEOUT)
 
 
 async def _verify_with_retries(host: str, port: int) -> bool:

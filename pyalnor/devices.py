@@ -4,6 +4,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import struct
+from .decoding import decode_firmware_version
 from collections.abc import Awaitable, Callable
 from typing import Any
 
@@ -98,8 +99,7 @@ class AlnorDeviceApi:
         if count:
             result = await self.client.read_batch([('uids', BRDG_UNIT_ID, REG_BOUND_UIDS, count)])
             uids = [uid for uid in result['uids'] if 2 <= uid <= 247]
-        return dict(firmware_raw=raw, firmware_version=raw & 0xFF,
-                    firmware_feature_version=(raw >> 8) & 0xFF,
+        return dict(**decode_firmware_version(raw),
                     binding_status=status, reported_bound_count=count, uids=uids)
 
     async def read_identity(self, uid: int) -> tuple[int, int]:

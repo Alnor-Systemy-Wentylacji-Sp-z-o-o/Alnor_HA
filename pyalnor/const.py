@@ -35,3 +35,15 @@ INVALID_RF_ADDRESSES = {0x00000000, 0xFFFFFFFF}
 
 MIN_BRDG_FIRMWARE_VERSION = 0
 MAX_BRDG_FIRMWARE_VERSION = 255
+
+DEFAULT_PORT = 502
+
+REG_SETTING_WRITE_VALUE = 40951
+
+BINDING_PRODUCTS = {
+    "VMD-02RPS66": {"product_id": PRODUCT_VMD_02RPS66, "binding_type": 3},
+    "VMD-02RPS66-2": {"product_id": PRODUCT_VMD_02RPS66_2, "binding_type": 3},
+    "VMI-02MC02": {"product_id": PRODUCT_VMI_02MC02, "binding_type": 1},
+    "VMS-02C05": {"product_id": PRODUCT_VMS_02C05, "binding_type": 1},
+    "VMS-02HB04": {"product_id": PRODUCT_VMS_02HB04, "binding_type": 1},
+}

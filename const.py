@@ -4,9 +4,49 @@ from __future__ import annotations
 
 from typing import Final
 
+# Compatibility exports: protocol definitions live only in pyalnor.
+from .pyalnor.const import (
+    BINDING_PRODUCTS,
+    BIND_ABORT,
+    BOOST_EXHAUST_TAG,
+    BOOST_SUPPLY_TAG,
+    BRDG_FIRMWARE_REGISTER,
+    BRDG_PRODUCT_ID,
+    BRDG_UNIT_ID,
+    CO2_SENSOR_PRODUCTS,
+    DEFAULT_PORT,
+    GENERIC_PERCENT_DATA_TYPE,
+    GENERIC_PERCENT_RESOLUTION,
+    HUMIDITY_SENSOR_PRODUCTS,
+    INVALID_RF_ADDRESSES,
+    MAX_BRDG_FIRMWARE_VERSION,
+    MIN_BRDG_FIRMWARE_VERSION,
+    PRODUCT_REGISTER,
+    PRODUCT_VMD_02RPS66,
+    PRODUCT_VMD_02RPS66_2,
+    PRODUCT_VMI_02MC02,
+    PRODUCT_VMI_02MPH04,
+    PRODUCT_VMS_02C05,
+    PRODUCT_VMS_02HB04,
+    REG_BINDING_STATUS,
+    REG_BIND_ACTION,
+    REG_BIND_PRODUCT,
+    REG_BOUND_COUNT,
+    REG_BOUND_UIDS,
+    REG_SETTING_READ_TAG,
+    REG_SETTING_READ_VALUE,
+    REG_SETTING_WRITE_STATUS,
+    REG_SETTING_WRITE_TAG,
+    REG_SETTING_WRITE_VALUE,
+    RF_UNIQUE_ADDRESS_REGISTER,
+    VMD_PRODUCTS,
+    VMI_CO2_SENSOR_PRODUCTS,
+    VMS_CO2_SENSOR_PRODUCTS,
+)
+
 DOMAIN: Final = "alnor_brdg_discovery"
 INTEGRATION_NAME: Final = "Alnor"
-DEFAULT_PORT: Final = 502
+
 DEFAULT_SCAN_INTERVAL: Final = 30
 MIN_SCAN_INTERVAL: Final = 10
 MAX_SCAN_INTERVAL: Final = 300
@@ -19,56 +59,8 @@ MIN_RECOVERY_FAILURE_THRESHOLD: Final = 1
 MAX_RECOVERY_FAILURE_THRESHOLD: Final = 10
 MIN_RECOVERY_COOLDOWN_SECONDS: Final = 30
 MAX_RECOVERY_COOLDOWN_SECONDS: Final = 600
-MIN_BRDG_FIRMWARE_VERSION: Final = 0
-MAX_BRDG_FIRMWARE_VERSION: Final = 255
 
-BRDG_PRODUCT_ID: Final = 0x0001C848
-BRDG_UNIT_ID: Final = 1
-BRDG_FIRMWARE_REGISTER: Final = 40004
-RF_UNIQUE_ADDRESS_REGISTER: Final = 40000
-PRODUCT_REGISTER: Final = 40002
-
-REG_BIND_PRODUCT: Final = 43000
-REG_BIND_ACTION: Final = 43004
-REG_BINDING_STATUS: Final = 43900
-REG_BOUND_COUNT: Final = 43901
-REG_BOUND_UIDS: Final = 43902
-
-# Generic settings mailbox used by RF nodes. A setting is selected by its
-# stable tag; the value and metadata are then exposed through the 409xx block.
-REG_SETTING_READ_VALUE: Final = 40901
-REG_SETTING_READ_TAG: Final = 40911
-REG_SETTING_WRITE_TAG: Final = 40949
-REG_SETTING_WRITE_VALUE: Final = 40951
-REG_SETTING_WRITE_STATUS: Final = 40954
-GENERIC_PERCENT_DATA_TYPE: Final = 0x0F
-GENERIC_PERCENT_RESOLUTION: Final = 0.5
-BOOST_SUPPLY_TAG: Final = 149
-BOOST_EXHAUST_TAG: Final = 150
-
-BIND_ABORT: Final = 200
-
-PRODUCT_VMD_02RPS66: Final = 0x0001C88E
-PRODUCT_VMD_02RPS66_2: Final = 0x0001C8A0
-PRODUCT_VMI_02MC02: Final = 0x0001C86C
-PRODUCT_VMI_02MPH04: Final = 0x0001C86A
-PRODUCT_VMS_02C05: Final = 0x0001C845
-PRODUCT_VMS_02HB04: Final = 0x0001C846
-
-# Binding command values are the low byte written to register 43004.
-# 1 = incoming by product type, 3 = outgoing by product type.
-#
-# VMI-02MPH04 is intentionally not offered yet. The BRDG can bind it, but the
-# current integration does not have a verified live-data register map for that
-# model. Offering it would create a paired device without usable entities.
-BINDING_PRODUCTS: Final = {
-    "VMD-02RPS66": {"product_id": PRODUCT_VMD_02RPS66, "binding_type": 3},
-    "VMD-02RPS66-2": {"product_id": PRODUCT_VMD_02RPS66_2, "binding_type": 3},
-    "VMI-02MC02": {"product_id": PRODUCT_VMI_02MC02, "binding_type": 1},
-    "VMS-02C05": {"product_id": PRODUCT_VMS_02C05, "binding_type": 1},
-    "VMS-02HB04": {"product_id": PRODUCT_VMS_02HB04, "binding_type": 1},
-}
-
+# User-facing model names belong to the Home Assistant adapter.
 SUPPORTED_PRODUCTS: Final = {
     PRODUCT_VMD_02RPS66: "Rekuperator prod. do 2022",
     PRODUCT_VMD_02RPS66_2: "Rekuperator",
@@ -77,14 +69,6 @@ SUPPORTED_PRODUCTS: Final = {
     PRODUCT_VMS_02HB04: "HRQ-SENS-RH",
 }
 
-VMD_PRODUCTS: Final = {PRODUCT_VMD_02RPS66, PRODUCT_VMD_02RPS66_2}
-VMI_CO2_SENSOR_PRODUCTS: Final = {PRODUCT_VMI_02MC02}
-VMS_CO2_SENSOR_PRODUCTS: Final = {PRODUCT_VMS_02C05}
-CO2_SENSOR_PRODUCTS: Final = VMI_CO2_SENSOR_PRODUCTS | VMS_CO2_SENSOR_PRODUCTS
-HUMIDITY_SENSOR_PRODUCTS: Final = {PRODUCT_VMS_02HB04}
-
-# Reserved/invalid 32-bit RF addresses must never become registry identities.
-INVALID_RF_ADDRESSES: Final = {0x00000000, 0xFFFFFFFF}
 
 DEFAULT_BINDING_MODEL: Final = "VMD-02RPS66-2"
 DEFAULT_BINDING_UID: Final = 7

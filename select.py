@@ -18,25 +18,9 @@ from .coordinator import AlnorCoordinator
 from .entity import AlnorHubEntity, AlnorRfEntity
 from .modes import effective_mode, mode_confirmed
 
+from .pyalnor.modes import (BYPASS_TO_VALUE, MODE_TO_VALUE, VALUE_TO_BYPASS, VALUE_TO_MODE)
+
 PARALLEL_UPDATES = 0
-
-MODE_TO_VALUE = {
-    "off": 0,
-    "away": 1,
-    "low": 2,
-    "medium": 3,
-    "high": 4,
-    "auto": 5,
-    "boost": 7,
-}
-VALUE_TO_MODE = {value: mode for mode, value in MODE_TO_VALUE.items()}
-
-BYPASS_TO_VALUE = {
-    "closed": 0,
-    "open": 100,
-    "auto": 255,
-}
-VALUE_TO_BYPASS = {value: mode for mode, value in BYPASS_TO_VALUE.items()}
 
 
 async def async_setup_entry(

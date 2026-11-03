@@ -1,7 +1,7 @@
 # pyalnor — pierwszy etap wydzielenia biblioteki
 
 Samodzielny klient asynchroniczny, bez zależności od Home Assistant.
-Wersja robocza: `0.1.0.dev2`. Obsługa źródeł firmware korzysta z `aiohttp`.
+Wersja robocza: `0.1.0.dev3`. Obsługa źródeł firmware korzysta z `aiohttp`.
 
 ## Zakres
 
@@ -80,6 +80,26 @@ nie komunikują się z fizyczną bramką. Testy firmware importują rzeczywisty
 moduł biblioteki, bez wycinania jego funkcji przez AST.
 
 ## Przed publikacją i zgłoszeniem do Core
+
+### Kontrola granicy — zakończona w 1.9.50
+
+- Biblioteka nie importuje HA ani modułów integracji. Testy pilnują też braku
+  importów względnych wychodzących ponad pakiet `pyalnor`.
+- Stałe protokołu, identyfikatory produktów, definicje wiązania oraz mapowania
+  trybów, błędów i statusów mają jedno źródło w bibliotece. Integracyjne
+  `const.py` eksportuje je dla zgodności istniejących importów.
+- Biblioteka wykonuje komunikację Modbus i HTTP, test portu TCP oraz
+  dekodowanie danych. W integracji nie ma bezpośrednich odczytów rejestrów.
+- W HA pozostają konfiguracja, wybór interfejsów/podsieci, korzystanie z
+  cache DHCP i lokalnej tablicy ARP, odzyskiwanie IP, trwały cache, rejestry
+  urządzeń, nazwy i tłumaczenia oraz prezentacja prędkości jako procentów.
+- Callbacki zapisu w koordynatorze celowo delegują do klienta biblioteki:
+  zachowują politykę odzyskiwania adresu i tłumaczenie błędów na wyjątki HA.
+- Polskie komunikaty techniczne w bibliotece nadal wymagają uporządkowania
+  w osobnym punkcie dotyczącym publicznego API i typowanych wyjątków.
+
+Ta kontrola nie oznacza jeszcze publikacji ani zakończenia całego etapu
+biblioteki. Następny punkt to samodzielny projekt z wydzielonym zestawem testów.
 
 Mapy odczytów, operacje urządzeń i obsługa źródeł firmware są już w bibliotece.
 Zatwierdzony adres firmware 53, harmonogram sprawdzania i cache pozostają

@@ -1,3 +1,4 @@
+from scripts.test_support import integration_constants
 """Verify HA snapshot policy around the extracted device API without HA."""
 import ast
 import logging
@@ -11,7 +12,7 @@ from unittest.mock import AsyncMock
 from pyalnor import AlnorModbusError
 
 ROOT = Path(__file__).resolve().parents[1]
-scope = runpy.run_path(str(ROOT / 'const.py'))
+scope = dict(integration_constants())
 scope.update(runpy.run_path(str(ROOT / 'identity.py')))
 scope.update(Any=Any, AlnorModbusError=AlnorModbusError, UpdateFailed=RuntimeError,
              _LOGGER=logging.getLogger(__name__))

@@ -17,6 +17,7 @@ from .entity import AlnorHubEntity
 from .firmware_manifest import BUILTIN_BRDG_RELEASE, BUILTIN_BRDG_DOWNLOAD_URL
 from .firmware_update import async_install_firmware
 from .modbus_client import AlnorModbusError
+from .pyalnor.decoding import decode_firmware_version
 
 PARALLEL_UPDATES = 0
 _LOGGER = logging.getLogger(__name__)
@@ -94,9 +95,7 @@ class AlnorBrdgFirmwareUpdate(AlnorHubEntity, UpdateEntity):
                 report,
             )
             hub = self.coordinator.data["hub"]
-            hub["firmware_raw"] = raw
-            hub["firmware_version"] = raw & 0xFF
-            hub["firmware_feature_version"] = raw >> 8
+            hub.update(decode_firmware_version(raw))
             self.coordinator.async_set_updated_data(self.coordinator.data)
         except (ValueError, AlnorModbusError) as err:
             message = f"{self._update_status}: {err}"

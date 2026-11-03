@@ -1,3 +1,4 @@
+from scripts.test_support import integration_constants
 """Test actual library imports and Modbus TCP frames without HA or hardware."""
 
 import ast
@@ -109,10 +110,10 @@ class BoundaryTests(unittest.TestCase):
                 elif isinstance(node, ast.Import):
                     self.assertFalse(any(n.name.startswith("homeassistant") for n in node.names))
         self.assertNotIn("homeassistant", sys.modules)
-        integration_constants = runpy.run_path(str(root / "const.py"))
+        constants = integration_constants()
         for name in vars(const):
             if name.isupper():
-                self.assertEqual(getattr(const, name), integration_constants[name], name)
+                self.assertEqual(getattr(const, name), constants[name], name)
 
     def test_bundled_compatibility_exports_share_exception_classes(self):
         # Load the compatibility modules as an HA-style nested package without

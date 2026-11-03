@@ -18,15 +18,10 @@ from .entity import AlnorVmdEntity
 from .const import DOMAIN
 from .modes import effective_mode, mode_confirmed
 
+from .pyalnor.modes import (MODE_AUTO, MODE_AWAY, MODE_BOOST, MODE_HIGH, MODE_LOW, MODE_MEDIUM, MODE_OFF)
+
 PARALLEL_UPDATES = 0
 
-MODE_OFF = 0
-MODE_AWAY = 1
-MODE_LOW = 2
-MODE_MEDIUM = 3
-MODE_HIGH = 4
-MODE_AUTO = 5
-MODE_BOOST = 7
 
 MODE_TO_PERCENTAGE = {
     MODE_OFF: 0,

@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.9.50
+
+- Audit the HA/library boundary: protocol constants, product IDs, binding definitions and mode/error/status mappings now have one source in pyalnor 0.1.0.dev3.
+- Move TCP reachability checks and shared firmware decoding into the library. Keep HA network selection, DHCP/ARP discovery, entity presentation, storage and recovery policy in the adapter.
+- Add automated guards against duplicated protocol constants/maps, direct transport reads in integration modules and HA imports in the library.
+
 ## 1.9.49
 
 - Extract firmware-source fetching, URL validation, release models and JSON/text/directory parsing into pyalnor 0.1.0.dev2. The HA adapter supplies its shared aiohttp session; approved release metadata, refresh scheduling and cache remain in the integration.

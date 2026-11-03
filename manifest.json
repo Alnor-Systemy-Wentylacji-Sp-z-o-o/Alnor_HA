@@ -1,7 +1,7 @@
 {
   "domain": "alnor_brdg_discovery",
   "name": "Alnor",
-  "version": "1.9.49",
+  "version": "1.9.50",
   "config_flow": true,
   "codeowners": [],
   "iot_class": "local_polling",
