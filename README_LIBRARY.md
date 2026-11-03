@@ -1,7 +1,7 @@
 # pyalnor — pierwszy etap wydzielenia biblioteki
 
 Samodzielny klient asynchroniczny, bez zależności od Home Assistant i bez
-zewnętrznych zależności wykonawczych. Wersja robocza: `0.1.0.dev0`.
+zewnętrznych zależności wykonawczych. Wersja robocza: `0.1.0.dev1`.
 
 ## Zakres
 
@@ -10,6 +10,15 @@ zewnętrznych zależności wykonawczych. Wersja robocza: `0.1.0.dev0`.
 - Rozpoznawanie modelu BRDG przez Modbus.
 - Procedura aktualizacji firmware z URL i potwierdzenie wersji po restarcie.
 - Interpretacja rzeczywistego trybu VMD i potwierdzanie zmiany biegu.
+- `AlnorDeviceApi`: mapy odczytów BRDG, obu modeli VMD, VMI CO2,
+  VMS CO2 i RH; izolacja błędów opcjonalnych bloków oraz dekodowanie wartości.
+- Operacje wiązania, biegi zwykłe/czasowe, bypass, reset filtra,
+  ustawienia prędkości oraz odczyt i zweryfikowany zapis Boost.
+
+`AlnorDeviceApi(lambda: client)` przyjmuje dostawcę aktualnego klienta, aby
+odzyskanie adresu IP nie pozostawiało operacji na starym połączeniu.
+Opcjonalne callbacki `write_register` i `write_registers` pozwalają integracji
+zachować dotychczasową politykę odzyskiwania połączenia. Biblioteka nie zna HA.
 
 Instalacja lokalna z głównego katalogu projektu:
 
@@ -63,10 +72,11 @@ moduł biblioteki, bez wycinania jego funkcji przez AST.
 
 ## Przed publikacją i zgłoszeniem do Core
 
-To etap pierwszy, nie kompletna warstwa urządzeń. Do biblioteki nadal trzeba
-przenieść interpretację map rejestrów i operacje urządzeń z `coordinator.py`
-oraz niezależną od HA część obsługi źródeł firmware. Odkrywanie poprzez HA,
-rejestry encji, konfiguracja i tłumaczenia należą do integracji.
+Mapy odczytów i operacje urządzeń są już w bibliotece. Nadal trzeba wydzielić
+niezależną od HA część obsługi źródeł firmware. Odkrywanie poprzez HA,
+rejestry encji, konfiguracja, trwały cache, ukrywanie urządzeń, komunikaty i
+tłumaczenia pozostają w integracji. Testy adaptera koordynatora dodatkowo
+sprawdzają zachowanie nazw, cache oraz ukrywania usuniętych urządzeń.
 
 Przed publikacją trzeba potwierdzić nazwę na PyPI, wybrać licencję zgodną z
 Apache 2.0, określić opiekuna i publiczne repozytorium z issue trackerem,

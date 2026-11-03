@@ -259,8 +259,8 @@ class AlnorVmdBypassSelect(AlnorRfEntity, SelectEntity):
         self._optimistic_option = option
         self.async_write_ha_state()
         try:
-            await self.coordinator.async_write_register(
-                self.uid, 41550, BYPASS_TO_VALUE[option]
+            await self.coordinator.device_api.set_bypass(
+                self.uid, BYPASS_TO_VALUE[option]
             )
         except HomeAssistantError:
             self._optimistic_option = previous

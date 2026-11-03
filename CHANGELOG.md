@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.9.48
+
+- Move BRDG/VMD/VMI/VMS register reads and decoding into pyalnor.AlnorDeviceApi (0.1.0.dev1), including optional-block handling and speed-setting read fallback.
+- Delegate binding, normal/timed ventilation modes, bypass, filter reset, speed settings and verified Boost writes to the library. Retain HA recovery callbacks, cache persistence, ignored devices, identity management and optimistic UI behavior.
+- Add device-family, failure, command-order, recovery and coordinator-adapter regression tests.
+
 ## 1.9.47
 
 - Extract Modbus transport, tagged settings, BRDG probing, firmware update protocol and VMD mode interpretation into the standalone pyalnor package (0.1.0.dev0).

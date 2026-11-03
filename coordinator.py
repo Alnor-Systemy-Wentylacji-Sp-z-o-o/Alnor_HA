@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import asyncio
 import logging
-import struct
 import time
 from datetime import datetime, timedelta, timezone
 from typing import Any
@@ -16,13 +15,10 @@ from homeassistant.helpers import device_registry as dr, issue_registry as ir
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
 from .const import (
-    BIND_ABORT,
     BINDING_PRODUCTS,
     BOOST_EXHAUST_TAG,
     BOOST_SUPPLY_TAG,
     BRDG_PRODUCT_ID,
-    BRDG_UNIT_ID,
-    BRDG_FIRMWARE_REGISTER,
     CONF_BINDING_MODEL,
     CONF_BINDING_UID,
     CONF_BOOST_SETTING_CACHE,
@@ -30,7 +26,6 @@ from .const import (
     CONF_FIRMWARE_MANIFEST_URL,
     CONF_LATEST_BRDG_FIRMWARE_VERSION,
     CONF_IGNORED_RF_DEVICES,
-    CO2_SENSOR_PRODUCTS,
     VMI_CO2_SENSOR_PRODUCTS,
     VMS_CO2_SENSOR_PRODUCTS,
     HUMIDITY_SENSOR_PRODUCTS,
@@ -42,13 +37,6 @@ from .const import (
     DEFAULT_RECOVERY_FAILURE_THRESHOLD,
     DOMAIN,
     INVALID_RF_ADDRESSES,
-    PRODUCT_REGISTER,
-    RF_UNIQUE_ADDRESS_REGISTER,
-    REG_BIND_ACTION,
-    REG_BIND_PRODUCT,
-    REG_BINDING_STATUS,
-    REG_BOUND_COUNT,
-    REG_BOUND_UIDS,
     CONF_MAC,
     CONF_RF_UID_MAP,
     CONF_SCAN_INTERVAL,
@@ -58,8 +46,6 @@ from .const import (
     ISSUE_INVALID_RF_PREFIX,
     FIRMWARE_MANIFEST_REFRESH_SECONDS,
     FIRMWARE_MANIFEST_RETRY_SECONDS,
-    GENERIC_PERCENT_DATA_TYPE,
-    GENERIC_PERCENT_RESOLUTION,
     SUPPORTED_PRODUCTS,
     VMD_PRODUCTS,
 )
@@ -76,45 +62,10 @@ from .modbus_client import (
     AlnorModbusError,
     AlnorSettingVerificationError,
 )
+from .pyalnor.devices import AlnorDeviceApi
 from .scanner import find_brdg_by_mac, normalize_mac
 
 _LOGGER = logging.getLogger(__name__)
-
-
-def _product_id(words: list[int]) -> int:
-    return words[0] | (words[1] << 16)
-
-
-def _float32(words: list[int], offset: int) -> float | None:
-    """Decode Alnor low-word-first IEEE754 float."""
-    low_word = words[offset]
-    high_word = words[offset + 1]
-    if low_word == 0x7FFF or high_word == 0x7FFF:
-        return None
-    return round(struct.unpack(">f", struct.pack(">HH", high_word, low_word))[0], 2)
-
-
-def _generic_uint32(words: list[int], offset: int) -> int:
-    """Decode a generic-setting value stored low-word first."""
-    return int(words[offset]) | (int(words[offset + 1]) << 16)
-
-
-def _decode_generic_percent_setting(words: list[int]) -> dict[str, float | int]:
-    """Decode a generic 0x0F percentage setting returned by registers 40901-40910."""
-    if len(words) != 10:
-        raise AlnorModbusError("Generic setting response must contain 10 registers")
-    data_type = int(words[8]) & 0xFF
-    if data_type != GENERIC_PERCENT_DATA_TYPE:
-        raise AlnorModbusError(
-            f"Unsupported generic percentage data type 0x{data_type:02X}"
-        )
-    return {
-        "value": round(_generic_uint32(words, 0) * GENERIC_PERCENT_RESOLUTION, 1),
-        "minimum": round(_generic_uint32(words, 2) * GENERIC_PERCENT_RESOLUTION, 1),
-        "maximum": round(_generic_uint32(words, 4) * GENERIC_PERCENT_RESOLUTION, 1),
-        "step": round(_generic_uint32(words, 6) * GENERIC_PERCENT_RESOLUTION, 1),
-        "data_type": data_type,
-    }
 
 
 class AlnorCoordinator(DataUpdateCoordinator[dict[str, Any]]):
@@ -178,7 +129,10 @@ class AlnorCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self._last_recovery_attempt = 0.0
         self._recovery_lock = asyncio.Lock()
         self.filter_reset_optimistic: dict[int, dict[str, int | None]] = {}
-        self._vmd_mode_locks: dict[int, asyncio.Lock] = {}
+        self.device_api = AlnorDeviceApi(
+            lambda: self.client, write_register=self.async_write_register,
+            write_registers=self.async_write_registers,
+        )
         # Boost tags 149/150 are generic RF settings, not normal cached
         # registers. Keep the last confirmed values by RF identity so a temporary
         # mailbox read failure (or a UID change) does not disable the controls.
@@ -468,25 +422,13 @@ class AlnorCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             return True
 
     async def async_set_vmd_mode(self, uid: int, mode: int, duration: int | None = None) -> None:
-        """Serialize ordinary and timed mode commands for the same VMD."""
-        device = self.data.get("devices", {}).get(uid, {})
-        if device.get("device_type") != "vmd" or mode not in (0, 1, 2, 3, 4, 5, 7):
-            raise ServiceValidationError("Invalid VMD or ventilation mode")
-        if duration is not None:
-            # TODO: confirm 41501 units/type on VMD hardware. Alnor manual v1024
-            # lists %/UINT8 for Low but minutes/UINT16 for Medium and High.
-            # Low accepts raw 1..255, with no conversion or claimed time unit.
-            limit = 255 if mode == 2 else 1080
-            if mode not in (2, 3, 4) or type(duration) is not int or not 1 <= duration <= limit:
-                raise ServiceValidationError("Invalid timed mode duration")
-        async with self._vmd_mode_locks.setdefault(uid, asyncio.Lock()):
-            if duration is not None:
-                # 41501..41503 are commands: writing the time starts the timed
-                # override. A subsequent ordinary 41500 write can cancel it.
-                await self.async_write_register(uid, 41501 + mode - 2, duration)
-            else:
-                # Preserve the existing manual/special command (no timer writes).
-                await self.async_write_register(uid, 41500, mode)
+        """Validate the HA device and delegate serialized mode commands."""
+        if self.data.get('devices', {}).get(uid, {}).get('device_type') != 'vmd':
+            raise ServiceValidationError('Invalid VMD or ventilation mode')
+        try:
+            await self.device_api.async_set_vmd_mode(uid, mode, duration)
+        except ValueError as err:
+            raise ServiceValidationError(str(err)) from err
 
     async def async_write_register(
         self, unit_id: int, address: int, value: int
@@ -581,17 +523,7 @@ class AlnorCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self._store_binding_uid(uid)
 
     async def _async_read_bound_uids(self) -> list[int]:
-        """Read the occupied UID list directly from the BRDG."""
-        result = await self.client.read_batch(
-            [("bound_count", BRDG_UNIT_ID, REG_BOUND_COUNT, 1)]
-        )
-        count = min(int(result["bound_count"][0]), 32)
-        if not count:
-            return []
-        uid_data = await self.client.read_batch(
-            [("uids", BRDG_UNIT_ID, REG_BOUND_UIDS, count)]
-        )
-        return [int(uid) for uid in uid_data["uids"] if 2 <= int(uid) <= 247]
+        return await self.device_api.read_bound_uids()
 
     async def async_start_binding(self) -> None:
         """Start binding using the selected model and UID."""
@@ -626,15 +558,7 @@ class AlnorCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         product = BINDING_PRODUCTS[model]
         product_id = int(product["product_id"])
         binding_type = int(product["binding_type"])
-        low_word = product_id & 0xFFFF
-        high_word = (product_id >> 16) & 0xFFFF
-        command = (uid << 8) | binding_type
-
-        await self.async_write_registers(
-            BRDG_UNIT_ID, REG_BIND_PRODUCT, [low_word, high_word]
-        )
-        await asyncio.sleep(0.3)
-        await self.async_write_register(BRDG_UNIT_ID, REG_BIND_ACTION, command)
+        await self.device_api.start_binding(uid, product_id, binding_type)
         await self.async_request_refresh()
 
         self._binding_task = self.hass.async_create_task(
@@ -647,7 +571,7 @@ class AlnorCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         if self._binding_task and not self._binding_task.done():
             self._binding_task.cancel()
             self._binding_task = None
-        await self.async_write_register(BRDG_UNIT_ID, REG_BIND_ACTION, BIND_ABORT)
+        await self.device_api.abort_binding()
         await self.async_request_refresh()
 
     async def async_rescan_devices(self) -> None:
@@ -675,64 +599,6 @@ class AlnorCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         finally:
             self._binding_task = None
 
-
-    async def _async_read_speed_settings(self, uid: int) -> dict[str, int]:
-        """Read VMD mode speed settings, with a per-register fallback.
-
-        Some BRDG/VMD firmware combinations temporarily reject the first
-        multi-register read after an entry reload or a fresh RF binding.
-        Reading each register separately is slower, but makes the initial
-        state deterministic instead of waiting for the first user write.
-        """
-        keys = (
-            "standby_supply",
-            "standby_exhaust",
-            "low_supply",
-            "low_exhaust",
-            "medium_supply",
-            "medium_exhaust",
-            "high_supply",
-            "high_exhaust",
-        )
-
-        try:
-            result = await self.client.read_batch(
-                [("speed_settings", uid, 42001, 8)]
-            )
-            values = result["speed_settings"]
-            return dict(zip(keys, values, strict=True))
-        except AlnorModbusError as block_error:
-            _LOGGER.debug(
-                "Block speed-setting read failed for UID %s; trying individual "
-                "registers: %s",
-                uid,
-                block_error,
-            )
-
-        values: dict[str, int] = {}
-        for offset, key in enumerate(keys):
-            register = 42001 + offset
-            last_error: AlnorModbusError | None = None
-            for attempt in range(3):
-                try:
-                    result = await self.client.read_batch(
-                        [(key, uid, register, 1)]
-                    )
-                    values[key] = result[key][0]
-                    break
-                except AlnorModbusError as err:
-                    last_error = err
-                    if attempt < 2:
-                        await asyncio.sleep(0.4 * (attempt + 1))
-            else:
-                _LOGGER.debug(
-                    "Initial speed-setting read failed for UID %s register %s: %s",
-                    uid,
-                    register,
-                    last_error,
-                )
-
-        return values
 
     def _persist_boost_setting(
         self, rf_unique_id: str, key: str, value: float
@@ -784,18 +650,7 @@ class AlnorCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             if not force and marker in self._boost_initial_read_success:
                 continue
             try:
-                words = await self.client.read_setting_by_tag(
-                    uid,
-                    tag,
-                    expected_data_type=GENERIC_PERCENT_DATA_TYPE,
-                    response_timeout=20.0,
-                )
-                decoded = _decode_generic_percent_setting(words)
-                value = float(decoded["value"])
-                if not 0.0 <= value <= 100.0:
-                    raise AlnorModbusError(
-                        f"Boost setting tag {tag} returned out-of-range value {value}"
-                    )
+                value = await self.device_api.read_percent_setting(uid, tag)
                 cached[key] = value
                 self._boost_initial_read_success.add(marker)
                 self._persist_boost_setting(rf_unique_id, key, value)
@@ -832,36 +687,8 @@ class AlnorCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 translation_key="percentage_out_of_range",
             )
 
-        normalized = round(float(value) / GENERIC_PERCENT_RESOLUTION) * GENERIC_PERCENT_RESOLUTION
-        normalized = round(normalized, 1)
-        raw_value = int(round(normalized / GENERIC_PERCENT_RESOLUTION))
-
-        async def _write_and_readback() -> float:
-            await self.client.write_setting_by_tag(unit_id, tag, raw_value, 0)
-            confirmed: float | None = None
-            for delay in (0.0, 0.3, 0.7, 1.5):
-                if delay:
-                    await asyncio.sleep(delay)
-                words = await self.client.read_setting_by_tag(
-                    unit_id,
-                    tag,
-                    expected_data_type=GENERIC_PERCENT_DATA_TYPE,
-                    response_timeout=20.0,
-                )
-                try:
-                    decoded = _decode_generic_percent_setting(words)
-                except AlnorModbusError as err:
-                    raise AlnorSettingVerificationError(str(err)) from err
-                confirmed = float(decoded["value"])
-                if abs(confirmed - normalized) <= 0.01:
-                    return confirmed
-            raise AlnorSettingVerificationError(
-                f"Setting tag {tag} readback mismatch: requested {normalized}, "
-                f"received {confirmed}"
-            )
-
         try:
-            confirmed = await _write_and_readback()
+            confirmed = await self.device_api.write_percent_setting(unit_id, tag, value)
         except AlnorSettingVerificationError as err:
             raise HomeAssistantError(
                 translation_domain=DOMAIN,
@@ -874,7 +701,7 @@ class AlnorCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                     translation_key="command_failed",
                 ) from first_error
             try:
-                confirmed = await _write_and_readback()
+                confirmed = await self.device_api.write_percent_setting(unit_id, tag, value)
             except AlnorModbusError as err:
                 raise HomeAssistantError(
                     translation_domain=DOMAIN,
@@ -943,29 +770,13 @@ class AlnorCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     async def _async_fetch_data(self) -> dict[str, Any]:
         """Read one complete BRDG/VMD snapshot from the current host."""
         try:
-            hub = await self.client.read_batch(
-                [
-                    ("product", BRDG_UNIT_ID, PRODUCT_REGISTER, 2),
-                    ("firmware", BRDG_UNIT_ID, BRDG_FIRMWARE_REGISTER, 1),
-                    ("binding", BRDG_UNIT_ID, REG_BINDING_STATUS, 2),
-                ]
-            )
-            if _product_id(hub["product"]) != BRDG_PRODUCT_ID:
-                raise UpdateFailed("The configured host is not an Alnor BRDG-02EM23")
-
-            firmware_raw = int(hub["firmware"][0])
-            firmware_version = firmware_raw & 0xFF
-            firmware_feature_version = (firmware_raw >> 8) & 0xFF
-
-            binding_status, bound_count = hub["binding"]
-            bound_count = min(bound_count, 32)
-            reported_bound_count = bound_count
-            uids: list[int] = []
-            if bound_count:
-                uid_data = await self.client.read_batch(
-                    [("uids", BRDG_UNIT_ID, REG_BOUND_UIDS, bound_count)]
-                )
-                uids = [uid for uid in uid_data["uids"] if 2 <= uid <= 247]
+            hub = await self.device_api.read_hub()
+            firmware_raw = hub['firmware_raw']
+            firmware_version = hub['firmware_version']
+            firmware_feature_version = hub['firmware_feature_version']
+            binding_status = hub['binding_status']
+            reported_bound_count = hub['reported_bound_count']
+            uids = hub['uids']
 
             for stale_issue_uid in self._invalid_rf_issue_uids - set(uids):
                 self._async_delete_invalid_rf_issue(stale_issue_uid)
@@ -986,9 +797,7 @@ class AlnorCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 # Read identity first. Do not discard the whole device merely because
                 # one optional/runtime register is temporarily unavailable.
                 try:
-                    identity = await self.client.read_batch(
-                        [("identity", uid, RF_UNIQUE_ADDRESS_REGISTER, 4)]
-                    )
+                    rf_address, product = await self.device_api.read_identity(uid)
                 except AlnorModbusError as err:
                     _LOGGER.warning(
                         "Could not read product identity for UID %s: %s", uid, err
@@ -1002,9 +811,6 @@ class AlnorCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                     }
                     continue
 
-                identity_words = identity["identity"]
-                rf_address = _product_id(identity_words[0:2])
-                product = _product_id(identity_words[2:4])
                 if rf_address in INVALID_RF_ADDRESSES:
                     self._async_create_invalid_rf_issue(uid, rf_address)
                     _LOGGER.warning(
@@ -1055,163 +861,9 @@ class AlnorCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                     "product_type_hex": f"0x{product:08X}",
                 }
 
-                # Status registers differ by product family.
-                # VMI-02MC02 exposes only 41000 (CO2) and has no 401xx block.
-                # VMS-02C05 and VMS-02HB04 expose 40101..40104.
-                if product in VMS_CO2_SENSOR_PRODUCTS or product in HUMIDITY_SENSOR_PRODUCTS:
-                    try:
-                        status_parts = await self.client.read_batch([
-                            ("rf", uid, 40101, 1),
-                            ("battery", uid, 40102, 1),
-                            ("fault", uid, 40103, 1),
-                            ("value_error", uid, 40104, 1),
-                        ])
-                        battery = status_parts["battery"][0]
-                        device.update(
-                            rf_status=status_parts["rf"][0],
-                            battery_status=None if battery == 0xFFFF else battery,
-                            fault_status=status_parts["fault"][0],
-                            value_error_status=status_parts["value_error"][0],
-                        )
-                    except AlnorModbusError as err:
-                        _LOGGER.debug("Status read failed for UID %s: %s", uid, err)
-
-                if product in VMI_CO2_SENSOR_PRODUCTS:
-                    # VMI-02MC02: only register 41000, UINT16 CO2 value [ppm].
-                    try:
-                        result = await self.client.read_batch([("co2", uid, 41000, 1)])
-                        device["co2"] = result["co2"][0]
-                    except AlnorModbusError as err:
-                        _LOGGER.debug("VMI-02MC02 CO2 read failed for UID %s: %s", uid, err)
-
-                elif product in VMS_CO2_SENSOR_PRODUCTS:
-                    # VMS-02C05: 41000 CO2 [ppm], 41001 demand based on CO2 [%].
-                    try:
-                        result = await self.client.read_batch([
-                            ("co2", uid, 41000, 1),
-                            ("ventilation_demand", uid, 41001, 1),
-                        ])
-                        raw_co2 = result["co2"][0]
-                        raw_demand = result["ventilation_demand"][0]
-                        device["co2_raw"] = raw_co2
-                        device["co2"] = raw_co2 if raw_co2 < 0x7FFF else None
-                        device["co2_sensor_error"] = raw_co2 >= 0x8000
-                        device["ventilation_demand"] = (
-                            raw_demand if 0 <= raw_demand <= 100 else None
-                        )
-                    except AlnorModbusError as err:
-                        _LOGGER.debug("VMS-02C05 live-data read failed for UID %s: %s", uid, err)
-
-                elif product in HUMIDITY_SENSOR_PRODUCTS:
-                    # VMS-02HB04 register map:
-                    # 41000-41001 FLOAT32 indoor temperature [deg C]
-                    # 41002       UINT16  indoor relative humidity [%]
-                    # 41003-41004 FLOAT32 dew point [deg C]
-                    # 41005       UINT16  ventilation demand based on RH [%]
-                    # FLOAT32 values use the Alnor low-word-first word order.
-                    try:
-                        live = await self.client.read_batch(
-                            [
-                                ("temperature", uid, 41000, 2),
-                                ("humidity", uid, 41002, 1),
-                                ("dew_point", uid, 41003, 2),
-                                ("ventilation_demand", uid, 41005, 1),
-                            ]
-                        )
-                        temperature = _float32(live["temperature"], 0)
-                        dew_point = _float32(live["dew_point"], 0)
-                        raw_rh = live["humidity"][0]
-                        raw_demand = live["ventilation_demand"][0]
-
-                        device["temperature"] = (
-                            temperature
-                            if temperature is not None and temperature > -273.15
-                            else None
-                        )
-                        device["humidity_raw"] = raw_rh
-                        device["humidity"] = raw_rh if 0 <= raw_rh <= 100 else None
-                        device["humidity_sensor_error"] = raw_rh > 100
-                        device["dew_point"] = (
-                            dew_point
-                            if dew_point is not None and dew_point > -273.15
-                            else None
-                        )
-                        device["ventilation_demand"] = (
-                            raw_demand if 0 <= raw_demand <= 100 else None
-                        )
-                    except (AlnorModbusError, IndexError, struct.error) as err:
-                        _LOGGER.debug("VMS-02HB04 live-data read failed for UID %s: %s", uid, err)
-
-                elif product in VMD_PRODUCTS:
-                    # VMD runtime data. Each optional block is isolated because some
-                    # firmware versions temporarily reject unavailable registers.
-                    try:
-                        live_data = await self.client.read_batch(
-                            [("live", uid, 41000, 28)]
-                        )
-                        live = live_data["live"]
-                        device.update(
-                            actual_mode=live[0],
-                            exhaust_fan=live[1],
-                            supply_fan=live[2],
-                            error_code=live[3],
-                            timer_remaining=live[4],
-                            indoor_temperature=_float32(live, 5),
-                            outdoor_temperature=_float32(live, 7),
-                            exhaust_temperature=_float32(live, 9),
-                            supply_temperature=_float32(live, 11),
-                            preheater_demand=None if live[13] == 0x00EF else live[13],
-                            filter_dirty=bool(live[14]),
-                            defrost=bool(live[15]),
-                            bypass_position=live[16],
-                            indoor_humidity=None if live[17] == 0x00EF else live[17],
-                            outdoor_humidity=None if live[18] == 0x00EF else live[18],
-                            supply_flow=_float32(live, 19),
-                            exhaust_flow=_float32(live, 21),
-                            air_quality=None if live[23] == 0x00EF else live[23],
-                            co2=None if live[25] == 0x7FFF or live[25] >= 0x8000 else live[25],
-                            secondary_heater_demand=None if live[26] == 0x00EF else live[26],
-                            capabilities=live[27],
-                        )
-                    except AlnorModbusError as err:
-                        _LOGGER.warning("Live-data read failed for UID %s: %s", uid, err)
-
-                    try:
-                        filter_result = await self.client.read_batch(
-                            [("filter", uid, 41040, 5)]
-                        )
-                        filter_data = filter_result["filter"]
-                        device.update(
-                            filter_days=filter_data[0],
-                            filter_period=filter_data[1],
-                            filter_percent=filter_data[2],
-                            exhaust_rpm=filter_data[3],
-                            supply_rpm=filter_data[4],
-                        )
-                    except AlnorModbusError as err:
-                        _LOGGER.debug("Filter-data read failed for UID %s: %s", uid, err)
-
-                    try:
-                        requested = await self.client.read_batch(
-                            [("requested_mode", uid, 41500, 1)]
-                        )
-                        device["requested_mode"] = requested["requested_mode"][0]
-                    except AlnorModbusError as err:
-                        _LOGGER.debug("Requested-mode read failed for UID %s: %s", uid, err)
-
-                    try:
-                        bypass = await self.client.read_batch(
-                            [("requested_bypass", uid, 41550, 1)]
-                        )
-                        value = bypass["requested_bypass"][0]
-                        device["requested_bypass_mode"] = (
-                            value if value in (0, 100, 255) else None
-                        )
-                    except AlnorModbusError as err:
-                        device["requested_bypass_mode"] = None
-                        _LOGGER.debug("Bypass-mode read failed for UID %s: %s", uid, err)
-
-                    speed_settings = await self._async_read_speed_settings(uid)
+                device.update(await self.device_api.read_device(uid, product))
+                if product in VMD_PRODUCTS:
+                    speed_settings = await self.device_api.read_speed_settings(uid)
                     if speed_settings:
                         device.update(speed_settings)
                     else:

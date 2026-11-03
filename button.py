@@ -109,7 +109,7 @@ class AlnorResetFilterButton(AlnorRfEntity, ButtonEntity):
         self.coordinator.async_update_listeners()
 
         try:
-            await self.coordinator.async_write_register(self.uid, 42000, 0)
+            await self.coordinator.device_api.reset_filter(self.uid)
         except HomeAssistantError:
             optimistic.pop(self.uid, None)
             self.coordinator.async_update_listeners()

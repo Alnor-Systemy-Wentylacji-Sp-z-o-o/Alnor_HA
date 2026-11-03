@@ -9,6 +9,9 @@ tree = ast.parse((root / 'coordinator.py').read_text(encoding='utf-8'))
 method = next(n for n in ast.walk(tree) if isinstance(n, ast.AsyncFunctionDef) and n.name == 'async_set_vmd_mode')
 class ValidationError(Exception):
     pass
+import sys
+sys.path.insert(0, str(root))
+from pyalnor import AlnorDeviceApi
 scope = {'asyncio': asyncio, 'ServiceValidationError': ValidationError}
 exec(compile(ast.Module(body=[method], type_ignores=[]), 'coordinator.py', 'exec'), scope)
 
@@ -18,6 +21,7 @@ async def main():
         writes.append((uid, register, value))
         await asyncio.sleep(0)
     obj = SimpleNamespace(data={'devices': {2: {'device_type':'vmd'}, 3: {'device_type':'humidity_sensor'}}}, _vmd_mode_locks={}, async_write_register=write)
+    obj.device_api = AlnorDeviceApi(lambda: None, write_register=lambda *args: obj.async_write_register(*args))
     async def command(mode, duration=None, uid=2):
         await scope['async_set_vmd_mode'](obj, uid, mode, duration)
     for mode in (2, 3, 4):

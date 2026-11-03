@@ -16,6 +16,7 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from .const import BOOST_EXHAUST_TAG, BOOST_SUPPLY_TAG
 from .coordinator import AlnorCoordinator
 from .entity import AlnorRfEntity
+from .pyalnor.devices import SPEED_REGISTERS
 
 PARALLEL_UPDATES = 0
 
@@ -35,7 +36,7 @@ VMD_SPEED_SETTINGS: tuple[AlnorNumberEntityDescription, ...] = (
     AlnorNumberEntityDescription(
         key="standby_supply",
         translation_key="standby_supply",
-        register=42001,
+        register=SPEED_REGISTERS["standby_supply"],
         minimum=0,
         maximum=40,
         entity_category=EntityCategory.CONFIG,
@@ -43,7 +44,7 @@ VMD_SPEED_SETTINGS: tuple[AlnorNumberEntityDescription, ...] = (
     AlnorNumberEntityDescription(
         key="standby_exhaust",
         translation_key="standby_exhaust",
-        register=42002,
+        register=SPEED_REGISTERS["standby_exhaust"],
         minimum=0,
         maximum=40,
         entity_category=EntityCategory.CONFIG,
@@ -51,7 +52,7 @@ VMD_SPEED_SETTINGS: tuple[AlnorNumberEntityDescription, ...] = (
     AlnorNumberEntityDescription(
         key="low_supply",
         translation_key="low_supply",
-        register=42003,
+        register=SPEED_REGISTERS["low_supply"],
         minimum=0,
         maximum=80,
         entity_category=EntityCategory.CONFIG,
@@ -59,7 +60,7 @@ VMD_SPEED_SETTINGS: tuple[AlnorNumberEntityDescription, ...] = (
     AlnorNumberEntityDescription(
         key="low_exhaust",
         translation_key="low_exhaust",
-        register=42004,
+        register=SPEED_REGISTERS["low_exhaust"],
         minimum=0,
         maximum=80,
         entity_category=EntityCategory.CONFIG,
@@ -67,7 +68,7 @@ VMD_SPEED_SETTINGS: tuple[AlnorNumberEntityDescription, ...] = (
     AlnorNumberEntityDescription(
         key="medium_supply",
         translation_key="medium_supply",
-        register=42005,
+        register=SPEED_REGISTERS["medium_supply"],
         minimum=0,
         maximum=100,
         entity_category=EntityCategory.CONFIG,
@@ -75,7 +76,7 @@ VMD_SPEED_SETTINGS: tuple[AlnorNumberEntityDescription, ...] = (
     AlnorNumberEntityDescription(
         key="medium_exhaust",
         translation_key="medium_exhaust",
-        register=42006,
+        register=SPEED_REGISTERS["medium_exhaust"],
         minimum=10,
         maximum=100,
         entity_category=EntityCategory.CONFIG,
@@ -83,7 +84,7 @@ VMD_SPEED_SETTINGS: tuple[AlnorNumberEntityDescription, ...] = (
     AlnorNumberEntityDescription(
         key="high_supply",
         translation_key="high_supply",
-        register=42007,
+        register=SPEED_REGISTERS["high_supply"],
         minimum=0,
         maximum=100,
         entity_category=EntityCategory.CONFIG,
@@ -91,7 +92,7 @@ VMD_SPEED_SETTINGS: tuple[AlnorNumberEntityDescription, ...] = (
     AlnorNumberEntityDescription(
         key="high_exhaust",
         translation_key="high_exhaust",
-        register=42008,
+        register=SPEED_REGISTERS["high_exhaust"],
         minimum=10,
         maximum=100,
         entity_category=EntityCategory.CONFIG,
@@ -220,9 +221,9 @@ class AlnorVmdSpeedNumber(AlnorRfEntity, NumberEntity):
                 self.async_write_ha_state()
                 return
             elif self.entity_description.register is not None:
-                await self.coordinator.async_write_register(
+                await self.coordinator.device_api.set_speed_setting(
                     self.uid,
-                    self.entity_description.register,
+                    self.entity_description.key,
                     int(round(normalized)),
                 )
             else:
