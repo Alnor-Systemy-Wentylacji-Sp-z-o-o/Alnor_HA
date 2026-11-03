@@ -5,17 +5,16 @@ from pathlib import Path
 from types import SimpleNamespace
 import time
 
-tree = ast.parse((Path(__file__).resolve().parents[1] / "firmware_update.py").read_text(encoding="utf-8"))
-tree.body = [n for n in tree.body if not isinstance(n, (ast.Import, ast.ImportFrom))]
-class ModbusError(Exception):
-    pass
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from pyalnor import firmware_update as firmware
+from pyalnor.modbus_client import AlnorModbusClient, AlnorModbusError as ModbusError
 
 async def no_sleep(_):
     pass
 
-scope = dict(asyncio=SimpleNamespace(sleep=no_sleep), time=time,
-             BRDG_PRODUCT_ID=0x1C848, BRDG_UNIT_ID=1, AlnorModbusError=ModbusError)
-exec(compile(tree, "firmware_update.py", "exec"), scope)
+scope = firmware.__dict__
+scope['asyncio'] = SimpleNamespace(sleep=no_sleep)
 manifest = ast.parse((Path(__file__).resolve().parents[1] / 'firmware_manifest.py').read_text(encoding='utf-8'))
 url = next(ast.literal_eval(n.value) for n in manifest.body if isinstance(n, ast.Assign)
            and any(isinstance(t, ast.Name) and t.id == 'BUILTIN_BRDG_DOWNLOAD_URL' for t in n.targets))
@@ -170,10 +169,7 @@ print("Firmware update protocol checks passed")
 
 # Exercise actual Modbus exception parsing with a synthetic TCP reply.
 import struct
-source = ast.parse((Path(__file__).resolve().parents[1] / 'modbus_client.py').read_text(encoding='utf-8'))
-method = next(n for n in ast.walk(source) if isinstance(n, ast.AsyncFunctionDef) and n.name == '_request')
-ns = dict(asyncio=asyncio, struct=struct, AlnorModbusError=ModbusError)
-exec(compile(ast.Module(body=[method], type_ignores=[]), 'modbus_client.py', 'exec'), ns)
+ns = {'_request': AlnorModbusClient._request}
 class Reader:
     async def readexactly(self, size):
         return struct.pack('>HHHB', 1, 0, 3, 1) if size == 7 else bytes([0x90, 2])

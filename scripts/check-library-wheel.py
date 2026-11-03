@@ -1,0 +1,31 @@
+"""Check wheel contents and import the artifact in an isolated interpreter."""
+
+from pathlib import Path
+import subprocess
+import sys
+from zipfile import ZipFile
+
+ROOT = Path(__file__).resolve().parents[1]
+wheel = ROOT / "dist" / "pyalnor-0.1.0.dev0-py3-none-any.whl"
+with ZipFile(wheel) as archive:
+    files = archive.namelist()
+    assert all(name.startswith(("pyalnor/", "pyalnor-0.1.0.dev0.dist-info/")) for name in files)
+    assert "pyalnor/modbus_client.py" in files
+    metadata = archive.read("pyalnor-0.1.0.dev0.dist-info/METADATA").decode()
+    assert "Requires-Dist:" not in metadata
+
+subprocess.run(
+    [sys.executable, "-I", "-c", """
+import sys
+sys.path.insert(0, sys.argv[1])
+import pyalnor
+assert sys.argv[1] in pyalnor.__file__
+assert 'homeassistant' not in sys.modules
+assert pyalnor.effective_mode({'actual_mode': 12}) == 3
+assert pyalnor.mode_confirmed({'actual_mode': 2}, 3)
+assert not pyalnor.mode_confirmed({'actual_mode': 12}, 3)
+assert pyalnor.encode_firmware_url('http://x')[-1] == 0
+print('Isolated wheel import and public API: OK')
+""", str(wheel)],
+    check=True,
+)

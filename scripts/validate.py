@@ -14,7 +14,7 @@ def leaf_keys(value, prefix=()):
 
 
 def main():
-    for path in ROOT.glob("*.py"):
+    for path in [*ROOT.glob("*.py"), *(ROOT / "pyalnor").glob("*.py")]:
         ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
     source = json.loads((ROOT / "strings.json").read_text(encoding="utf-8"))
     for path in (ROOT / "translations").glob("*.json"):

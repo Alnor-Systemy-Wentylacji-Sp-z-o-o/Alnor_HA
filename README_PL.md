@@ -5,6 +5,7 @@ Ta wersja komunikuje się lokalnie z bramką Alnor BRDG przez Modbus TCP i tworz
 ## Instalacja
 
 1. Skopiuj folder `alnor_brdg_discovery` do `/config/custom_components/`.
+   Od 1.9.47 kopiuj także zawarty w nim katalog `pyalnor` — to wydzielona biblioteka komunikacyjna, tymczasowo dołączona do integracji.
 2. Uruchom ponownie Home Assistant.
 3. Wejdź w **Ustawienia → Urządzenia i usługi → Dodaj integrację**.
 4. Wyszukaj **Alnor**.

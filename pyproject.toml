@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=69", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pyalnor"
+version = "0.1.0.dev0"
+description = "Asynchronous Modbus TCP client for Alnor BRDG gateways"
+readme = "README_LIBRARY.md"
+requires-python = ">=3.11"
+dependencies = []
+# Publication is a separate step: confirm package name ownership and license,
+# and configure the public repository and release workflow before uploading.
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Framework :: AsyncIO",
+    "Programming Language :: Python :: 3",
+    "Private :: Do Not Upload",
+]
+
+[tool.setuptools]
+packages = ["pyalnor"]
+include-package-data = false

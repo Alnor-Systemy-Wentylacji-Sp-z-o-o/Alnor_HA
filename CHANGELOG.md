@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.9.47
+
+- Extract Modbus transport, tagged settings, BRDG probing, firmware update protocol and VMD mode interpretation into the standalone pyalnor package (0.1.0.dev0).
+- Preserve custom-integration installation through compatibility exports from the bundled package; no unpublished PyPI requirement is introduced.
+- Add socket-level library tests, direct-import firmware regression tests and wheel/source-distribution build configuration. Remaining device register maps in the coordinator are a subsequent extraction step.
+
 ## 1.9.46
 
 - Replace logo assets with the supplied Alnor_logo artwork and icon assets with Alnor_falka, including dark-theme and @2x filenames. Preserve the supplied 512×512 PNG files unchanged.

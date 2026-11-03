@@ -9,6 +9,10 @@ jobs:
         with:
           python-version: '3.13'
       - run: python scripts/validate.py
+      - run: python scripts/test-library.py
+      - run: python -I -m pip install build
+      - run: python -I -m build
+      - run: python scripts/check-library-wheel.py
       - run: python scripts/test-firmware-release.py
       - run: python scripts/test-firmware-update.py
       - run: python scripts/test-timed-modes.py
