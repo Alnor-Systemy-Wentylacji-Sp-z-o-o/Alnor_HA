@@ -21,3 +21,21 @@ __all__ = [
     "effective_mode",
     "mode_confirmed",
 ]
+
+from .exceptions import (
+    AlnorError, AlnorValidationError, AlnorConnectionError, AlnorProtocolError,
+    FirmwareManifestError, FirmwareUpdateError, FirmwareUpdateTimeout,
+)
+from .firmware_manifest import (
+    FirmwareRelease, async_fetch_firmware_manifest, parse_firmware_manifest,
+    validate_manifest_url,
+)
+from .decoding import decode_firmware_version
+from .discovery import tcp_port_open
+
+__all__ += [
+    "AlnorError", "AlnorValidationError", "AlnorConnectionError", "AlnorProtocolError",
+    "FirmwareManifestError", "FirmwareUpdateError", "FirmwareUpdateTimeout",
+    "FirmwareRelease", "async_fetch_firmware_manifest", "parse_firmware_manifest",
+    "validate_manifest_url", "decode_firmware_version", "tcp_port_open",
+]

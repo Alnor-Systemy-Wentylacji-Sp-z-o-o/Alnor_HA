@@ -135,7 +135,10 @@ async def main():
     try:
         await scope['async_install_firmware'](lambda: failed, url, 53, lambda *a: None, timeout=6)
     except ValueError as err:
-        assert 'Nie potwierdzono' in str(err)
+        assert isinstance(err, firmware.FirmwareUpdateTimeout)
+        assert err.target_version == 53
+        assert err.last_download_status == 3
+        assert 'within 6 seconds' in str(err)
         assert '46082=768' in str(err)
         assert len(failed.writes) == 2
     else:

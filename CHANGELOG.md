@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.9.52
+
+- Define pyalnor 0.1.0.dev5 public API and exception hierarchy, retaining existing HA exception compatibility.
+- Add structured Modbus rejection and firmware timeout details, early register validation and API contract tests.
+
 ## 1.9.51
 
 - Prepare pyalnor 0.1.0.dev4 as a self-contained project with build configuration, protocol tests and standalone CI. Keep integration boundary and coordinator adapter tests separate.

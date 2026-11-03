@@ -11,6 +11,8 @@ from urllib.parse import unquote, urljoin, urlparse
 
 from aiohttp import ClientError, ClientSession
 
+from .exceptions import FirmwareManifestError, AlnorValidationError
+
 from .const import MAX_BRDG_FIRMWARE_VERSION, MIN_BRDG_FIRMWARE_VERSION
 
 MAX_SOURCE_BYTES = 256 * 1024
@@ -26,10 +28,6 @@ _HREF_RE = re.compile(
     r"href\s*=\s*[\"'](?P<href>[^\"']*brdg[_-]02em23[_-]v(?P<version>\d{1,3})\.bin(?:\?[^\"']*)?)[\"']",
     re.IGNORECASE,
 )
-
-
-class FirmwareManifestError(Exception):
-    """Raised when the firmware release source cannot be fetched or parsed."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -49,7 +47,7 @@ def validate_manifest_url(value: str | None) -> str:
         return ""
     parsed = urlparse(url)
     if parsed.scheme not in {"http", "https"} or not parsed.netloc:
-        raise ValueError("Firmware source URL must use HTTP or HTTPS")
+        raise AlnorValidationError("Firmware source URL must use HTTP or HTTPS")
     return url
 
 

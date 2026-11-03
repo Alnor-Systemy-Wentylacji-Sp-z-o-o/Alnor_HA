@@ -5,6 +5,9 @@ import asyncio
 import struct
 from collections.abc import Iterable
 
+from .exceptions import (AlnorModbusError, AlnorSettingVerificationError,
+                         AlnorConnectionError, AlnorProtocolError, AlnorValidationError)
+
 from .const import (
     REG_SETTING_READ_TAG,
     REG_SETTING_READ_VALUE,
@@ -13,20 +16,12 @@ from .const import (
 )
 
 
-class AlnorModbusError(Exception):
-    """Raised when a Modbus operation fails."""
-
-    exception_code: int | None = None
-
-
-class AlnorSettingVerificationError(AlnorModbusError):
-    """Raised when a generic setting cannot be verified after transmission."""
-
-
 class AlnorModbusClient:
     """Minimal Modbus TCP client with serialized access to the BRDG."""
 
     def __init__(self, host: str, port: int = 502, timeout: float = 3.0) -> None:
+        if not host.strip() or not 1 <= port <= 65535 or timeout <= 0:
+            raise AlnorValidationError("Host, TCP port or timeout is invalid")
         self.host = host
         self.port = port
         self.timeout = timeout
@@ -55,26 +50,29 @@ class AlnorModbusClient:
 
         header = await asyncio.wait_for(reader.readexactly(7), timeout=self.timeout)
         rx_tid, protocol_id, length, rx_unit = struct.unpack(">HHHB", header)
+        if not 2 <= length <= 254:
+            raise AlnorProtocolError("Invalid Modbus TCP response length")
         if rx_tid != transaction_id or protocol_id != 0 or rx_unit != unit_id:
-            raise AlnorModbusError("Invalid Modbus TCP response header")
+            raise AlnorProtocolError("Invalid Modbus TCP response header")
 
         response = await asyncio.wait_for(
             reader.readexactly(length - 1), timeout=self.timeout
         )
         if not response:
-            raise AlnorModbusError("Empty Modbus response")
+            raise AlnorProtocolError("Empty Modbus response")
         if response[0] == (function | 0x80):
             code = response[1] if len(response) > 1 else -1
             address = int.from_bytes(payload[:2], "big")
             count = int.from_bytes(payload[2:4], "big") if function in (3, 16) else 1
-            error = AlnorModbusError(
+            error = AlnorProtocolError(
                 f"Modbus exception {code} (Unit ID {unit_id}, FC{function:02d}, "
-                f"rejestr {address}, liczba rejestrów {count})"
+                f"register {address}, register count {count})",
+                exception_code=code, unit_id=unit_id, function=function,
+                address=address, count=count,
             )
-            error.exception_code = code
             raise error
         if response[0] != function:
-            raise AlnorModbusError("Unexpected Modbus function code")
+            raise AlnorProtocolError("Unexpected Modbus function code")
         return response[1:]
 
     async def _read_holding_locked(
@@ -93,7 +91,7 @@ class AlnorModbusClient:
             struct.pack(">HH", address, count),
         )
         if not body or body[0] != count * 2 or len(body) != 1 + count * 2:
-            raise AlnorModbusError("Invalid holding-register response")
+            raise AlnorProtocolError("Invalid holding-register response")
         return list(struct.unpack(f">{count}H", body[1:]))
 
     async def _write_single_locked(
@@ -112,7 +110,7 @@ class AlnorModbusClient:
             struct.pack(">HH", address, value),
         )
         if body != struct.pack(">HH", address, value):
-            raise AlnorModbusError("Write confirmation does not match request")
+            raise AlnorProtocolError("Write confirmation does not match request")
 
     async def _write_multiple_locked(
         self,
@@ -127,7 +125,7 @@ class AlnorModbusClient:
         body = await self._request(reader, writer, unit_id, 16, payload)
         expected = struct.pack(">HH", address, len(values))
         if body != expected:
-            raise AlnorModbusError(
+            raise AlnorProtocolError(
                 "Write-multiple confirmation does not match request"
             )
 
@@ -141,10 +139,23 @@ class AlnorModbusClient:
         except OSError:
             pass
 
+    @staticmethod
+    def _validate_range(unit_id: int, address: int, count: int, limit: int) -> None:
+        if (type(unit_id) is not int or not 1 <= unit_id <= 247
+                or type(address) is not int or not 0 <= address <= 65535
+                or type(count) is not int or not 1 <= count <= limit
+                or address + count > 65536):
+            raise AlnorValidationError("Invalid unit ID, register address or register count")
+
     async def read_batch(
         self, requests: Iterable[tuple[str, int, int, int]]
     ) -> dict[str, list[int]]:
-        """Read several holding-register ranges using one TCP connection."""
+        """Read named ranges (unit, documented register address, count), all-or-error."""
+        requests = list(requests)
+        for _, unit_id, address, count in requests:
+            self._validate_range(unit_id, address, count, 125)
+        if not requests:
+            return {}
         async with self._lock:
             writer: asyncio.StreamWriter | None = None
             try:
@@ -163,14 +174,15 @@ class AlnorModbusClient:
                 asyncio.IncompleteReadError,
                 struct.error,
             ) as err:
-                raise AlnorModbusError(str(err)) from err
+                raise (AlnorProtocolError if isinstance(err, struct.error) else AlnorConnectionError)(str(err)) from err
             finally:
                 await self._close_writer(writer)
 
     async def write_register(self, unit_id: int, address: int, value: int) -> None:
         """Write one holding register using function 06."""
-        if not 0 <= value <= 0xFFFF:
-            raise ValueError("Register value must be between 0 and 65535")
+        self._validate_range(unit_id, address, 1, 1)
+        if type(value) is not int or not 0 <= value <= 0xFFFF:
+            raise AlnorValidationError("Register value must be between 0 and 65535")
         async with self._lock:
             writer: asyncio.StreamWriter | None = None
             try:
@@ -186,7 +198,7 @@ class AlnorModbusClient:
                 asyncio.IncompleteReadError,
                 struct.error,
             ) as err:
-                raise AlnorModbusError(str(err)) from err
+                raise (AlnorProtocolError if isinstance(err, struct.error) else AlnorConnectionError)(str(err)) from err
             finally:
                 await self._close_writer(writer)
 
@@ -194,12 +206,13 @@ class AlnorModbusClient:
         self, unit_id: int, address: int, values: list[int]
     ) -> None:
         """Write consecutive holding registers using function 16."""
+        self._validate_range(unit_id, address, len(values), 123)
         if not values:
-            raise ValueError("At least one register value is required")
+            raise AlnorValidationError("At least one register value is required")
         if len(values) > 123:
-            raise ValueError("A Modbus request can write at most 123 registers")
+            raise AlnorValidationError("A Modbus request can write at most 123 registers")
         if any(not 0 <= value <= 0xFFFF for value in values):
-            raise ValueError("Register values must be between 0 and 65535")
+            raise AlnorValidationError("Register values must be between 0 and 65535")
 
         async with self._lock:
             writer: asyncio.StreamWriter | None = None
@@ -216,7 +229,7 @@ class AlnorModbusClient:
                 asyncio.IncompleteReadError,
                 struct.error,
             ) as err:
-                raise AlnorModbusError(str(err)) from err
+                raise (AlnorProtocolError if isinstance(err, struct.error) else AlnorConnectionError)(str(err)) from err
             finally:
                 await self._close_writer(writer)
 
@@ -236,8 +249,9 @@ class AlnorModbusClient:
         answer is asynchronous, so the method compares the mailbox with its
         pre-trigger contents and allows it time to update.
         """
+        self._validate_range(unit_id, 0, 1, 1)
         if not 1 <= tag <= 0xFFFF:
-            raise ValueError("Setting tag must be between 1 and 65535")
+            raise AlnorValidationError("Setting tag must be between 1 and 65535")
 
         async with self._lock:
             writer: asyncio.StreamWriter | None = None
@@ -282,7 +296,7 @@ class AlnorModbusClient:
                         return last
 
                     if elapsed >= response_timeout:
-                        raise AlnorModbusError(
+                        raise AlnorProtocolError(
                             f"Timed out reading setting tag {tag}; "
                             f"data_type=0x{data_type:02X}, count={setting_count}"
                         )
@@ -292,7 +306,7 @@ class AlnorModbusClient:
                 asyncio.IncompleteReadError,
                 struct.error,
             ) as err:
-                raise AlnorModbusError(str(err)) from err
+                raise (AlnorProtocolError if isinstance(err, struct.error) else AlnorConnectionError)(str(err)) from err
             finally:
                 await self._close_writer(writer)
 
@@ -306,10 +320,11 @@ class AlnorModbusClient:
         status_timeout: float = 30.0,
     ) -> None:
         """Atomically write one generic RF setting and wait for BRDG status."""
+        self._validate_range(unit_id, 0, 1, 1)
         if not 1 <= tag <= 0xFFFF:
-            raise ValueError("Setting tag must be between 1 and 65535")
+            raise AlnorValidationError("Setting tag must be between 1 and 65535")
         if not 0 <= low_word <= 0xFFFF or not 0 <= high_word <= 0xFFFF:
-            raise ValueError("Setting words must be between 0 and 65535")
+            raise AlnorValidationError("Setting words must be between 0 and 65535")
 
         async with self._lock:
             writer: asyncio.StreamWriter | None = None
@@ -363,11 +378,11 @@ class AlnorModbusClient:
                     if status == 2 and (observed_new_state or elapsed >= 2.0):
                         return
                     if status == 3:
-                        raise AlnorModbusError(
+                        raise AlnorProtocolError(
                             f"BRDG reported an error while writing setting tag {tag}"
                         )
                     if loop.time() >= deadline:
-                        raise AlnorModbusError(
+                        raise AlnorProtocolError(
                             f"Timed out while writing setting tag {tag}; status={status}"
                         )
                     await asyncio.sleep(0.50)
@@ -377,6 +392,6 @@ class AlnorModbusClient:
                 asyncio.IncompleteReadError,
                 struct.error,
             ) as err:
-                raise AlnorModbusError(str(err)) from err
+                raise (AlnorProtocolError if isinstance(err, struct.error) else AlnorConnectionError)(str(err)) from err
             finally:
                 await self._close_writer(writer)

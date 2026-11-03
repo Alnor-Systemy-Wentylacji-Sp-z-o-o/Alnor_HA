@@ -68,6 +68,8 @@ class ClientTests(unittest.IsolatedAsyncioTestCase):
         with self.assertRaises(AlnorModbusError) as result:
             await self.client.write_registers(1, 46001, [1, 2])
         self.assertEqual(result.exception.exception_code, 2)
+        self.assertEqual((result.exception.unit_id, result.exception.function,
+                          result.exception.address, result.exception.count), (1, 16, 46001, 2))
         self.assertIn("FC16", str(result.exception))
         self.assertIn("46001", str(result.exception))
         self.assertEqual(len(self.requests), 1)

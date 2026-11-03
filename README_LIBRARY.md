@@ -1,7 +1,7 @@
 # pyalnor — pierwszy etap wydzielenia biblioteki
 
 Samodzielny klient asynchroniczny, bez zależności od Home Assistant.
-Wersja robocza: `0.1.0.dev4`. Obsługa źródeł firmware korzysta z `aiohttp`.
+Wersja robocza: `0.1.0.dev5`. Obsługa źródeł firmware korzysta z `aiohttp`.
 
 ## Zakres
 
@@ -95,8 +95,8 @@ moduł biblioteki, bez wycinania jego funkcji przez AST.
   urządzeń, nazwy i tłumaczenia oraz prezentacja prędkości jako procentów.
 - Callbacki zapisu w koordynatorze celowo delegują do klienta biblioteki:
   zachowują politykę odzyskiwania adresu i tłumaczenie błędów na wyjątki HA.
-- Polskie komunikaty techniczne w bibliotece nadal wymagają uporządkowania
-  w osobnym punkcie dotyczącym publicznego API i typowanych wyjątków.
+- Publiczne API i hierarchia wyjątków są opisane w `pyalnor/API.md` (1.9.52).
+  Dotychczasowe teksty callbacka postępu aktualizacji pozostają dla zgodności UI.
 
 Ta kontrola nie oznacza jeszcze publikacji ani zakończenia całego etapu
 biblioteki. Samodzielny projekt z wydzielonym zestawem testów jest przygotowany w 1.9.51.
@@ -124,4 +124,12 @@ w `tests_adapter`. Skrypt `scripts/test-library.py` uruchamia obie grupy.
 CI w `.github/workflows/validate.yml` buduje bibliotekę z katalogu `pyalnor`.
 Workflow wewnątrz `pyalnor/.github` jest przeznaczony dla wydzielonego repozytorium.
 Nie utworzono jeszcze osobnego zdalnego repozytorium ani wydania PyPI.
-Następny punkt: uporządkowanie publicznego API i wyjątków biblioteki.
+Publiczne API i wyjątki uporządkowano w 1.9.52.
+
+## Publiczne API i wyjątki — 1.9.52
+
+Wspólna hierarchia `AlnorError`, jawne eksporty i dokumentacja kontraktu znajdują
+się w `pyalnor/API.md`. Zachowano dotychczasowe importy wyjątków oraz obsługę
+`ValueError` w adapterze aktualizacji. Komunikaty wyjątków są diagnostyczne;
+kod powinien używać typów i pól wyjątków. Testy obejmują anulowanie, walidację
+bez połączenia, przyczynę błędu sieci i kontekst odrzucenia Modbus.

@@ -16,7 +16,8 @@ from .const import (
     HUMIDITY_SENSOR_PRODUCTS, BOOST_SUPPLY_TAG, BOOST_EXHAUST_TAG,
     GENERIC_PERCENT_DATA_TYPE, GENERIC_PERCENT_RESOLUTION,
 )
-from .modbus_client import AlnorModbusClient, AlnorModbusError, AlnorSettingVerificationError
+from .modbus_client import AlnorModbusClient
+from .exceptions import AlnorModbusError, AlnorSettingVerificationError, AlnorValidationError, AlnorProtocolError
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -45,10 +46,10 @@ def _generic_uint32(words: list[int], offset: int) -> int:
 def _decode_generic_percent_setting(words: list[int]) -> dict[str, float | int]:
     """Decode a generic 0x0F percentage setting returned by registers 40901-40910."""
     if len(words) != 10:
-        raise AlnorModbusError("Generic setting response must contain 10 registers")
+        raise AlnorProtocolError("Generic setting response must contain 10 registers")
     data_type = int(words[8]) & 0xFF
     if data_type != GENERIC_PERCENT_DATA_TYPE:
-        raise AlnorModbusError(
+        raise AlnorProtocolError(
             f"Unsupported generic percentage data type 0x{data_type:02X}"
         )
     return {
@@ -68,7 +69,7 @@ class AlnorDeviceApi:
 
     def __init__(self, get_client: Callable[[], AlnorModbusClient], *,
                  write_register: Callable[..., Awaitable[None]] | None = None,
-                 write_registers: Callable[..., Awaitable[None]] | None = None):
+                 write_registers: Callable[..., Awaitable[None]] | None = None) -> None:
         self._get_client = get_client
         self._write_one = write_register
         self._write_many = write_registers
@@ -91,7 +92,7 @@ class AlnorDeviceApi:
             ('binding', BRDG_UNIT_ID, REG_BINDING_STATUS, 2),
         ])
         if _product_id(data['product']) != BRDG_PRODUCT_ID:
-            raise AlnorModbusError('The configured host is not an Alnor BRDG-02EM23')
+            raise AlnorProtocolError('The configured host is not an Alnor BRDG-02EM23')
         raw = int(data['firmware'][0])
         status, count = data['binding']
         count = min(count, 32)
@@ -109,7 +110,7 @@ class AlnorDeviceApi:
 
     async def start_binding(self, uid: int, product_id: int, binding_type: int) -> None:
         if not 2 <= uid <= 247 or binding_type not in (1, 3):
-            raise ValueError('Invalid binding UID or type')
+            raise AlnorValidationError('Invalid binding UID or type')
         await self.async_write_registers(BRDG_UNIT_ID, REG_BIND_PRODUCT,
                                         [product_id & 0xFFFF, (product_id >> 16) & 0xFFFF])
         await asyncio.sleep(0.3)
@@ -123,25 +124,25 @@ class AlnorDeviceApi:
 
     async def set_speed_setting(self, uid: int, key: str, value: int) -> None:
         if key not in SPEED_REGISTERS or type(value) is not int or not 0 <= value <= 100:
-            raise ValueError('Invalid speed setting')
+            raise AlnorValidationError('Invalid speed setting')
         await self.async_write_register(uid, SPEED_REGISTERS[key], value)
 
     async def set_bypass(self, uid: int, value: int) -> None:
         if value not in (0, 100, 255):
-            raise ValueError('Invalid bypass mode')
+            raise AlnorValidationError('Invalid bypass mode')
         await self.async_write_register(uid, 41550, value)
 
     async def async_set_vmd_mode(self, uid: int, mode: int, duration: int | None = None) -> None:
         """Serialize ordinary and timed mode commands for the same VMD."""
         if mode not in (0, 1, 2, 3, 4, 5, 7):
-            raise ValueError('Invalid VMD ventilation mode')
+            raise AlnorValidationError('Invalid VMD ventilation mode')
         if duration is not None:
             # TODO: confirm 41501 units/type on VMD hardware. Alnor manual v1024
             # lists %/UINT8 for Low but minutes/UINT16 for Medium and High.
             # Low accepts raw 1..255, with no conversion or claimed time unit.
             limit = 255 if mode == 2 else 1080
             if mode not in (2, 3, 4) or type(duration) is not int or not 1 <= duration <= limit:
-                raise ValueError("Invalid timed mode duration")
+                raise AlnorValidationError("Invalid timed mode duration")
         async with self._vmd_mode_locks.setdefault(uid, asyncio.Lock()):
             if duration is not None:
                 # 41501..41503 are commands: writing the time starts the timed
@@ -386,7 +387,7 @@ class AlnorDeviceApi:
     async def write_percent_setting(self, unit_id: int, tag: int, value: float) -> float:
         """Write and verify a supported 0.5-percent generic setting."""
         if tag not in (BOOST_SUPPLY_TAG, BOOST_EXHAUST_TAG) or not 0 <= float(value) <= 100:
-            raise ValueError("Invalid percentage setting")
+            raise AlnorValidationError("Invalid percentage setting")
         normalized = round(float(value) / GENERIC_PERCENT_RESOLUTION) * GENERIC_PERCENT_RESOLUTION
         normalized = round(normalized, 1)
         raw_value = int(round(normalized / GENERIC_PERCENT_RESOLUTION))
@@ -420,5 +421,5 @@ class AlnorDeviceApi:
             uid, tag, expected_data_type=GENERIC_PERCENT_DATA_TYPE, response_timeout=20.0)
         value = float(_decode_generic_percent_setting(words)['value'])
         if not 0.0 <= value <= 100.0:
-            raise AlnorModbusError(f'Boost setting tag {tag} returned out-of-range value {value}')
+            raise AlnorProtocolError(f'Boost setting tag {tag} returned out-of-range value {value}')
         return value

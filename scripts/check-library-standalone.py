@@ -6,7 +6,7 @@ import tarfile
 from tempfile import TemporaryDirectory
 
 DIST = Path(__file__).resolve().parents[1] / "pyalnor" / "dist"
-VERSION = "0.1.0.dev4"
+VERSION = "0.1.0.dev5"
 wheel = DIST / f"pyalnor-{VERSION}-py3-none-any.whl"
 with TemporaryDirectory(prefix="pyalnor-standalone-") as temporary:
     folder = Path(temporary)
