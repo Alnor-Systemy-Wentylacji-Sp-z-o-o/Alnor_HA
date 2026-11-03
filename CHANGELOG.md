@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.9.51
+
+- Prepare pyalnor 0.1.0.dev4 as a self-contained project with build configuration, protocol tests and standalone CI. Keep integration boundary and coordinator adapter tests separate.
+
 ## 1.9.50
 
 - Audit the HA/library boundary: protocol constants, product IDs, binding definitions and mode/error/status mappings now have one source in pyalnor 0.1.0.dev3.

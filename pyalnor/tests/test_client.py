@@ -1,18 +1,10 @@
-from scripts.test_support import integration_constants
 """Test actual library imports and Modbus TCP frames without HA or hardware."""
 
-import ast
 import asyncio
-import importlib
-import pathlib
-import runpy
 import struct
-import sys
-import types
 import unittest
 
 from pyalnor import AlnorModbusClient, AlnorModbusError, probe_brdg
-from pyalnor import const
 
 
 class ClientTests(unittest.IsolatedAsyncioTestCase):
@@ -97,41 +89,3 @@ class ClientTests(unittest.IsolatedAsyncioTestCase):
             with self.assertRaises(ValueError):
                 await self.client.write_registers(1, 46001, values)
         self.assertEqual(self.requests, [])
-
-
-class BoundaryTests(unittest.TestCase):
-    def test_library_is_independent(self):
-        root = pathlib.Path(__file__).resolve().parents[1]
-        for path in (root / "pyalnor").glob("*.py"):
-            for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
-                if isinstance(node, ast.ImportFrom):
-                    self.assertLessEqual(node.level, 1, path.name)
-                    self.assertFalse((node.module or "").startswith("homeassistant"))
-                elif isinstance(node, ast.Import):
-                    self.assertFalse(any(n.name.startswith("homeassistant") for n in node.names))
-        self.assertNotIn("homeassistant", sys.modules)
-        constants = integration_constants()
-        for name in vars(const):
-            if name.isupper():
-                self.assertEqual(getattr(const, name), constants[name], name)
-
-    def test_bundled_compatibility_exports_share_exception_classes(self):
-        # Load the compatibility modules as an HA-style nested package without
-        # running the integration's __init__ or importing Home Assistant.
-        root = pathlib.Path(__file__).resolve().parents[1]
-        name = "_alnor_compat_test"
-        package = types.ModuleType(name)
-        package.__path__ = [str(root)]
-        sys.modules[name] = package
-        try:
-            client = importlib.import_module(f"{name}.modbus_client")
-            fw = importlib.import_module(f"{name}.firmware_update")
-            impl = importlib.import_module(f"{name}.pyalnor.firmware_update")
-            self.assertIs(client.AlnorModbusError, impl.AlnorModbusError)
-            self.assertIs(fw.async_install_firmware, impl.async_install_firmware)
-            for module in ("modes", "modbus_probe"):
-                importlib.import_module(f"{name}.{module}")
-        finally:
-            for key in list(sys.modules):
-                if key == name or key.startswith(name + "."):
-                    del sys.modules[key]

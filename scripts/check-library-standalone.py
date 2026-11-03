@@ -1,0 +1,28 @@
+"""Test a built wheel using only tests shipped in the source distribution."""
+from pathlib import Path
+import subprocess
+import sys
+import tarfile
+from tempfile import TemporaryDirectory
+
+DIST = Path(__file__).resolve().parents[1] / "pyalnor" / "dist"
+VERSION = "0.1.0.dev4"
+wheel = DIST / f"pyalnor-{VERSION}-py3-none-any.whl"
+with TemporaryDirectory(prefix="pyalnor-standalone-") as temporary:
+    folder = Path(temporary)
+    with tarfile.open(DIST / f"pyalnor-{VERSION}.tar.gz") as archive:
+        archive.extractall(folder, filter="data")
+    project = folder / f"pyalnor-{VERSION}"
+    installed = folder / "installed"
+    subprocess.run([sys.executable, "-I", "-m", "pip", "install", "--no-index",
+                    "--no-deps", "--target", str(installed), str(wheel)],
+                   cwd=folder, check=True)
+    subprocess.run([sys.executable, "-I", "-c", """
+import sys, runpy
+sys.path.insert(0, sys.argv[1])
+import pyalnor
+assert pyalnor.__file__.startswith(sys.argv[1]), pyalnor.__file__
+assert 'homeassistant' not in sys.modules
+runpy.run_path(sys.argv[2], run_name='__main__')
+""", str(installed), str(project / "scripts" / "test.py")], cwd=folder, check=True)
+print("Standalone wheel + source-distribution tests without integration: OK")

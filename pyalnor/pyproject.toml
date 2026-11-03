@@ -4,9 +4,9 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "pyalnor"
-version = "0.1.0.dev3"
+version = "0.1.0.dev4"
 description = "Asynchronous Modbus TCP client for Alnor BRDG gateways"
-readme = "README_LIBRARY.md"
+readme = "README.md"
 requires-python = ">=3.11"
 dependencies = ["aiohttp>=3.9,<4"]
 # Publication is a separate step: confirm package name ownership and license,
@@ -21,3 +21,6 @@ classifiers = [
 [tool.setuptools]
 packages = ["pyalnor"]
 include-package-data = false
+
+[tool.setuptools.package-dir]
+pyalnor = "."

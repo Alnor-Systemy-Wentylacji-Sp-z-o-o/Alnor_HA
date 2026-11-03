@@ -1,7 +1,7 @@
 # pyalnor — pierwszy etap wydzielenia biblioteki
 
 Samodzielny klient asynchroniczny, bez zależności od Home Assistant.
-Wersja robocza: `0.1.0.dev3`. Obsługa źródeł firmware korzysta z `aiohttp`.
+Wersja robocza: `0.1.0.dev4`. Obsługa źródeł firmware korzysta z `aiohttp`.
 
 ## Zakres
 
@@ -32,7 +32,7 @@ zachować dotychczasową politykę odzyskiwania połączenia. Biblioteka nie zna
 Instalacja lokalna z głównego katalogu projektu:
 
 ```sh
-python -I -m pip install .
+python -I -m pip install ./pyalnor
 ```
 
 Przykład odczytu (nie uruchamia aktualizacji):
@@ -69,7 +69,7 @@ dodać przypiętą wersję do `requirements` i usunąć dołączoną kopię z in
 ```sh
 python scripts/test-library.py
 python scripts/test-firmware-update.py
-python -I -m build
+python -I -m build pyalnor
 ```
 
 Pakowane są wyłącznie moduły `pyalnor`, bez integracji HA, paneli i grafik.
@@ -99,7 +99,7 @@ moduł biblioteki, bez wycinania jego funkcji przez AST.
   w osobnym punkcie dotyczącym publicznego API i typowanych wyjątków.
 
 Ta kontrola nie oznacza jeszcze publikacji ani zakończenia całego etapu
-biblioteki. Następny punkt to samodzielny projekt z wydzielonym zestawem testów.
+biblioteki. Samodzielny projekt z wydzielonym zestawem testów jest przygotowany w 1.9.51.
 
 Mapy odczytów, operacje urządzeń i obsługa źródeł firmware są już w bibliotece.
 Zatwierdzony adres firmware 53, harmonogram sprawdzania i cache pozostają
@@ -113,3 +113,15 @@ Apache 2.0, określić opiekuna i publiczne repozytorium z issue trackerem,
 rozszerzyć testy oraz uruchomić automatyczne wydawanie oznaczonych wersji.
 Klasyfikator `Private :: Do Not Upload` celowo blokuje publikację tej wersji
 roboczej na PyPI. Nie deklarujemy licencji ani właściciela bez ich ustalenia.
+
+## Samodzielny projekt — 1.9.51
+
+Cały katalog `pyalnor/` można skopiować do osobnego repozytorium. Zawiera
+własny `pyproject.toml`, README, changelog, testy, skrypty i workflow CI.
+Instrukcje samodzielnej instalacji są w `pyalnor/README.md`.
+Testy protokołu znajdują się w `pyalnor/tests`, a testy granicy i adaptera HA
+w `tests_adapter`. Skrypt `scripts/test-library.py` uruchamia obie grupy.
+CI w `.github/workflows/validate.yml` buduje bibliotekę z katalogu `pyalnor`.
+Workflow wewnątrz `pyalnor/.github` jest przeznaczony dla wydzielonego repozytorium.
+Nie utworzono jeszcze osobnego zdalnego repozytorium ani wydania PyPI.
+Następny punkt: uporządkowanie publicznego API i wyjątków biblioteki.

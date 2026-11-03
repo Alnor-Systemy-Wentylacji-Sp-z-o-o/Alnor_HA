@@ -6,12 +6,12 @@ import sys
 from zipfile import ZipFile
 
 ROOT = Path(__file__).resolve().parents[1]
-wheel = ROOT / "dist" / "pyalnor-0.1.0.dev3-py3-none-any.whl"
+wheel = ROOT / "pyalnor" / "dist" / "pyalnor-0.1.0.dev4-py3-none-any.whl"
 with ZipFile(wheel) as archive:
     files = archive.namelist()
-    assert all(name.startswith(("pyalnor/", "pyalnor-0.1.0.dev3.dist-info/")) for name in files)
+    assert all(name.startswith(("pyalnor/", "pyalnor-0.1.0.dev4.dist-info/")) for name in files)
     assert "pyalnor/modbus_client.py" in files
-    metadata = archive.read("pyalnor-0.1.0.dev3.dist-info/METADATA").decode()
+    metadata = archive.read("pyalnor-0.1.0.dev4.dist-info/METADATA").decode()
     assert "Requires-Dist: aiohttp" in metadata
 
 subprocess.run(
