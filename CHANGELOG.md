@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.9.58
+
+- Style the visualization header binding link as a button matching Edit layout, retaining native link navigation.
+
 ## 1.9.57
 
 - Register custom panels through panel_custom.async_register_panel, following the official KNX integration pattern instead of assembling panel configuration manually.

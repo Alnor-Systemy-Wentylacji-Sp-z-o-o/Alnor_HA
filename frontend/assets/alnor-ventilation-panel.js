@@ -530,8 +530,10 @@ class AlnorVentilationPanel extends HTMLElement {
         .sensor-model { color:var(--secondary-text-color); font-size:12px; margin-bottom:12px; }
         .sensor-card .row { overflow-wrap:anywhere; }
         .modes { display:grid; grid-template-columns:repeat(3,1fr); gap:9px; }
-        button { border:0; border-radius:11px; padding:12px 10px; cursor:pointer; background:var(--secondary-background-color); color:var(--primary-text-color); font-weight:650; }
-        button:hover { filter:brightness(1.08); } button.active { background:var(--primary-color); color:var(--text-primary-color); }
+        button, .action-button { border:0; border-radius:11px; padding:12px 10px; cursor:pointer; background:var(--secondary-background-color); color:var(--primary-text-color); font-weight:650; }
+        .action-button { display:inline-flex; align-items:center; text-decoration:none; line-height:normal; }
+        .head-actions button, .head-actions .action-button { font:650 13px var(--ha-font-family-body, Roboto, sans-serif); }
+        button:hover, .action-button:hover { filter:brightness(1.08); } button.active { background:var(--primary-color); color:var(--text-primary-color); }
         .row { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:9px 0; border-bottom:1px solid var(--divider-color); }
         .row:last-child { border-bottom:0; }
         .value { font-weight:700; text-align:right; }
@@ -583,7 +585,7 @@ class AlnorVentilationPanel extends HTMLElement {
         <div class="head">
           <div><h1>Alnor — wizualizacja rekuperatora</h1><div>${device ? `${device.name_by_user || device.name} • ${device.model}` : ""}</div></div>
           <div class="head-actions">
-            ${this._hass.user?.is_admin ? '<a href="/alnor-binding">Dodaj urządzenie</a>' : ''}
+            ${this._hass.user?.is_admin ? '<a class="action-button" href="/alnor-binding">Dodaj urządzenie</a>' : ''}
             <div class="selector-group">
               <label for="model-select">Model rekuperatora</label>
               <select id="model-select" class="model">${Object.entries(MODEL_PROFILES).map(([key, item]) => `<option value="${key}" ${key===this._selectedModel?'selected':''}>${item.label}</option>`).join('')}</select>
