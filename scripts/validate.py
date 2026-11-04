@@ -16,6 +16,13 @@ def leaf_keys(value, prefix=()):
 def main():
     for path in [*ROOT.glob("*.py"), *(ROOT / "pyalnor").glob("*.py")]:
         ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+    companion = ROOT / "frontend" / "custom_components" / "alnor_frontend"
+    for path in companion.rglob("*.py"):
+        ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+    json.loads((companion / "manifest.json").read_text(encoding="utf-8"))
+    frontend_strings = json.loads((companion / "strings.json").read_text(encoding="utf-8"))
+    for path in (companion / "translations").glob("*.json"):
+        assert leaf_keys(json.loads(path.read_text(encoding="utf-8"))) == leaf_keys(frontend_strings), path
     source = json.loads((ROOT / "strings.json").read_text(encoding="utf-8"))
     for path in (ROOT / "translations").glob("*.json"):
         translated = json.loads(path.read_text(encoding="utf-8"))

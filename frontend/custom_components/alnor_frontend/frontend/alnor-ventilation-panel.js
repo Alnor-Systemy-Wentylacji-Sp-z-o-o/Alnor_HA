@@ -583,6 +583,7 @@ class AlnorVentilationPanel extends HTMLElement {
         <div class="head">
           <div><h1>Alnor — wizualizacja rekuperatora</h1><div>${device ? `${device.name_by_user || device.name} • ${device.model}` : ""}</div></div>
           <div class="head-actions">
+            ${this._hass.user?.is_admin ? '<a href="/alnor-binding">Dodaj urządzenie</a>' : ''}
             <div class="selector-group">
               <label for="model-select">Model rekuperatora</label>
               <select id="model-select" class="model">${Object.entries(MODEL_PROFILES).map(([key, item]) => `<option value="${key}" ${key===this._selectedModel?'selected':''}>${item.label}</option>`).join('')}</select>
@@ -606,7 +607,7 @@ class AlnorVentilationPanel extends HTMLElement {
         <div class="grid">
           <div class="visual-column">
           <div class="card visual ${this._editMode ? 'editing' : ''}">
-            <img src="/alnor_brdg_discovery_static/images/${profile.image}?v=1.8.0" alt="${profile.label}">
+            <img src="/alnor_frontend_static/images/${profile.image}?v=1.8.0" alt="${profile.label}">
             <div class="tag outdoor ${this._editMode ? 'editable' : ''}" data-layout-key="outdoor" style="${this._layoutStyle('outdoor')}"><small>Zewnętrzna</small>${this._display(ENTITY_KEYS.outdoorTemp)}</div>
             <div class="tag supply ${this._editMode ? 'editable' : ''}" data-layout-key="supply" style="${this._layoutStyle('supply')}"><small>Nawiew</small>${this._display(ENTITY_KEYS.supplyTemp)}</div>
             <div class="tag exhaust ${this._editMode ? 'editable' : ''}" data-layout-key="exhaust" style="${this._layoutStyle('exhaust')}"><small>Wywiew</small>${this._display(ENTITY_KEYS.exhaustTemp)}</div>

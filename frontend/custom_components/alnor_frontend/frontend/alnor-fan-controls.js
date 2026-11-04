@@ -89,14 +89,35 @@
     root.querySelectorAll("[data-alnor-fan-replaced]").forEach(node => node.removeAttribute("data-alnor-fan-replaced"));
   }
 
+  const registryMarker = Symbol.for("alnor.fanRegistryEntry");
   function sync(host) {
     const root = host.shadowRoot;
     if (!root) return;
     const state = host.stateObj;
     const api = host.hass?.callService ? host.hass : host._api;
+    // Ownership comes from HA's entity registry, not a UI marker in backend state.
+    const registry = host.hass?.entities || host._api?.entities;
+    let entry = registry?.[state?.entity_id];
+    if (!entry && state?.entity_id?.startsWith("fan.") && api?.callWS) {
+      let lookup = host[registryMarker];
+      if (lookup?.entity !== state.entity_id || lookup?.api !== api) {
+        lookup = {entity: state.entity_id, api};
+        host[registryMarker] = lookup;
+        // New HA dialogs expose an API context without hass.entities.
+        // Keep native controls until registry ownership has been verified.
+        Promise.resolve(api.callWS({type: "config/entity_registry/get", entity_id: lookup.entity}))
+          .then(value => {
+            if (host[registryMarker] !== lookup) return;
+            lookup.entry = value;
+            if (host.isConnected) sync(host);
+          }).catch(() => {}); // Missing permissions/entry: preserve native controls.
+      }
+      entry = lookup.entry;
+    }
+    const owned = entry?.platform === "alnor_brdg_discovery";
     const controls = root.querySelector(".controls");
     const native = controls?.querySelector("ha-state-control-fan-speed, ha-state-control-toggle");
-    if (!state?.entity_id?.startsWith("fan.") || state.attributes.alnor_mode_controls !== 1 ||
+    if (!state?.entity_id?.startsWith("fan.") || !owned ||
         !api?.callService || !native) { restore(root); return; }
 
     let bar = root.querySelector("alnor-fan-mode-bar");

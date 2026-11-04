@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.9.54
+
+- Extract visualization, binding wizard/GIFs and native UI extensions into the optional `alnor_frontend` custom component (0.1.0), with its own config flow, assets, lifecycle and tests.
+- Remove automatic UI registration, frontend dependency, panel navigation and presentation-only fan markers from the device integration. Preserve native entities, actions and optimistic mode feedback.
+- Install the companion separately to retain the previous custom UI. The companion supports all gateways; native dialog/page extensions are an explicit setup choice.
+- Add ownership lookup for API-context fan dialogs, lifecycle/rollback and boundary tests, plus browser tests for the device configuration link and native fallbacks.
+
 ## 1.9.53
 
 - Expand standalone library tests to cover all executable statements and branches, including real local TCP/RF mailbox failures, serialization and firmware HTTP edge cases.

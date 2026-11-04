@@ -172,7 +172,7 @@ Check the Repairs dashboard. Invalid or missing RF identity prevents creation of
 - MAC lookup currently uses Home Assistant DHCP/ARP information. Reading a factory serial number or MAC directly from dedicated BRDG Modbus registers would be more robust across routed VLANs.
 - Automatic mDNS discovery is implemented in the integration, but it becomes active only after BRDG firmware advertises `_alnor-brdg._tcp.local.`.
 - Firmware update entities are not provided because no verified BRDG/VMD firmware-update protocol or version catalogue has been supplied.
-- The bundled visual panel is an optional custom frontend and is not part of the native Home Assistant entity model.
+- Since 1.9.54, visual panels and UI extensions live in a separately installed custom component, Alnor Frontend; see `frontend/README.md`. The device integration does not load frontend scripts.
 - This package is a custom integration. It is not an accepted Home Assistant Core integration and is not certified under Works with Home Assistant.
 
 ## Removal
@@ -216,3 +216,13 @@ Both use a `0–100%` range with `0.5%` steps. The integration performs the comp
 ## Boost settings behavior
 
 Boost supply (tag 149) and Boost extract (tag 150) are editable percentage fields from 0 to 100% with 0.5% resolution. The integration reads both values once after the VMD first becomes available, stores them in the coordinator, and confirms each later write by reading the changed tag back. Writes use the same atomic FC16 block as the Alnor service tool: registers 40949-40952 receive `[tag, 0, raw value, 0]` in a single request.
+
+## Optional frontend (1.9.54)
+
+Visualization, binding guides/GIFs and the optional seven-button fan dialog and
+device configuration card are now in a separate custom component. Copy
+`frontend/custom_components/alnor_frontend` to `/config/custom_components/alnor_frontend`,
+restart HA, then add **Alnor Frontend** in Devices & services. Reload browser/app
+clients after migration. Install the companion once for all gateways.
+The primary integration works independently with native entities and actions.
+See [frontend/README.md](frontend/README.md) for installation and removal details.

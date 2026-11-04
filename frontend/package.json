@@ -1,0 +1,12 @@
+{
+  "name": "alnor-frontend",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "test": "node tests/test-binding.cjs && node tests/test-ventilation.cjs",
+    "test:browser": "node tests/test-fan-controls.cjs && node tests/test-device-config.cjs"
+  },
+  "devDependencies": {
+    "playwright": "1.64.1"
+  }
+}

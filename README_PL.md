@@ -1,3 +1,13 @@
+# Zmiana od 1.9.54: osobny frontend
+
+Wizualizacja, kreator z GIF-ami i dodatkowy wygląd strony urządzenia/okna Wentylacja
+wymagają teraz osobnego komponentu **Alnor Frontend**. Skopiuj katalog
+`frontend/custom_components/alnor_frontend` do `/config/custom_components/alnor_frontend`,
+uruchom ponownie HA i dodaj **Alnor Frontend** w Urządzeniach i usługach.
+Następnie odśwież przeglądarkę/aplikację. Główna integracja z natywnymi encjami
+działa samodzielnie. Szczegóły migracji: [frontend/README.md](frontend/README.md).
+Poniższe opisy wizualizacji dotyczą zainstalowanego komponentu Alnor Frontend.
+
 # Integracja Alnor dla Home Assistant
 
 Ta wersja komunikuje się lokalnie z bramką Alnor BRDG przez Modbus TCP i tworzy natywne encje Home Assistant dla urządzeń RF podłączonych do bramki.
@@ -88,9 +98,9 @@ Nawiew Boost (tag 149) i wywiew Boost (tag 150) są polami procentowymi 0–100%
 
 ## Kreator wiązania
 
-Administrator otwiera **Ustawienia → Urządzenia i usługi → Alnor → urządzenie Alnor BRDG**, a następnie link konfiguracji **Odwiedź** w karcie urządzenia. Kreator wybiera tę bramkę automatycznie. Dostępne są procedury dla rekuperatora oraz natynkowego czujnika HRQ-SENS-CO2. Kreator nie zajmuje miejsca w menu bocznym.
+Administrator otwiera **Ustawienia → Urządzenia i usługi → Alnor → urządzenie Alnor BRDG**, a następnie przycisk **Dodaj urządzenie** w karcie konfiguracji (wymaga włączonych rozszerzeń Alnor Frontend). Kreator wybiera tę bramkę automatycznie. Dostępne są procedury dla rekuperatora oraz natynkowego czujnika HRQ-SENS-CO2. Kreator nie zajmuje miejsca w menu bocznym.
 
-Instrukcje znajdują się w `BINDING_GUIDES` w `frontend/alnor-binding-panel.js`. Każdy krok ma pole `text` oraz opcjonalne `image`, `alt` i `caption`. Przykład: `{ text: "Sprawdź diodę", image: "images/binding/rekuperator-led.jpg", alt: "Zielona dioda rekuperatora", caption: "Dioda świeci światłem stałym" }`. Obraz należy umieścić w podanej lokalizacji wewnątrz folderu frontend.
+Instrukcje znajdują się w `BINDING_GUIDES` w `frontend/custom_components/alnor_frontend/frontend/alnor-binding-panel.js`. Każdy krok ma pole `text` oraz opcjonalne `image`, `alt` i `caption`. Przykład: `{ text: "Sprawdź diodę", image: "images/binding/rekuperator-led.jpg", alt: "Zielona dioda rekuperatora", caption: "Dioda świeci światłem stałym" }`. Obraz należy umieścić w podanej lokalizacji wewnątrz folderu frontend.
 # Siedem trybów w oknie Wentylacja (1.9.39)
 
 Okno encji „Wentylacja” otwierane z sekcji Klimat zawiera pasek siedmiu

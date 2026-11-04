@@ -132,7 +132,6 @@ class AlnorVmdFan(AlnorVmdEntity, FanEntity):
         actual = device.get("actual_mode")
         timed = actual in (11, 12, 13)
         return {
-            "alnor_mode_controls": 1,
             "actual_mode": actual,
             "timed_mode": timed,
             "remaining_time_minutes": device.get("timer_remaining") if timed else None,

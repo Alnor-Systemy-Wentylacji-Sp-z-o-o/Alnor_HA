@@ -11,6 +11,7 @@ jobs:
       - run: python -I -m pip install 'aiohttp>=3.9,<4' 'coverage>=7.10,<8'
       - run: python scripts/validate.py
       - run: python scripts/test-library.py
+      - run: python scripts/test-frontend.py
       - run: python scripts/measure-library-coverage.py
       - run: python -I -m pip install build
       - run: python -I -m build pyalnor
@@ -25,3 +26,6 @@ jobs:
           node-version: '22'
       - run: node scripts/test-ventilation.cjs
       - run: node scripts/test-binding.cjs
+      - run: npm --prefix frontend install --ignore-scripts
+      - run: npx --prefix frontend playwright install --with-deps chromium
+      - run: npm --prefix frontend run test:browser

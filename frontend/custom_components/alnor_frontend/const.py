@@ -1,0 +1,7 @@
+"""Configuration for the optional Alnor frontend companion."""
+DOMAIN = "alnor_frontend"
+BACKEND_DOMAIN = "alnor_brdg_discovery"
+VERSION = "0.1.0"
+CONF_UI_EXTENSIONS = "enable_ui_extensions"
+STATIC_URL = "/alnor_frontend_static"
+STATIC_REGISTERED = "alnor_frontend_static_registered"
