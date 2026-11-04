@@ -383,6 +383,30 @@
     },
     "recuperator_pairing_active": {
       "message": "Exit pairing mode on the ventilation unit or turn off its power."
+    },
+    "invalid_vmd_target": {
+      "message": "The selected device is not a supported ventilation unit."
+    },
+    "invalid_timed_duration": {
+      "message": "Use an integer from 1 to 255 for Low (raw register value; unit unconfirmed), or 1 to 1080 minutes for Medium/High."
+    },
+    "unsupported_action_target": {
+      "message": "Select the ventilation operating-mode entity for this action."
+    },
+    "update_already_in_progress": {
+      "message": "A firmware update is already in progress."
+    },
+    "unsupported_update_request": {
+      "message": "The requested firmware version or backup option is not supported."
+    },
+    "update_not_available": {
+      "message": "No supported firmware update is available for this gateway."
+    },
+    "firmware_update_timeout": {
+      "message": "The target firmware version was not confirmed in time. Check the installed version before retrying."
+    },
+    "firmware_update_failed": {
+      "message": "The firmware update could not be completed. Check the gateway connection and diagnostics before retrying."
     }
   },
   "issues": {
@@ -393,6 +417,61 @@
     "invalid_rf_identity": {
       "title": "Invalid RF device identity",
       "description": "The device currently visible at UID {uid} reports the invalid RF address {rf_address}. It cannot be assigned a stable Home Assistant identity. Check the binding and device firmware."
+    }
+  },
+  "selector": {
+    "operating_mode": {
+      "options": {
+        "off": "Off",
+        "away": "Away",
+        "low": "Low",
+        "medium": "Medium",
+        "high": "High",
+        "auto": "Auto",
+        "boost": "Boost"
+      }
+    },
+    "timed_mode": {
+      "options": {
+        "low": "Low",
+        "medium": "Medium",
+        "high": "High"
+      }
+    }
+  },
+  "services": {
+    "set_operating_mode": {
+      "name": "Set operating mode",
+      "description": "Select the ventilation operating mode.",
+      "fields": {
+        "mode": {
+          "name": "Mode"
+        }
+      }
+    },
+    "set_timed_mode": {
+      "name": "Start timed ventilation",
+      "description": "Medium/High: 1–1080 minutes. Low: raw value 1–255; its unit needs confirmation.",
+      "fields": {
+        "mode": {
+          "name": "Mode"
+        },
+        "duration": {
+          "name": "Duration / register value"
+        }
+      }
+    },
+    "set_timed_speed": {
+      "name": "Start timed ventilation through the mode selector",
+      "description": "Medium/High: 1–1080 minutes. Low: raw value 1–255; its unit needs confirmation.",
+      "fields": {
+        "mode": {
+          "name": "Mode"
+        },
+        "duration": {
+          "name": "Duration / register value"
+        }
+      }
     }
   }
 }

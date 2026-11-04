@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.9.55
+
+- Register the three existing entity actions once in async_setup using HA platform helpers; keep IDs/payloads compatible and correctly route timed select actions for device/area targets.
+- Move action/field/selector labels into English and Polish translations; translate mode/timed/update failures and reject fractional, boolean and non-finite duration input.
+- Harden diagnostics for titles, URLs, free-form errors, firmware history and RF-keyed caches; preserve distinct anonymous map rows and structured update failure context, including after failed setup.
+- Add schema, routing, translation/placeholder, diagnostics privacy and update-adapter tests. Correct obsolete quality-scale exemptions for custom actions and HTTP session injection.
+
 ## 1.9.54
 
 - Extract visualization, binding wizard/GIFs and native UI extensions into the optional `alnor_frontend` custom component (0.1.0), with its own config flow, assets, lifecycle and tests.

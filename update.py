@@ -6,18 +6,20 @@ import logging
 from datetime import datetime, timezone
 
 from homeassistant.components.update import UpdateDeviceClass, UpdateEntity, UpdateEntityFeature
-from homeassistant.exceptions import HomeAssistantError
+from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers.entity import EntityCategory
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
+from .const import DOMAIN
 from .coordinator import AlnorCoordinator
 from .entity import AlnorHubEntity
 from .firmware_manifest import BUILTIN_BRDG_RELEASE, BUILTIN_BRDG_DOWNLOAD_URL
 from .firmware_update import async_install_firmware
 from .modbus_client import AlnorModbusError
 from .pyalnor.decoding import decode_firmware_version
+from .pyalnor.exceptions import FirmwareUpdateTimeout
 
 PARALLEL_UPDATES = 0
 _LOGGER = logging.getLogger(__name__)
@@ -45,6 +47,7 @@ class AlnorBrdgFirmwareUpdate(AlnorHubEntity, UpdateEntity):
         self._installing = False
         self._update_status = None
         self.coordinator.firmware_update_diagnostics = []
+        self.coordinator.firmware_update_error = None
 
     @property
     def supported_features(self) -> UpdateEntityFeature:
@@ -68,13 +71,14 @@ class AlnorBrdgFirmwareUpdate(AlnorHubEntity, UpdateEntity):
     async def async_install(self, version: str | None, backup: bool, **kwargs) -> None:
         """Install only the approved release, without downgrade or double start."""
         if self._installing:
-            raise HomeAssistantError("Aktualizacja jest już w toku")
+            raise ServiceValidationError(translation_domain=DOMAIN, translation_key="update_already_in_progress")
         if backup or version not in (None, str(BUILTIN_BRDG_RELEASE.latest_version)):
-            raise HomeAssistantError("Nieobsługiwana wersja lub kopia zapasowa firmware")
+            raise ServiceValidationError(translation_domain=DOMAIN, translation_key="unsupported_update_request")
         if not self.supported_features & UpdateEntityFeature.INSTALL:
-            raise HomeAssistantError("Brak obsługiwanej aktualizacji dla tej bramki")
+            raise ServiceValidationError(translation_domain=DOMAIN, translation_key="update_not_available")
         self._installing = self._attr_in_progress = True
         self.coordinator.firmware_update_diagnostics = []
+        self.coordinator.firmware_update_error = None
 
         def report(status, percentage):
             self._update_status = status
@@ -101,7 +105,14 @@ class AlnorBrdgFirmwareUpdate(AlnorHubEntity, UpdateEntity):
             message = f"{self._update_status}: {err}"
             report(message, None)
             _LOGGER.error("BRDG firmware update failed: %s", message)
-            raise HomeAssistantError(message) from err
+            self.coordinator.firmware_update_error = {
+                "exception_type": type(err).__name__,
+                **{key: getattr(err, key, None) for key in (
+                    "exception_code", "unit_id", "function", "address", "count",
+                    "target_version", "last_download_status")},
+            }
+            key = "firmware_update_timeout" if isinstance(err, FirmwareUpdateTimeout) else "firmware_update_failed"
+            raise HomeAssistantError(translation_domain=DOMAIN, translation_key=key) from err
         finally:
             self._installing = self._attr_in_progress = False
             self.async_write_ha_state()

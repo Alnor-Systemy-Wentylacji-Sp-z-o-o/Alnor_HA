@@ -97,7 +97,12 @@ print('Optimistic hold: both control paths retain selection until device confirm
 fan_tree = ast.parse((ROOT / 'fan.py').read_text(encoding='utf-8'))
 fan_class = next(n for n in fan_tree.body if isinstance(n, ast.ClassDef) and n.name == 'AlnorVmdFan')
 seven_method = next(n for n in fan_class.body if isinstance(n, ast.AsyncFunctionDef) and n.name == 'async_set_operating_mode')
-namespace['ServiceValidationError'] = ValueError
+class ValidationError(ValueError):
+    def __init__(self, *args, **kwargs):
+        self.translation_key = kwargs.get('translation_key')
+        super().__init__(*args)
+namespace['ServiceValidationError'] = ValidationError
+namespace['DOMAIN'] = 'alnor_brdg_discovery'
 exec(compile(ast.Module(body=[seven_method],type_ignores=[]), 'fan.py', 'exec'), namespace)
 async def check_seven_modes():
     written = []

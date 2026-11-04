@@ -139,3 +139,23 @@ z docelową encją wyboru trybu; wcześniejsza akcja dla `fan` pozostaje dostęp
 Panel pokazuje stan faktyczny z 41000 (11/12/13) oraz istniejący licznik 41004.
 Poza trybem czasowym licznik w panelu jest oznaczony jako nieaktywny.
 Zwykłe polecenia ręczne oraz Away/Auto/Boost nadal zapisują tylko 41500.
+
+# Akcje, tłumaczenia i diagnostyka — 1.9.55
+
+Akcje `set_operating_mode`, `set_timed_mode` i `set_timed_speed` zachowały nazwy
+i parametry. Rejestrowane są teraz przy konfiguracji integracji, niezależnie od
+załadowania konkretnej bramki. Nazwy, opisy, pola, etykiety wyboru i błędy akcji
+mają tłumaczenia PL/EN.
+
+Bieg czasowy można uruchamiać na encji `fan` przez `set_timed_mode` albo na encji
+wyboru trybu przez `set_timed_speed`. Przy wskazaniu urządzenia/obszaru ta druga
+akcja pomija selektor bypassu i inne selektory. Jawne wskazanie błędnej encji jest
+odrzucane przed zapisem. Czas musi być całkowity: Low 1–255 (wartość surowa,
+jednostka niepotwierdzona), Medium/High 1–1080 minut. Dotychczasowa kolejność
+zapisów i podtrzymanie ręcznej zmiany biegu przez 45 sekund pozostają.
+
+Diagnostyka ukrywa również tytuły wpisów, URL-e, treści błędów i historii
+aktualizacji oraz identyfikatory w kluczach cache. Zachowuje odrębne anonimowe
+wiersze map RF–UID, wartości techniczne i liczbowe szczegóły błędów aktualizacji
+w `firmware_update_error`. Działa też po nieudanej konfiguracji bez zmiany stanu.
+Pełne testy w środowisku Home Assistant pozostają następnym etapem.

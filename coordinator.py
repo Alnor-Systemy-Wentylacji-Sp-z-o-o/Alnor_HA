@@ -424,11 +424,14 @@ class AlnorCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     async def async_set_vmd_mode(self, uid: int, mode: int, duration: int | None = None) -> None:
         """Validate the HA device and delegate serialized mode commands."""
         if self.data.get('devices', {}).get(uid, {}).get('device_type') != 'vmd':
-            raise ServiceValidationError('Invalid VMD or ventilation mode')
+            raise ServiceValidationError(translation_domain=DOMAIN, translation_key="invalid_vmd_target")
+        if mode not in (0, 1, 2, 3, 4, 5, 7):
+            raise ServiceValidationError(translation_domain=DOMAIN, translation_key="invalid_mode",
+                                         translation_placeholders={"mode": str(mode)})
         try:
             await self.device_api.async_set_vmd_mode(uid, mode, duration)
         except ValueError as err:
-            raise ServiceValidationError(str(err)) from err
+            raise ServiceValidationError(translation_domain=DOMAIN, translation_key="invalid_timed_duration") from err
 
     async def async_write_register(
         self, unit_id: int, address: int, value: int

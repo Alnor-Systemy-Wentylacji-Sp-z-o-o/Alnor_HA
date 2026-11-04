@@ -3,14 +3,12 @@ from __future__ import annotations
 
 import asyncio
 import time
-import voluptuous as vol
 from typing import Any
 
 from homeassistant.components.fan import FanEntity, FanEntityFeature
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
-from homeassistant.helpers import entity_platform
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 
 from .coordinator import AlnorCoordinator
@@ -46,18 +44,6 @@ async def async_setup_entry(
 ) -> None:
     """Set up one native fan entity for every connected VMD."""
     coordinator: AlnorCoordinator = entry.runtime_data
-    entity_platform.async_get_current_platform().async_register_entity_service(
-        "set_operating_mode",
-        {vol.Required("mode"): vol.In(["off", "away", "low", "medium", "high", "auto", "boost"])},
-        "async_set_operating_mode",
-    )
-    # Keep compatibility with HA versions supported by this custom integration.
-    entity_platform.async_get_current_platform().async_register_entity_service(
-        "set_timed_mode",
-        {vol.Required("mode"): vol.In(["low", "medium", "high"]),
-         vol.Required("duration"): vol.All(vol.Coerce(float), vol.In(range(1, 1081)), vol.Coerce(int))},
-        "async_set_timed_mode",
-    )
     async_add_entities(
         AlnorVmdFan(coordinator, uid)
         for uid, device in coordinator.data.get("devices", {}).items()
@@ -211,7 +197,8 @@ class AlnorVmdFan(AlnorVmdEntity, FanEntity):
                  "medium": MODE_MEDIUM, "high": MODE_HIGH, "auto": MODE_AUTO,
                  "boost": MODE_BOOST}
         if mode not in modes:
-            raise ServiceValidationError("Invalid VMD operating mode")
+            raise ServiceValidationError(translation_domain=DOMAIN, translation_key="invalid_mode",
+                                         translation_placeholders={"mode": mode})
         await self._async_set_mode(modes[mode])
 
     async def async_set_timed_mode(self, mode: str, duration: int) -> None:

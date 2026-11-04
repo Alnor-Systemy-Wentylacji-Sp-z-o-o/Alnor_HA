@@ -1,18 +1,16 @@
 set_operating_mode:
-  name: Wybierz tryb pracy
-  description: Wybierz tryb pracy rekuperatora z zachowaniem podtrzymania wybranej wartości podczas oczekiwania na odczyt.
   target:
     entity:
       integration: alnor_brdg_discovery
       domain: fan
   fields:
     mode:
-      name: Tryb
       required: true
       selector:
         select:
+          translation_key: operating_mode
           options:
-            - off
+            - "off"
             - away
             - low
             - medium
@@ -21,24 +19,21 @@ set_operating_mode:
             - boost
 
 set_timed_mode:
-  name: Uruchom bieg czasowy
-  description: "Medium/High: czas w minutach (1–1080). Low: surowa wartość rejestru (1–255); jednostka wymaga potwierdzenia."
   target:
     entity:
       integration: alnor_brdg_discovery
       domain: fan
   fields:
     mode:
-      name: Bieg
       required: true
       selector:
         select:
+          translation_key: timed_mode
           options:
             - low
             - medium
             - high
     duration:
-      name: Czas
       required: true
       selector:
         number:
@@ -48,24 +43,21 @@ set_timed_mode:
           mode: box
 
 set_timed_speed:
-  name: Uruchom bieg czasowy przez wybór trybu
-  description: "Medium/High: czas w minutach (1–1080). Low: surowa wartość rejestru (1–255); jednostka wymaga potwierdzenia."
   target:
     entity:
       integration: alnor_brdg_discovery
       domain: select
   fields:
     mode:
-      name: Bieg
       required: true
       selector:
         select:
+          translation_key: timed_mode
           options:
             - low
             - medium
             - high
     duration:
-      name: Czas
       required: true
       selector:
         number:

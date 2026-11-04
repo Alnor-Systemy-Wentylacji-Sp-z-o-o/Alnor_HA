@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import asyncio
-import voluptuous as vol
 
 from homeassistant.components.select import SelectEntity
 from homeassistant.config_entries import ConfigEntry
@@ -11,7 +10,6 @@ from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers.entity import EntityCategory
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
-from homeassistant.helpers import entity_platform
 
 from .const import BINDING_PRODUCTS, DOMAIN
 from .coordinator import AlnorCoordinator
@@ -30,12 +28,6 @@ async def async_setup_entry(
 ) -> None:
     """Set up Alnor select entities."""
     coordinator: AlnorCoordinator = entry.runtime_data
-    entity_platform.async_get_current_platform().async_register_entity_service(
-        "set_timed_speed",
-        {vol.Required("mode"): vol.In(["low", "medium", "high"]),
-         vol.Required("duration"): vol.All(vol.Coerce(float), vol.In(range(1, 1081)), vol.Coerce(int))},
-        "async_set_timed_speed",
-    )
     entities: list[SelectEntity] = [
         AlnorBindingModelSelect(coordinator),
         AlnorBindingUidSelect(coordinator),

@@ -383,6 +383,30 @@
     },
     "recuperator_pairing_active": {
       "message": "Wyłącz rekuperator z trybu parowania lub wyłącz zasilanie rekuperatora"
+    },
+    "invalid_vmd_target": {
+      "message": "Wybrane urządzenie nie jest obsługiwanym rekuperatorem."
+    },
+    "invalid_timed_duration": {
+      "message": "Wybierz liczbę całkowitą 1–255 dla biegu niskiego (surowa wartość rejestru; jednostka niepotwierdzona) lub 1–1080 minut dla średniego/wysokiego."
+    },
+    "unsupported_action_target": {
+      "message": "Dla tej akcji wybierz encję trybu pracy rekuperatora."
+    },
+    "update_already_in_progress": {
+      "message": "Aktualizacja firmware jest już w toku."
+    },
+    "unsupported_update_request": {
+      "message": "Wybrana wersja firmware lub opcja kopii zapasowej nie jest obsługiwana."
+    },
+    "update_not_available": {
+      "message": "Brak obsługiwanej aktualizacji firmware dla tej bramki."
+    },
+    "firmware_update_timeout": {
+      "message": "Nie potwierdzono docelowej wersji firmware w wyznaczonym czasie. Sprawdź zainstalowaną wersję przed ponowieniem."
+    },
+    "firmware_update_failed": {
+      "message": "Nie udało się zakończyć aktualizacji firmware. Sprawdź połączenie z bramką i diagnostykę przed ponowieniem."
     }
   },
   "issues": {
@@ -393,6 +417,61 @@
     "invalid_rf_identity": {
       "title": "Nieprawidłowa tożsamość urządzenia RF",
       "description": "Urządzenie widoczne obecnie pod UID {uid} zgłasza nieprawidłowy adres RF {rf_address}. Nie można nadać mu stabilnej tożsamości w Home Assistant. Sprawdź wiązanie i oprogramowanie urządzenia."
+    }
+  },
+  "selector": {
+    "operating_mode": {
+      "options": {
+        "off": "Wyłączony",
+        "away": "Away",
+        "low": "Niski",
+        "medium": "Średni",
+        "high": "Wysoki",
+        "auto": "Auto",
+        "boost": "Boost"
+      }
+    },
+    "timed_mode": {
+      "options": {
+        "low": "Niski",
+        "medium": "Średni",
+        "high": "Wysoki"
+      }
+    }
+  },
+  "services": {
+    "set_operating_mode": {
+      "name": "Wybierz tryb pracy",
+      "description": "Wybierz tryb pracy rekuperatora.",
+      "fields": {
+        "mode": {
+          "name": "Tryb"
+        }
+      }
+    },
+    "set_timed_mode": {
+      "name": "Uruchom bieg czasowy",
+      "description": "Średni/wysoki: 1–1080 minut. Niski: surowa wartość 1–255, jednostka wymaga potwierdzenia.",
+      "fields": {
+        "mode": {
+          "name": "Bieg"
+        },
+        "duration": {
+          "name": "Czas / wartość rejestru"
+        }
+      }
+    },
+    "set_timed_speed": {
+      "name": "Uruchom bieg czasowy przez wybór trybu",
+      "description": "Średni/wysoki: 1–1080 minut. Niski: surowa wartość 1–255, jednostka wymaga potwierdzenia.",
+      "fields": {
+        "mode": {
+          "name": "Bieg"
+        },
+        "duration": {
+          "name": "Czas / wartość rejestru"
+        }
+      }
     }
   }
 }

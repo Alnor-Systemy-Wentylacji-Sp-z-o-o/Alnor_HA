@@ -1,8 +1,6 @@
 rules:
   # Bronze
-  action-setup:
-    status: exempt
-    comment: This integration does not register custom actions.
+  action-setup: done
   appropriate-polling: done
   brands: done
   common-modules: done
@@ -14,8 +12,8 @@ rules:
     status: todo
     comment: The Modbus protocol client still needs to be published as a public, versioned PyPI package.
   docs-actions:
-    status: exempt
-    comment: This integration does not register custom actions.
+    status: todo
+    comment: Actions are documented locally; home-assistant.io documentation is still pending.
   docs-conditions:
     status: exempt
     comment: This integration does not provide custom conditions.
@@ -105,10 +103,8 @@ rules:
   # Platinum
   async-dependency:
     status: todo
-    comment: A public asynchronous pyalnor dependency must first be extracted and published.
-  inject-websession:
-    status: exempt
-    comment: The local Modbus TCP protocol does not use HTTP.
+    comment: The extracted asynchronous pyalnor dependency still requires publication.
+  inject-websession: done
   strict-typing:
     status: todo
     comment: Strict typing must be verified in the Home Assistant Core development environment.

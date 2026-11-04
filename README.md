@@ -226,3 +226,48 @@ restart HA, then add **Alnor Frontend** in Devices & services. Reload browser/ap
 clients after migration. Install the companion once for all gateways.
 The primary integration works independently with native entities and actions.
 See [frontend/README.md](frontend/README.md) for installation and removal details.
+
+## Custom actions and translations (1.9.55)
+
+Actions are registered when the integration is set up, independently of whether
+any gateway entry is loaded. Existing action IDs and payloads are preserved:
+
+| Action | Target | Fields |
+| --- | --- | --- |
+| `alnor_brdg_discovery.set_operating_mode` | VMD `fan` | `mode`: off, away, low, medium, high, auto, boost |
+| `alnor_brdg_discovery.set_timed_mode` | VMD `fan` | `mode`: low, medium, high; `duration`: integer |
+| `alnor_brdg_discovery.set_timed_speed` | Requested-mode `select` | Same timed fields; compatibility action used by the frontend |
+
+For timed Low, duration is a raw register value from 1 to 255; its unit still
+needs hardware confirmation. Medium/High use 1–1080 minutes. Fractions, booleans,
+non-finite values and values outside these limits are rejected. No timer write
+sequence or 45-second optimistic manual-mode behavior was changed.
+
+When targeting a device or area with `set_timed_speed`, only operating-mode
+select entities are called. Explicitly targeting unrelated selectors (such as
+bypass or binding UID) raises a translated validation error before writes.
+All target/permission resolution is delegated to Home Assistant's entity-action
+helpers. Runtime action behavior still requires the later full HA test stage.
+
+```yaml
+action: alnor_brdg_discovery.set_timed_mode
+target:
+  entity_id: fan.rekuperator_wentylacja
+data:
+  mode: medium
+  duration: 30
+```
+
+Action names, fields, selector labels and action errors are translated through
+`strings.json` and English/Polish translation files. Library error details remain
+in local logs and structured diagnostic fields rather than untranslated action
+error messages. Firmware updates still require an explicit user action.
+
+### Diagnostics privacy
+
+Downloads redact the config-entry title, host/MAC/RF identifiers, configured URLs,
+release text, free-form errors and update-history messages. RF-keyed cache/map
+rows receive distinct anonymous labels, preserving their count and UID assignments.
+Numeric readings, firmware versions, timestamps and structured update exception
+codes/register context remain available. Diagnostics work even if setup did not
+finish and do not modify runtime state or perform network requests.

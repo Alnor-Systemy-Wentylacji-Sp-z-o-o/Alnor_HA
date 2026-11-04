@@ -8,11 +8,13 @@ root = Path(__file__).resolve().parents[1]
 tree = ast.parse((root / 'coordinator.py').read_text(encoding='utf-8'))
 method = next(n for n in ast.walk(tree) if isinstance(n, ast.AsyncFunctionDef) and n.name == 'async_set_vmd_mode')
 class ValidationError(Exception):
-    pass
+    def __init__(self, *args, **kwargs):
+        self.translation_key = kwargs.get("translation_key")
+        super().__init__(*args)
 import sys
 sys.path.insert(0, str(root))
 from pyalnor import AlnorDeviceApi
-scope = {'asyncio': asyncio, 'ServiceValidationError': ValidationError}
+scope = {'DOMAIN':'alnor_brdg_discovery', 'asyncio': asyncio, 'ServiceValidationError': ValidationError}
 exec(compile(ast.Module(body=[method], type_ignores=[]), 'coordinator.py', 'exec'), scope)
 
 async def main():
