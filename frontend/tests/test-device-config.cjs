@@ -26,7 +26,7 @@ const {chromium} = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
       host.shadowRoot.getElementById('diag').entities = [{platform:'alnor_brdg_discovery',entity_category:'diagnostic'}];
       host.shadowRoot.getElementById('other').entities = [{platform:'other',entity_category:'config'}];
     });
-    const script = path.join(__dirname, '../custom_components/alnor_frontend/frontend/alnor-device-config.js');
+    const script = path.join(__dirname, '../assets/alnor-device-config.js');
     await page.addScriptTag({path:script});
     await page.evaluate(() => host.updated(new Map()));
     const replacement = page.locator('ha-card[data-alnor-config]');

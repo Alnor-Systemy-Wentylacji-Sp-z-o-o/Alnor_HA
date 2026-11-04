@@ -1,15 +1,15 @@
-"""Optional UI companion. No gateway transport or backend Python imports."""
+"""Bundled UI adapter for the custom Alnor integration; no gateway transport."""
 from __future__ import annotations
 
 from pathlib import Path
 from homeassistant.components.frontend import (
-    add_extra_js_url, remove_extra_js_url, async_register_built_in_panel, async_remove_panel,
+    add_extra_js_url, remove_extra_js_url, async_remove_panel,
 )
+from homeassistant.components import panel_custom
 from homeassistant.components.http import StaticPathConfig
-from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 
-from .const import DOMAIN, VERSION, CONF_UI_EXTENSIONS, STATIC_URL, STATIC_REGISTERED
+from .const import DOMAIN, VERSION, STATIC_URL, STATIC_REGISTERED
 
 
 def _remove_resources(hass: HomeAssistant, resources: dict) -> None:
@@ -19,16 +19,16 @@ def _remove_resources(hass: HomeAssistant, resources: dict) -> None:
         remove_extra_js_url(hass, url, es5=False)
 
 
-async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+async def async_setup_frontend(hass: HomeAssistant, *, enable_extensions: bool = True) -> bool:
     """Register one UI for all gateways; roll back partially registered resources."""
     if DOMAIN in hass.data:
-        return False
+        return True
     if not hass.data.get(STATIC_REGISTERED):
         await hass.http.async_register_static_paths([
-            StaticPathConfig(STATIC_URL, str(Path(__file__).parent / "frontend"), True)
+            StaticPathConfig(STATIC_URL, str(Path(__file__).parent / "assets"), True)
         ])
         # HA has no static-path unregister API. Reuse on reload; routes disappear
-        # on HA restart if this companion is removed. They serve assets only.
+        # on HA restart if the integration is removed. They serve assets only.
         hass.data[STATIC_REGISTERED] = True
     resources = {"panels": [], "modules": []}
     try:
@@ -36,15 +36,13 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             ("alnor-binding", "alnor-binding-panel", None, None, True),
             ("alnor-ventilation", "alnor-ventilation-panel", "Alnor wentylacja", "mdi:hvac", False),
         ):
-            async_register_built_in_panel(
-                hass=hass, component_name="custom", frontend_url_path=path,
+            await panel_custom.async_register_panel(
+                hass=hass, frontend_url_path=path, webcomponent_name=element,
                 sidebar_title=title, sidebar_icon=icon, require_admin=admin,
-                show_in_sidebar=title is not None,
-                config={"_panel_custom": {"name": element,
-                    "module_url": f"{STATIC_URL}/{element}.js?v={VERSION}"}},
+                module_url=f"{STATIC_URL}/{element}.js?v={VERSION}",
             )
             resources["panels"].append(path)
-        if entry.data.get(CONF_UI_EXTENSIONS, True):
+        if enable_extensions:
             for name in ("alnor-device-config", "alnor-fan-controls"):
                 url = f"{STATIC_URL}/{name}.js?v={VERSION}"
                 add_extra_js_url(hass, url, es5=False)
@@ -56,7 +54,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     return True
 
 
-async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+async def async_unload_frontend(hass: HomeAssistant) -> bool:
     """Remove panels and resource registrations without unloading the backend."""
     resources = hass.data.pop(DOMAIN, None)
     if resources is not None:

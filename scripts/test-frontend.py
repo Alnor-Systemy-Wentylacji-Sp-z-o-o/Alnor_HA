@@ -1,4 +1,4 @@
-"""Run the optional frontend companion's lifecycle contracts."""
+"""Run the bundled frontend's lifecycle contracts."""
 import asyncio  # Keep the integration's select.py from shadowing stdlib select.
 from pathlib import Path
 import unittest

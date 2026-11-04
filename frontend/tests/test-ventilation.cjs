@@ -5,7 +5,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 let Panel;
 let refresh;
-vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../custom_components/alnor_frontend/frontend/alnor-ventilation-panel.js'), 'utf8'), {
+vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../assets/alnor-ventilation-panel.js'), 'utf8'), {
   HTMLElement: class { attachShadow() {} },
   customElements: { get() {}, define(name, cls) { Panel = cls; } },
   setInterval(fn) { refresh = fn; return 1; },

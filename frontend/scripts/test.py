@@ -1,4 +1,4 @@
-"""Test companion lifecycle without importing the device integration."""
+"""Test bundled frontend lifecycle without importing the device integration."""
 import unittest
 from pathlib import Path
 suite = unittest.TestLoader().discover(str(Path(__file__).resolve().parents[1] / "tests"))

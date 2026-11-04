@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from urllib.parse import quote
+
 from homeassistant.helpers.device_registry import CONNECTION_NETWORK_MAC, DeviceInfo
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
@@ -33,7 +35,7 @@ class AlnorHubEntity(CoordinatorEntity[AlnorCoordinator]):
             name=f"Alnor BRDG ({self.coordinator.host})",
             manufacturer="Alnor",
             model="BRDG-02EM23",
-            configuration_url=None,
+            configuration_url=f"homeassistant://alnor-binding?gateway={quote(identity, safe='')}",
             sw_version=(
                 str(firmware_version) if firmware_version is not None else None
             ),

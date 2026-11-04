@@ -1,33 +1,46 @@
-"""Keep optional UI out of the device integration and protocol package."""
+"""Keep UI implementation separate while the custom integration loads it automatically."""
 import ast
 import json
 from pathlib import Path
 import unittest
 ROOT = Path(__file__).resolve().parents[1]
-COMPONENT = ROOT / "frontend" / "custom_components" / "alnor_frontend"
+FRONTEND = ROOT / "frontend"
 
 class FrontendBoundaryTests(unittest.TestCase):
-    def test_backend_has_no_frontend_registration_or_navigation(self):
+    def test_one_integration_loads_ui_once_during_setup(self):
         manifest = json.loads((ROOT / "manifest.json").read_text(encoding="utf-8"))
-        self.assertNotIn('frontend', manifest.get('dependencies', []))
-        self.assertFalse((ROOT / "frontend.py").exists())
-        for path in ROOT.glob('*.py'):
-            source = path.read_text(encoding="utf-8")
-            self.assertNotIn('alnor-binding', source, path.name)
-            self.assertNotIn('alnor_mode_controls', source, path.name)
-            for node in ast.walk(ast.parse(source)):
-                if isinstance(node, ast.ImportFrom):
-                    self.assertNotIn(node.module, ('frontend', 'homeassistant.components.frontend'), path.name)
+        self.assertIn('frontend', manifest['dependencies'])
+        source=(ROOT/'__init__.py').read_text(encoding='utf-8')
+        tree=ast.parse(source)
+        setup=next(n for n in tree.body if isinstance(n,ast.AsyncFunctionDef) and n.name=='async_setup')
+        names=[n.func.id for n in ast.walk(setup) if isinstance(n,ast.Call) and isinstance(n.func,ast.Name)]
+        self.assertEqual(names.count('async_setup_frontend'),1)
+        self.assertIn('async_register_actions',names)
+        self.assertFalse((FRONTEND/'custom_components').exists())
+        self.assertFalse((FRONTEND/'config_flow.py').exists())
 
-    def test_companion_has_own_manifest_assets_and_no_backend_imports(self):
-        manifest = json.loads((COMPONENT / "manifest.json").read_text(encoding="utf-8"))
-        self.assertEqual(manifest['domain'], 'alnor_frontend')
-        for path in COMPONENT.glob('*.py'):
-            for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
-                if isinstance(node, ast.ImportFrom):
-                    self.assertLessEqual(node.level, 1)
-                    self.assertFalse((node.module or '').startswith(('pyalnor', 'custom_components.alnor_brdg_discovery')))
-        for name in ('alnor-binding-panel', 'alnor-ventilation-panel', 'alnor-fan-controls', 'alnor-device-config'):
-            self.assertTrue((COMPONENT / 'frontend' / (name + '.js')).is_file())
-        for image in ('Rekuperator.gif', 'CO2_Nadtynkowy.gif', 'CO2_Nadtynkowy_2.gif', 'slimair.png'):
-            self.assertTrue((COMPONENT / 'frontend' / 'images' / image).is_file())
+    def test_ui_adapter_does_not_contain_device_transport(self):
+        for path in FRONTEND.glob('*.py'):
+            for node in ast.walk(ast.parse(path.read_text(encoding='utf-8'))):
+                if isinstance(node,ast.ImportFrom):
+                    self.assertLessEqual(node.level,1)
+                    self.assertFalse((node.module or '').startswith(('pyalnor','coordinator','modbus_client')))
+        for name in ('alnor-binding-panel','alnor-ventilation-panel','alnor-fan-controls','alnor-device-config'):
+            self.assertTrue((FRONTEND/'assets'/(name+'.js')).is_file())
+        for image in ('Rekuperator.gif','CO2_Nadtynkowy.gif','CO2_Nadtynkowy_2.gif','slimair.png'):
+            self.assertTrue((FRONTEND/'assets/images'/image).is_file())
+
+    def test_native_device_link_opens_the_same_gateway_wizard(self):
+        # Execute the actual metadata property with minimal adapter dependencies.
+        tree=ast.parse((ROOT/'entity.py').read_text(encoding='utf-8'))
+        hub=next(n for n in tree.body if isinstance(n,ast.ClassDef) and n.name=='AlnorHubEntity')
+        method=next(n for n in hub.body if isinstance(n,ast.FunctionDef) and n.name=='device_info')
+        method.decorator_list=[]
+        from types import SimpleNamespace
+        from urllib.parse import quote
+        scope={'DeviceInfo':dict,'DOMAIN':'alnor_brdg_discovery','CONNECTION_NETWORK_MAC':'mac','quote':quote}
+        exec(compile(ast.Module(body=[method],type_ignores=[]),'entity.py','exec'),scope)
+        obj=SimpleNamespace(coordinator=SimpleNamespace(gateway_identity='aa bb&cc',host='test',mac='aa:bb',data={'hub':{'firmware_version':53}}))
+        info=scope['device_info'](obj)
+        self.assertEqual(info['configuration_url'],'homeassistant://alnor-binding?gateway=aa%20bb%26cc')
+        self.assertEqual(info['sw_version'],'53')

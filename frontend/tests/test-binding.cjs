@@ -7,7 +7,7 @@ let Panel;
 let now = 100000;
 let timer;
 const nodes = {};
-vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../custom_components/alnor_frontend/frontend/alnor-binding-panel.js'), 'utf8'), {
+vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../assets/alnor-binding-panel.js'), 'utf8'), {
   Date: {now: () => now},
   setTimeout: callback => {timer = callback; return 1;},
   clearTimeout: () => {timer = undefined;},

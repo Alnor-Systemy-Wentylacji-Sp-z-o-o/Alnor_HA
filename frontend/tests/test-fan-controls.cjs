@@ -29,7 +29,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
       }};
       document.body.append(host);
     });
-    const script = path.join(__dirname, '../custom_components/alnor_frontend/frontend/alnor-fan-controls.js');
+    const script = path.join(__dirname, '../assets/alnor-fan-controls.js');
     await page.addScriptTag({path:script});
     await page.evaluate(() => host.updated(new Map()));
     const bar = page.locator('alnor-fan-mode-bar');

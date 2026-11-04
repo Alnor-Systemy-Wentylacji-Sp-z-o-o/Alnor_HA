@@ -24,6 +24,7 @@ from .const import (
 )
 from .coordinator import AlnorCoordinator
 from .services import async_register_actions
+from .frontend import async_setup_frontend
 from .scanner import (
     DiscoveredGateway,
     find_brdg_by_mac,
@@ -37,6 +38,7 @@ _LOGGER = logging.getLogger(__name__)
 async def async_setup(hass: HomeAssistant, config: dict) -> bool:
     """Register actions independently of the state of config entries."""
     async_register_actions(hass)
+    await async_setup_frontend(hass)
     return True
 
 

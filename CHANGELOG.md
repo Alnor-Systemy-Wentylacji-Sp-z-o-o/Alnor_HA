@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.9.57
+
+- Register custom panels through panel_custom.async_register_panel, following the official KNX integration pattern instead of assembling panel configuration manually.
+- Add a standard BRDG configuration URL to the gateway-specific binding wizard, independent of DOM overrides. Preserve the current single-install custom UI.
+- Document KNX, ZHA and Z-Wave JS frontend precedents and distinguish native integration-specific frontend features from custom DOM overrides; no Core approval is implied.
+
+## 1.9.56
+
+- Restore a single-install custom integration: the bundled frontend adapter automatically registers visualization, binding wizard/GIFs and device/fan controls when Alnor starts.
+- Keep UI code in its own frontend package while removing the separate frontend config flow and component manifest. Preserve action IDs, UI routes and registry-based ownership checks.
+- Add a single installation archive containing the integration, library and frontend assets. Update lifecycle tests, asset paths and migration documentation.
+
 ## 1.9.55
 
 - Register the three existing entity actions once in async_setup using HA platform helpers; keep IDs/payloads compatible and correctly route timed select actions for device/area targets.
