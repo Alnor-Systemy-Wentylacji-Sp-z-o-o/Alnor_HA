@@ -58,8 +58,6 @@ class AlnorModbusClient:
         response = await asyncio.wait_for(
             reader.readexactly(length - 1), timeout=self.timeout
         )
-        if not response:
-            raise AlnorProtocolError("Empty Modbus response")
         if response[0] == (function | 0x80):
             code = response[1] if len(response) > 1 else -1
             address = int.from_bytes(payload[:2], "big")
@@ -206,12 +204,12 @@ class AlnorModbusClient:
         self, unit_id: int, address: int, values: list[int]
     ) -> None:
         """Write consecutive holding registers using function 16."""
-        self._validate_range(unit_id, address, len(values), 123)
         if not values:
             raise AlnorValidationError("At least one register value is required")
         if len(values) > 123:
             raise AlnorValidationError("A Modbus request can write at most 123 registers")
-        if any(not 0 <= value <= 0xFFFF for value in values):
+        self._validate_range(unit_id, address, len(values), 123)
+        if any(type(value) is not int or not 0 <= value <= 0xFFFF for value in values):
             raise AlnorValidationError("Register values must be between 0 and 65535")
 
         async with self._lock:
@@ -279,8 +277,9 @@ class AlnorModbusClient:
                         reader, writer, unit_id, REG_SETTING_READ_VALUE, 10
                     )
                     elapsed = loop.time() - started
-                    data_type = (last[8] & 0xFF) if len(last) >= 9 else 0
-                    setting_count = last[9] if len(last) >= 10 else 0
+                    # _read_holding_locked validated exactly ten registers.
+                    data_type = last[8] & 0xFF
+                    setting_count = last[9]
                     mailbox_valid = bool(data_type and setting_count)
 
                     if expected_data_type is not None:

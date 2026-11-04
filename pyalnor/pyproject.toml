@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "pyalnor"
-version = "0.1.0.dev5"
+version = "0.1.0.dev6"
 description = "Asynchronous Modbus TCP client for Alnor BRDG gateways"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -24,3 +24,16 @@ include-package-data = false
 
 [tool.setuptools.package-dir]
 pyalnor = "."
+
+[project.optional-dependencies]
+test = ["coverage>=7.10,<8"]
+
+[tool.coverage.run]
+branch = true
+source = ["pyalnor"]
+omit = ["*/tests/*", "*/scripts/*", "*/build/*"]
+
+[tool.coverage.report]
+fail_under = 100
+show_missing = true
+precision = 2

@@ -8,9 +8,10 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.13'
-      - run: python -I -m pip install 'aiohttp>=3.9,<4'
+      - run: python -I -m pip install 'aiohttp>=3.9,<4' 'coverage>=7.10,<8'
       - run: python scripts/validate.py
       - run: python scripts/test-library.py
+      - run: python scripts/measure-library-coverage.py
       - run: python -I -m pip install build
       - run: python -I -m build pyalnor
       - run: python scripts/check-library-wheel.py

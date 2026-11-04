@@ -1,7 +1,7 @@
 # pyalnor — pierwszy etap wydzielenia biblioteki
 
 Samodzielny klient asynchroniczny, bez zależności od Home Assistant.
-Wersja robocza: `0.1.0.dev5`. Obsługa źródeł firmware korzysta z `aiohttp`.
+Wersja robocza: `0.1.0.dev6`. Obsługa źródeł firmware korzysta z `aiohttp`.
 
 ## Zakres
 
@@ -133,3 +133,10 @@ się w `pyalnor/API.md`. Zachowano dotychczasowe importy wyjątków oraz obsług
 `ValueError` w adapterze aktualizacji. Komunikaty wyjątków są diagnostyczne;
 kod powinien używać typów i pól wyjątków. Testy obejmują anulowanie, walidację
 bez połączenia, przyczynę błędu sieci i kontekst odrzucenia Modbus.
+
+## Pokrycie testów — 1.9.53
+
+Samodzielne testy biblioteki pokrywają 100% wykonywalnych linii i rozgałęzień.
+Pomiar: `python scripts/measure-library-coverage.py`; skrypt pilnuje progu 100%.
+Szczegóły: `reports/COVERAGE_LIBRARY.md`. Wynik sprawdzono też na wheel
+zainstalowanym poza repozytorium. Testy sprzętowe są osobnym krokiem.

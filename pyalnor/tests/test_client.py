@@ -87,7 +87,7 @@ class ClientTests(unittest.IsolatedAsyncioTestCase):
         self.assertFalse(await probe_brdg("127.0.0.1", self.port))
 
     async def test_invalid_values_do_not_connect(self):
-        for values in ([], [-1], [65536], [0] * 124):
+        for values in ([], [-1], [65536], [1.5], [0] * 124):
             with self.assertRaises(ValueError):
                 await self.client.write_registers(1, 46001, values)
         self.assertEqual(self.requests, [])

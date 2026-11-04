@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0.dev6
+
+- Cover 100% of statements and branches with standalone tests; enforce the threshold in CI.
+- Test RF mailbox wire transactions, stale replies/statuses, timeouts, partial frames, cancellation, serialization and firmware source/install failures.
+- Remove unreachable stream checks and duplicate mailbox guards; validate FC16 integer values before opening a connection.
+
 ## 0.1.0.dev5
 
 - Define public exports and a shared exception hierarchy with compatible legacy imports.

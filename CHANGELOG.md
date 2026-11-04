@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.9.53
+
+- Expand standalone library tests to cover all executable statements and branches, including real local TCP/RF mailbox failures, serialization and firmware HTTP edge cases.
+- Enforce 100% statement and branch coverage in CI. Remove an unreachable readexactly empty-result check and redundant mailbox length guards; retain transport length validation.
+- Keep specific write validation reachable and reject non-integer FC16 register values before connecting (pyalnor 0.1.0.dev6).
+
 ## 1.9.52
 
 - Define pyalnor 0.1.0.dev5 public API and exception hierarchy, retaining existing HA exception compatibility.

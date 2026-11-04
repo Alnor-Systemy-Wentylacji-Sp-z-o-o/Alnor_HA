@@ -1,7 +1,7 @@
 # pyalnor
 
 Asynchronous Modbus TCP library for Alnor BRDG gateways, independent of Home Assistant.
-Development version: **0.1.0.dev5**. Python 3.11 or newer; HTTP release discovery uses aiohttp.
+Development version: **0.1.0.dev6**. Python 3.11 or newer; HTTP release discovery uses aiohttp.
 
 ## Install and test
 
@@ -53,3 +53,16 @@ repository, polish the public API/errors, then configure releases. The classifie
 `Private :: Do Not Upload` intentionally prevents premature publication.
 
 See [API.md](API.md) for public entry points, exception fields, callback ownership and retry semantics.
+
+## Coverage
+
+```sh
+python -m pip install ".[test]"
+python -m coverage run scripts/test.py
+python -m coverage report
+python -m coverage html
+```
+
+Run from this directory after installing the library. CI requires 100% of executable
+statements and branches. Tests use local TCP/HTTP peers and controlled clocks or
+transport failures; this does not replace hardware validation.

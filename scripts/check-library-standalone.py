@@ -6,7 +6,7 @@ import tarfile
 from tempfile import TemporaryDirectory
 
 DIST = Path(__file__).resolve().parents[1] / "pyalnor" / "dist"
-VERSION = "0.1.0.dev5"
+VERSION = "0.1.0.dev6"
 wheel = DIST / f"pyalnor-{VERSION}-py3-none-any.whl"
 with TemporaryDirectory(prefix="pyalnor-standalone-") as temporary:
     folder = Path(temporary)
@@ -18,11 +18,27 @@ with TemporaryDirectory(prefix="pyalnor-standalone-") as temporary:
                     "--no-deps", "--target", str(installed), str(wheel)],
                    cwd=folder, check=True)
     subprocess.run([sys.executable, "-I", "-c", """
-import sys, runpy
+import sys, runpy, json
+from pathlib import Path
+import coverage
 sys.path.insert(0, sys.argv[1])
+cov = coverage.Coverage(branch=True, data_file=None,
+    include=[str(p) for p in (Path(sys.argv[1]) / 'pyalnor').glob('*.py')])
+cov.start()
 import pyalnor
 assert pyalnor.__file__.startswith(sys.argv[1]), pyalnor.__file__
 assert 'homeassistant' not in sys.modules
-runpy.run_path(sys.argv[2], run_name='__main__')
+try:
+    runpy.run_path(sys.argv[2], run_name='__main__')
+except SystemExit as result:
+    if result.code:
+        raise
+finally:
+    cov.stop()
+cov.report(show_missing=True)
+report = Path(sys.argv[1]).parent / 'coverage.json'
+cov.json_report(outfile=str(report))
+totals = json.loads(report.read_text(encoding='utf-8'))['totals']
+assert totals['missing_lines'] == 0 and totals['missing_branches'] == 0, totals
 """, str(installed), str(project / "scripts" / "test.py")], cwd=folder, check=True)
 print("Standalone wheel + source-distribution tests without integration: OK")
