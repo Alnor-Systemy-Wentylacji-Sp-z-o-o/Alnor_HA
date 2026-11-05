@@ -75,6 +75,9 @@
           "firmware_manifest_url": "Publiczny adres HTTP/HTTPS: bezpośredni plik brdg_02em23_vNN.bin, stały link przekierowujący do najnowszego pliku, katalog z listą plików .bin albo dotychczasowy JSON/tekst. Z nazwy pliku odczytywana jest liczba po literze v."
         }
       }
+    },
+    "error": {
+      "invalid_firmware_url": "Wpisz prawidłowy adres HTTP lub HTTPS źródła firmware albo pozostaw pole puste."
     }
   },
   "entity": {

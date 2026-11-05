@@ -45,7 +45,10 @@ def _optional_http_url(value: Any) -> str:
     url = str(value or "").strip()
     if not url:
         return ""
-    parsed = urlparse(url)
+    try:
+        parsed = urlparse(url)
+    except ValueError as err:
+        raise vol.Invalid("URL must use HTTP or HTTPS") from err
     if parsed.scheme not in {"http", "https"} or not parsed.netloc:
         raise vol.Invalid("URL must use HTTP or HTTPS")
     return url
@@ -318,10 +321,19 @@ class AlnorOptionsFlow(config_entries.OptionsFlow):
 
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> FlowResult:
         """Manage integration options."""
+        errors: dict[str, str] = {}
         if user_input is not None:
-            return self.async_create_entry(title="", data=user_input)
+            data = dict(user_input)
+            try:
+                data[CONF_FIRMWARE_MANIFEST_URL] = _optional_http_url(
+                    data.get(CONF_FIRMWARE_MANIFEST_URL, "")
+                )
+            except vol.Invalid:
+                errors[CONF_FIRMWARE_MANIFEST_URL] = "invalid_firmware_url"
+            else:
+                return self.async_create_entry(title="", data=data)
 
-        options = self.config_entry.options
+        options = self.config_entry.options if user_input is None else user_input
         return self.async_show_form(
             step_id="init",
             data_schema=vol.Schema(
@@ -362,7 +374,8 @@ class AlnorOptionsFlow(config_entries.OptionsFlow):
                     vol.Optional(
                         CONF_FIRMWARE_MANIFEST_URL,
                         default=options.get(CONF_FIRMWARE_MANIFEST_URL, ""),
-                    ): _optional_http_url,
+                    ): str,
                 }
             ),
+            errors=errors,
         )

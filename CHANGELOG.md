@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.9.59
+
+- Fix the communication options dialog returning HTTP 500: use a serializable string field and validate/normalize the firmware URL on submission instead of putting a custom callable in the form schema.
+- Show translated URL validation errors next to the field and retain entered values after an error.
+- Add real voluptuous-serialize regression tests for default/stored forms, saving, invalid URLs and numeric limits.
+
 ## 1.9.58
 
 - Style the visualization header binding link as a button matching Edit layout, retaining native link navigation.

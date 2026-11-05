@@ -75,6 +75,9 @@
           "firmware_manifest_url": "Public HTTP/HTTPS URL of a direct brdg_02em23_vNN.bin file, a stable URL redirecting to the latest file, a directory listing containing .bin files, or the existing JSON/text format. The number after v is used as the version."
         }
       }
+    },
+    "error": {
+      "invalid_firmware_url": "Enter a valid HTTP or HTTPS firmware source URL, or leave the field empty."
     }
   },
   "entity": {
