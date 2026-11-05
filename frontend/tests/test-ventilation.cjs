@@ -137,13 +137,27 @@ vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../assets/alnor-ventila
   assert.doesNotMatch(panel.shadowRoot.innerHTML, /data-timed-start disabled/);
   assert.match(panel.shadowRoot.innerHTML, /12 min/);
   assert.match(panel.shadowRoot.innerHTML, /Średni czasowy/);
-  assert.doesNotMatch(panel.shadowRoot.innerHTML, /data-mode="medium" class="active"/);
+  assert.match(panel.shadowRoot.innerHTML, /data-mode="medium" class="active"/);
+  assert.match(panel.shadowRoot.innerHTML, /class="value timed-active">12 min/);
+  for (const [actual, base, label] of [['low_temporary','low','Niski czasowy'], ['medium_temporary','medium','Średni czasowy'], ['high_temporary','high','Wysoki czasowy']]) {
+    states['sensor.actual'].state = actual;
+    states['select.requested'].state = 'auto'; // Cached request must not hide timed feedback.
+    Panel.prototype._render.call(panel);
+    assert.ok(panel.shadowRoot.innerHTML.includes(`data-mode="${base}" class="active"`));
+    assert.ok(panel.shadowRoot.innerHTML.includes(`class="value timed-active">${label}`));
+    assert.doesNotMatch(panel.shadowRoot.innerHTML, /data-mode="auto" class="active"/);
+  }
+  states['sensor.remaining'].state = 'unavailable';
+  Panel.prototype._render.call(panel);
+  assert.doesNotMatch(panel.shadowRoot.innerHTML, /class="value timed-active">Brak odczytu/);
+  states['sensor.remaining'].state = '12';
   for (const mode of ['away', 'auto', 'boost', 'high']) {
     states['select.requested'].state = mode;
     states['sensor.actual'].state = mode;
     Panel.prototype._render.call(panel);
     assert.ok(panel.shadowRoot.innerHTML.includes(`data-mode="${mode}" class="active"`));
     assert.match(panel.shadowRoot.innerHTML, /Nieaktywny/);
+    assert.doesNotMatch(panel.shadowRoot.innerHTML, /class="value timed-active"/);
   }
   states['select.requested'].state = 'unavailable';
   Panel.prototype._render.call(panel);

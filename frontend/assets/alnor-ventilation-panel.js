@@ -488,9 +488,12 @@ class AlnorVentilationPanel extends HTMLElement {
     const modeId = this._entity(ENTITY_KEYS.requestedMode);
     const bypassId = this._entity(ENTITY_KEYS.bypassMode);
     const displayedMode = this._displayedMode();
+    const highlightedMode = ({low_temporary:"low", medium_temporary:"medium", high_temporary:"high"})[displayedMode] || displayedMode;
     const timed = this._timedDraft();
     const actualMode = this._validState(ENTITY_KEYS.actualMode);
     const isTimed = ["low_temporary", "medium_temporary", "high_temporary"].includes(actualMode);
+    const remaining = this._validState(ENTITY_KEYS.timerRemaining);
+    const activeTimer = isTimed && remaining !== null && Number.isFinite(Number(remaining)) && Number(remaining) > 0;
     const timedAvailable = modeId && ![undefined, "unknown", "unavailable"].includes(this._state(ENTITY_KEYS.requestedMode)?.state);
     const resetId = this._entity(ENTITY_KEYS.resetFilter);
     const rfError = this._state(ENTITY_KEYS.rfError)?.state === "on";
@@ -537,6 +540,7 @@ class AlnorVentilationPanel extends HTMLElement {
         .row { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:9px 0; border-bottom:1px solid var(--divider-color); }
         .row:last-child { border-bottom:0; }
         .value { font-weight:700; text-align:right; }
+        .value.timed-active { background:var(--primary-color); color:var(--text-primary-color,#fff); padding:5px 9px; border-radius:8px; }
         .alarm { color:var(--error-color); } .ok { color:var(--success-color); }
         .bypass-controls { display:grid; grid-template-columns:repeat(3,1fr); gap:9px; }
         .timed-controls { display:grid; gap:10px; }
@@ -619,10 +623,10 @@ class AlnorVentilationPanel extends HTMLElement {
           </div>
           </div>
           <div class="side">
-            <div class="card section"><h2>Tryb pracy</h2><div class="modes">${["off","away","low","medium","high","auto","boost"].map(mode => `<button data-mode="${mode}" class="${displayedMode===mode?'active':''}">${MODE_LABELS[mode]}</button>`).join('')}</div></div>
+            <div class="card section"><h2>Tryb pracy</h2><div class="modes">${["off","away","low","medium","high","auto","boost"].map(mode => `<button data-mode="${mode}" class="${highlightedMode===mode?'active':''}">${MODE_LABELS[mode]}</button>`).join('')}</div></div>
             <div class="card section"><h2>Tryb czasowy</h2>
-              <div class="row"><span>Aktualny tryb</span><span class="value">${this._displayMapped(ENTITY_KEYS.actualMode, MODE_LABELS)}</span></div>
-              <div class="row"><span>Pozostały czas</span><span class="value">${isTimed ? this._display(ENTITY_KEYS.timerRemaining, "Brak odczytu") : "Nieaktywny"}</span></div>
+              <div class="row"><span>Aktualny tryb</span><span class="value ${isTimed ? 'timed-active' : ''}">${this._displayMapped(ENTITY_KEYS.actualMode, MODE_LABELS)}</span></div>
+              <div class="row"><span>Pozostały czas</span><span class="value ${activeTimer ? 'timed-active' : ''}">${isTimed ? this._display(ENTITY_KEYS.timerRemaining, "Brak odczytu") : "Nieaktywny"}</span></div>
               <div class="timed-controls">
                 <label for="timed-mode">Bieg czasowy</label><select id="timed-mode" ${timed.busy ? "disabled" : ""}>${["low", "medium", "high"].map(mode => `<option value="${mode}" ${timed.mode === mode ? "selected" : ""}>${MODE_LABELS[mode]}</option>`).join("")}</select>
                 <label for="timed-duration">${timed.mode === "low" ? "Czas — wartość rejestru (1–255)" : "Czas w minutach (1–1080)"}</label>

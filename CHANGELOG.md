@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.9.60
+
+- Highlight the matching Low/Medium/High button during timed operation, retaining the timed-mode label. Highlight active timed feedback and a valid positive remaining-time reading in the timed card.
+- Clear timed highlights when a normal or special mode takes over; unavailable remaining time is not highlighted.
+
 ## 1.9.59
 
 - Fix the communication options dialog returning HTTP 500: use a serializable string field and validate/normalize the firmware URL on submission instead of putting a custom callable in the form schema.
