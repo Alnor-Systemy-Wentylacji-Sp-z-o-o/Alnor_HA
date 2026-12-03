@@ -280,14 +280,15 @@ class AlnorModbusClient:
                     # _read_holding_locked validated exactly ten registers.
                     data_type = last[8] & 0xFF
                     setting_count = last[9]
-                    mailbox_valid = bool(data_type and setting_count)
+                    # 0x00 is a valid UINT8 setting type (e.g. steering tag 145).
+                    mailbox_valid = bool(setting_count)
 
                     if expected_data_type is not None:
                         # A changed mailbox with the expected type is the requested
                         # response. If the new response is byte-for-byte identical
                         # to the baseline (for example tags 149 and 150 both equal
                         # 100%), wait a full RF response window before accepting it.
-                        if data_type == expected_data_type and (
+                        if mailbox_valid and data_type == expected_data_type and (
                             last != baseline or elapsed >= 10.0
                         ):
                             return last

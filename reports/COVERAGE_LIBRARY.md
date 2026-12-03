@@ -1,14 +1,14 @@
 # Pokrycie testami biblioteki pyalnor
 
-Pomiar: 2026-12-03; pyalnor 0.1.0.dev6; integracja 1.9.62; Python 3.12; coverage.py 7.17.1.
+Pomiar: 2026-12-03; pyalnor 0.1.0.dev6; integracja 1.9.64; Python 3.12; coverage.py 7.17.1.
 
 ## Wynik
 
-- 57 testów samodzielnej biblioteki: wszystkie przeszły.
-- 825/825 wykonywalnych linii: **100%**.
-- 258/258 rozgałęzień: **100%**.
+- 58 testów samodzielnej biblioteki: wszystkie przeszły.
+- 828/828 wykonywalnych linii: **100%**.
+- 260/260 rozgałęzień: **100%**.
 - 0 pominiętych linii i rozgałęzień; brak wykluczeń w kodzie produkcyjnym.
-- Dodatkowo 26 testów adaptera HA: wszystkie przeszły (83 testy łącznie).
+- Dodatkowo 27 testów adaptera HA: wszystkie przeszły (85 testów łącznie).
 - Ten sam wynik 100% potwierdzono na zainstalowanym wheel poza repozytorium, testami dostarczonymi w sdist.
 
 Zakres pomiaru: wszystkie 11 głównych modułów biblioteki. Testy, ich pomocnicze skrypty i kod integracji HA nie są wliczane do mianownika.
@@ -18,7 +18,7 @@ Zakres pomiaru: wszystkie 11 głównych modułów biblioteki. Testy, ich pomocni
 | __init__.py | 11/11 | 0/0 | 100% |
 | const.py | 36/36 | 0/0 | 100% |
 | decoding.py | 2/2 | 0/0 | 100% |
-| devices.py | 255/255 | 74/74 | 100% |
+| devices.py | 258/258 | 76/76 | 100% |
 | discovery.py | 14/14 | 0/0 | 100% |
 | exceptions.py | 20/20 | 0/0 | 100% |
 | firmware_manifest.py | 172/172 | 88/88 | 100% |

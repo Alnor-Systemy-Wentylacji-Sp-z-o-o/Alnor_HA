@@ -112,9 +112,10 @@ VMD_SENSORS: tuple[AlnorSensorEntityDescription, ...] = (
         translation_key="fan_steering_method",
         entity_category=EntityCategory.DIAGNOSTIC,
         device_class=SensorDeviceClass.ENUM,
-        options=[*FAN_STEERING_STATES.values(), "unrecognized"],
+        options=[*FAN_STEERING_STATES.values(), "unrecognized", "reading", "read_failed"],
         value_fn=lambda data: (
-            None if data.get("fan_steering_method") is None
+            ("read_failed" if data.get("steering_read_status") == "failed" else "reading")
+            if data.get("fan_steering_method") is None
             else _enum_value(FAN_STEERING_STATES, data["fan_steering_method"])
         ),
     ),
@@ -459,6 +460,10 @@ class AlnorRfSensor(AlnorRfEntity, SensorEntity):
             "raw_value": raw,
             "cf_detected": raw in FLOW_STEERING_METHODS if known else None,
             "settings_unit": ("m³/h" if raw in FLOW_STEERING_METHODS else "%") if known else None,
+            "read_status": data.get("steering_read_status", "reading"),
+            "read_attempts": data.get("steering_read_attempts", 0),
+            "last_error": data.get("settings_read_error"),
+            "failed_tag": data.get("settings_failed_tag"),
         }
 
     @property

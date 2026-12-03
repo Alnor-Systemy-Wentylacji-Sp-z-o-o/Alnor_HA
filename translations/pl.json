@@ -105,7 +105,9 @@
           "flow_pwm": "2 — CF: przepływ do PWM",
           "constant_pressure_pwm": "3 — Stałe ciśnienie do PWM",
           "flow_pwm_flow": "4 — CF: przepływ do PWM Flow",
-          "unrecognized": "Nierozpoznana metoda sterowania"
+          "unrecognized": "Nierozpoznana metoda sterowania",
+          "reading": "Odczytywanie tagu 145…",
+          "read_failed": "Błąd odczytu tagu 145"
         }
       },
       "actual_mode": {

@@ -157,6 +157,16 @@ class MailboxTests(unittest.IsolatedAsyncioTestCase):
             with self.assertRaisesRegex(AlnorProtocolError, 'Timed out reading'):
                 await self.read_mailbox(empty, [empty], expected=expected, timeout=1)
 
+    async def test_uint8_zero_type_is_valid_but_empty_mailbox_is_not(self):
+        valid = [2, 0, 0, 0, 4, 0, 1, 0, 0, 200]
+        empty = [0] * 10
+        for expected in (None, 0):
+            result, elapsed, requests = await self.read_mailbox(empty, [empty, valid], expected=expected)
+            self.assertEqual(result, valid)
+            self.assertEqual(elapsed, 1)
+            with self.assertRaisesRegex(AlnorProtocolError, 'Timed out reading'):
+                await self.read_mailbox(empty, [empty], expected=expected, timeout=1)
+
     async def test_rf_transaction_cannot_be_interleaved_by_regular_read(self):
         polls = 0
         def reply(tid, uid, pdu):

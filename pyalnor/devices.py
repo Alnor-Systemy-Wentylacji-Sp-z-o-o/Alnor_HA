@@ -414,10 +414,17 @@ class AlnorDeviceApi:
 
     async def read_fan_steering_method(self, uid: int) -> int:
         """Read PRS v35 tag 145; never infer CF from a stopped fan's flow."""
-        words = await self.client.read_setting_by_tag(uid, FAN_STEERING_TAG, expected_data_type=0)
-        if len(words) != 10 or words[8] != 0 or not words[9] or not 0 <= words[0] <= 4 or words[1] != 0:
-            raise AlnorProtocolError("Invalid fan steering method response")
-        return words[0]
+        # Inspect the returned RF type instead of waiting for one assumed width.
+        # Appendix A defines unsigned integers with unit resolution at 00/10/20.
+        words = await self.client.read_setting_by_tag(uid, FAN_STEERING_TAG)
+        if len(words) != 10:
+            raise AlnorProtocolError(f"Incomplete fan steering response: {words}")
+        raw = _generic_uint32(words, 0)
+        if words[8] not in (0x00, 0x10, 0x20) or not words[9] or not 0 <= raw <= 4:
+            raise AlnorProtocolError(
+                f"Invalid fan steering response: type=0x{words[8]:02X}, value={raw}, count={words[9]}"
+            )
+        return raw
 
     async def read_flow_setting(self, uid: int, tag: int) -> dict[str, float | int]:
         """Read PRS v35 flow tags with their RF value, limits and resolution."""

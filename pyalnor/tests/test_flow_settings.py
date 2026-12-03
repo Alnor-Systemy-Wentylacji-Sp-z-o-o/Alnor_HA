@@ -34,6 +34,9 @@ class FlowTests(unittest.IsolatedAsyncioTestCase):
         client = Client()
         api = AlnorDeviceApi(lambda: client)
         self.assertEqual(await api.read_fan_steering_method(2), 2)
+        for dtype in (0x10, 0x20):
+            client.words = [2,0,0,0,4,0,1,0,dtype,200]
+            self.assertEqual(await api.read_fan_steering_method(2), 2)
         for words in ([], [2,0,0,0,4,0,1,0,1,200], [2,0,0,0,4,0,1,0,0,0],
                       [5,0,0,0,4,0,1,0,0,200], [2,1,0,0,4,0,1,0,0,200]):
             client.words = words

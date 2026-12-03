@@ -738,7 +738,7 @@ class AlnorCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             if device.get("device_type") != "vmd":
                 continue
             rf_id = str(device["rf_unique_id"])
-            cache = self._vmd_setting_cache.setdefault(rf_id, {"flow_settings": {}})
+            cache = self._vmd_setting_cache.setdefault(rf_id, {"flow_settings": {}, "steering_read_status": "reading"})
             device.update(cache)
             complete = cache.get("fan_steering_method") is not None and (
                 cache["fan_steering_method"] not in FLOW_STEERING_METHODS or
@@ -758,13 +758,21 @@ class AlnorCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 
     async def _async_load_vmd_settings(self, uid: int, rf_id: str) -> None:
         cache = self._vmd_setting_cache[rf_id]
+        tag = 145
         try:
             if "fan_steering_method" not in cache:
+                cache["steering_read_status"] = "reading"
+                cache["steering_read_attempts"] = cache.get("steering_read_attempts", 0) + 1
+                self._publish_vmd_settings(rf_id)
                 cache["fan_steering_method"] = await self.device_api.read_fan_steering_method(uid)
+                cache["steering_read_status"] = "ready"
+                cache.pop("settings_read_error", None)
+                cache.pop("settings_failed_tag", None)
                 self._publish_vmd_settings(rf_id)
             if cache["fan_steering_method"] not in FLOW_STEERING_METHODS:
                 return
             if "absolute_maximum_flow" not in cache:
+                tag = ABSOLUTE_MAXIMUM_FLOW_TAG
                 maximum = await self.device_api.read_flow_setting(uid, ABSOLUTE_MAXIMUM_FLOW_TAG)
                 cache["absolute_maximum_flow"] = maximum["value"]
                 self._publish_vmd_settings(rf_id)
@@ -772,8 +780,20 @@ class AlnorCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 if key not in cache["flow_settings"]:
                     cache["flow_settings"][key] = await self.device_api.read_flow_setting(uid, tag)
                     self._publish_vmd_settings(rf_id)
-        except AlnorModbusError as err:
-            _LOGGER.debug("VMD CF settings UID %s will be retried: %s", uid, err)
+            cache.pop("settings_read_error", None)
+            cache.pop("settings_failed_tag", None)
+            self._publish_vmd_settings(rf_id)
+        except Exception as err:
+            # Optional background reads must expose failures on the diagnostic
+            # entity as well as in logs. CancelledError still propagates.
+            if cache.get("settings_read_error") != str(err):
+                _LOGGER.warning("VMD settings UID %s tag %s read failed; will retry: %s", uid, tag, err,
+                                exc_info=not isinstance(err, AlnorModbusError))
+            cache["settings_read_error"] = str(err)
+            cache["settings_failed_tag"] = tag
+            if "fan_steering_method" not in cache:
+                cache["steering_read_status"] = "failed"
+            self._publish_vmd_settings(rf_id)
 
     async def async_write_flow_setting(self, uid: int, key: str, value: float) -> float:
         device = (self.data or {}).get("devices", {}).get(uid, {})

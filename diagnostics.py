@@ -12,6 +12,7 @@ REDACTED = "**REDACTED**"
 _IDENTIFIER_FIELDS = {"host", "mac", "rf_unique_id", "rf_address", "unique_id", "serial_number"}
 _IDENTITY_MAPS = {"rf_uid_map", "boost_setting_cache"}
 _SAFE_TEXT = {
+    "steering_read_status": {"reading", "ready", "failed"},
     "binding_model": set(BINDING_PRODUCTS),
     "model": set(SUPPORTED_PRODUCTS.values()),
     "device_type": {"vmd", "co2_sensor", "humidity_sensor", "generic", "vmi_co2_sensor", "vms_co2_sensor"},

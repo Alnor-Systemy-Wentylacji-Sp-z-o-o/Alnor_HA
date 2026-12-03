@@ -47,7 +47,7 @@ class AdapterFlowTests(unittest.IsolatedAsyncioTestCase):
         data = {}
         obj.coordinator = SimpleNamespace(data={'devices':{2:data}}, filter_reset_optimistic={})
         for raw, state, cf, unit in [
-            (None,None,None,None), (0,'demand_pwm',False,'%'),
+            (None,'reading',None,None), (0,'demand_pwm',False,'%'),
             (1,'flow_scroll_modbus',True,'m³/h'), (2,'flow_pwm',True,'m³/h'),
             (3,'constant_pressure_pwm',False,'%'), (4,'flow_pwm_flow',True,'m³/h'),
             (99,'unrecognized',None,None),
@@ -55,7 +55,14 @@ class AdapterFlowTests(unittest.IsolatedAsyncioTestCase):
             data['fan_steering_method'] = raw
             self.assertEqual(obj.native_value, state)
             self.assertEqual(obj.extra_state_attributes,
-                {'setting_tag':145, 'raw_value':raw, 'cf_detected':cf, 'settings_unit':unit})
+                {'setting_tag':145, 'raw_value':raw, 'cf_detected':cf, 'settings_unit':unit,
+                 'read_status':'reading', 'read_attempts':0, 'last_error':None, 'failed_tag':None})
+        data.update(fan_steering_method=None, steering_read_status='failed',
+                    settings_read_error='timeout', settings_failed_tag=145, steering_read_attempts=2)
+        self.assertEqual(obj.native_value, 'read_failed')
+        self.assertEqual(obj.extra_state_attributes['last_error'], 'timeout')
+        self.assertEqual(obj.extra_state_attributes['failed_tag'], 145)
+        self.assertEqual(obj.extra_state_attributes['read_attempts'], 2)
         obj.entity_description = SimpleNamespace(key='co2', value_fn=None)
         self.assertIsNone(obj.extra_state_attributes)
 
@@ -100,10 +107,18 @@ class AdapterFlowTests(unittest.IsolatedAsyncioTestCase):
         obj.device_api.read_fan_steering_method.side_effect = AlnorModbusError('timeout')
         await obj._async_load_vmd_settings(2, 'abc')
         self.assertNotIn('fan_steering_method', obj._vmd_setting_cache['abc'])
+        self.assertEqual(obj._vmd_setting_cache['abc']['settings_failed_tag'], 145)
+        self.assertEqual(obj._vmd_setting_cache['abc']['steering_read_status'], 'failed')
+        obj.device_api.read_fan_steering_method.side_effect = AttributeError('missing method in installed library')
+        with self.assertLogs(level='WARNING'):
+            await obj._async_load_vmd_settings(2, 'abc')
+        self.assertIn('missing method', obj._vmd_setting_cache['abc']['settings_read_error'])
         obj.device_api.read_fan_steering_method.side_effect = None
         obj.device_api.read_fan_steering_method.return_value = 0
         await obj._async_load_vmd_settings(2, 'abc')
         self.assertEqual(obj._vmd_setting_cache['abc']['flow_settings'], {})
+        self.assertEqual(obj._vmd_setting_cache['abc']['steering_read_status'], 'ready')
+        self.assertNotIn('settings_read_error', obj._vmd_setting_cache['abc'])
 
     async def test_number_switches_units_and_routes_without_percent_conversion(self):
         scope = dict(UnitOfVolumeFlowRate=SimpleNamespace(CUBIC_METERS_PER_HOUR='m³/h'), PERCENTAGE='%',
