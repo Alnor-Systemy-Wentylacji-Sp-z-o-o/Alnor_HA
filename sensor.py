@@ -28,8 +28,17 @@ from .coordinator import AlnorCoordinator
 from .entity import AlnorHubEntity, AlnorRfEntity
 
 from .pyalnor.modes import (BINDING_STATES, ERROR_STATES, MODE_STATES)
+from .pyalnor.devices import FAN_STEERING_TAG, FLOW_STEERING_METHODS
 
 PARALLEL_UPDATES = 0
+
+FAN_STEERING_STATES = {
+    0: "demand_pwm",
+    1: "flow_scroll_modbus",
+    2: "flow_pwm",
+    3: "constant_pressure_pwm",
+    4: "flow_pwm_flow",
+}
 
 
 MODE_OPTIONS = [
@@ -98,6 +107,17 @@ def _enum_value(mapping: dict[int, str], value: Any) -> str:
 
 
 VMD_SENSORS: tuple[AlnorSensorEntityDescription, ...] = (
+    AlnorSensorEntityDescription(
+        key="fan_steering_method",
+        translation_key="fan_steering_method",
+        entity_category=EntityCategory.DIAGNOSTIC,
+        device_class=SensorDeviceClass.ENUM,
+        options=[*FAN_STEERING_STATES.values(), "unrecognized"],
+        value_fn=lambda data: (
+            None if data.get("fan_steering_method") is None
+            else _enum_value(FAN_STEERING_STATES, data["fan_steering_method"])
+        ),
+    ),
     AlnorSensorEntityDescription(
         key="actual_mode",
         translation_key="actual_mode",
@@ -425,6 +445,21 @@ class AlnorRfSensor(AlnorRfEntity, SensorEntity):
     ) -> None:
         super().__init__(coordinator, uid, description.key)
         self.entity_description = description
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any] | None:
+        """Show the same confirmed tag value used to choose the setting units."""
+        if self.entity_description.key != "fan_steering_method":
+            return None
+        data = self.coordinator.data.get("devices", {}).get(self.uid, {})
+        raw = data.get("fan_steering_method")
+        known = raw in FAN_STEERING_STATES
+        return {
+            "setting_tag": FAN_STEERING_TAG,
+            "raw_value": raw,
+            "cf_detected": raw in FLOW_STEERING_METHODS if known else None,
+            "settings_unit": ("m³/h" if raw in FLOW_STEERING_METHODS else "%") if known else None,
+        }
 
     @property
     def native_value(self) -> Any:

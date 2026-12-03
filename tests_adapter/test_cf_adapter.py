@@ -28,6 +28,37 @@ def adapter_class(path, name, methods, scope):
 
 
 class AdapterFlowTests(unittest.IsolatedAsyncioTestCase):
+    def test_diagnostic_reports_the_same_confirmed_steering_value(self):
+        tree = ast.parse((ROOT / 'sensor.py').read_text(encoding='utf-8'))
+        mapping = next(node for node in tree.body if isinstance(node, ast.Assign)
+                       and any(isinstance(target, ast.Name) and target.id == 'FAN_STEERING_STATES' for target in node.targets))
+        enum_fn = next(node for node in tree.body if isinstance(node, ast.FunctionDef) and node.name == '_enum_value')
+        scope = dict(Any=object, FAN_STEERING_TAG=145, FLOW_STEERING_METHODS=FLOW_STEERING_METHODS)
+        exec(compile(ast.Module(body=[mapping, enum_fn], type_ignores=[]), 'sensor.py', 'exec'), scope)
+        description = next(node for node in ast.walk(tree) if isinstance(node, ast.Call)
+                           and any(item.arg == 'key' and isinstance(item.value, ast.Constant)
+                                   and item.value.value == 'fan_steering_method' for item in node.keywords))
+        fn = next(item.value for item in description.keywords if item.arg == 'value_fn')
+        value_fn = eval(compile(ast.Expression(fn), 'sensor.py', 'eval'), scope)
+        cls = adapter_class('sensor.py', 'AlnorRfSensor', {'native_value', 'extra_state_attributes'}, scope)
+        obj = cls()
+        obj.uid = 2
+        obj.entity_description = SimpleNamespace(key='fan_steering_method', value_fn=value_fn)
+        data = {}
+        obj.coordinator = SimpleNamespace(data={'devices':{2:data}}, filter_reset_optimistic={})
+        for raw, state, cf, unit in [
+            (None,None,None,None), (0,'demand_pwm',False,'%'),
+            (1,'flow_scroll_modbus',True,'m³/h'), (2,'flow_pwm',True,'m³/h'),
+            (3,'constant_pressure_pwm',False,'%'), (4,'flow_pwm_flow',True,'m³/h'),
+            (99,'unrecognized',None,None),
+        ]:
+            data['fan_steering_method'] = raw
+            self.assertEqual(obj.native_value, state)
+            self.assertEqual(obj.extra_state_attributes,
+                {'setting_tag':145, 'raw_value':raw, 'cf_detected':cf, 'settings_unit':unit})
+        obj.entity_description = SimpleNamespace(key='co2', value_fn=None)
+        self.assertIsNone(obj.extra_state_attributes)
+
     async def test_detection_cache_write_and_retry(self):
         scope = dict(Any=object, asyncio=asyncio, FLOW_SETTING_TAGS=FLOW_SETTING_TAGS,
                      FLOW_STEERING_METHODS=FLOW_STEERING_METHODS, ABSOLUTE_MAXIMUM_FLOW_TAG=ABSOLUTE_MAXIMUM_FLOW_TAG,

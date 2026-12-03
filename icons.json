@@ -6,6 +6,9 @@
       }
     },
     "sensor": {
+      "fan_steering_method": {
+        "default": "mdi:fan-settings"
+      },
       "actual_mode": {
         "default": "mdi:fan-auto"
       },

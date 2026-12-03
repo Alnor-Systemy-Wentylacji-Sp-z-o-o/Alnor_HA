@@ -97,6 +97,17 @@
       }
     },
     "sensor": {
+      "fan_steering_method": {
+        "name": "Metoda sterowania (tag 145)",
+        "state": {
+          "demand_pwm": "0 — Standard: sterowanie PWM",
+          "flow_scroll_modbus": "1 — CF: przepływ do Scroll Modbus",
+          "flow_pwm": "2 — CF: przepływ do PWM",
+          "constant_pressure_pwm": "3 — Stałe ciśnienie do PWM",
+          "flow_pwm_flow": "4 — CF: przepływ do PWM Flow",
+          "unrecognized": "Nierozpoznana metoda sterowania"
+        }
+      },
       "actual_mode": {
         "name": "Aktualny tryb pracy",
         "state": {

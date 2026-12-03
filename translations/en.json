@@ -97,6 +97,17 @@
       }
     },
     "sensor": {
+      "fan_steering_method": {
+        "name": "Fan steering method (tag 145)",
+        "state": {
+          "demand_pwm": "0 — Standard: demand to PWM",
+          "flow_scroll_modbus": "1 — CF: flow to Scroll Modbus",
+          "flow_pwm": "2 — CF: flow to PWM",
+          "constant_pressure_pwm": "3 — Constant pressure to PWM",
+          "flow_pwm_flow": "4 — CF: flow to PWM Flow",
+          "unrecognized": "Unrecognized steering method"
+        }
+      },
       "actual_mode": {
         "name": "Operating mode",
         "state": {

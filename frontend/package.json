@@ -1,6 +1,6 @@
 {
   "name": "alnor-frontend",
-  "version": "1.9.62",
+  "version": "1.9.63",
   "private": true,
   "scripts": {
     "test": "node tests/test-binding.cjs && node tests/test-ventilation.cjs",
