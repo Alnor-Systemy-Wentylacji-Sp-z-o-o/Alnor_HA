@@ -2,6 +2,7 @@
 
 ## 0.1.0.dev6
 
+- Handle ACK (Modbus exception 5) from an uninitialized RF mailbox and during response polling: select the tag once, wait within the response deadline, and preserve other exceptions.
 - Accept valid UINT8 RF mailbox type 0x00; inspect unit-resolution unsigned integer widths when reading fan steering instead of assuming one returned width.
 - Add PRS v35 CF steering detection and flow setting tags 252–261, with RF encoding validation, limits and verified writes; tag 135 is read-only.
 - Cover 100% of statements and branches with standalone tests; enforce the threshold in CI.

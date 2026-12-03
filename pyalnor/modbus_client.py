@@ -257,9 +257,17 @@ class AlnorModbusClient:
                 reader, writer = await asyncio.wait_for(
                     asyncio.open_connection(self.host, self.port), timeout=self.timeout
                 )
-                baseline = await self._read_holding_locked(
-                    reader, writer, unit_id, REG_SETTING_READ_VALUE, 10
-                )
+                try:
+                    baseline = await self._read_holding_locked(
+                        reader, writer, unit_id, REG_SETTING_READ_VALUE, 10
+                    )
+                except AlnorModbusError as err:
+                    if err.exception_code != 5:
+                        raise
+                    # The BRDG may ACK an uninitialized mailbox. Still select
+                    # the tag: requiring a baseline here prevents the first RF
+                    # request from ever being sent.
+                    baseline = None
                 await self._write_single_locked(
                     reader, writer, unit_id, REG_SETTING_READ_TAG, tag
                 )
@@ -273,9 +281,23 @@ class AlnorModbusClient:
                 # answered, leaving the Number entity without a value.
                 while True:
                     await asyncio.sleep(0.50)
-                    last = await self._read_holding_locked(
-                        reader, writer, unit_id, REG_SETTING_READ_VALUE, 10
-                    )
+                    try:
+                        last = await self._read_holding_locked(
+                            reader, writer, unit_id, REG_SETTING_READ_VALUE, 10
+                        )
+                    except AlnorModbusError as err:
+                        if err.exception_code != 5:
+                            raise
+                        # ACK means the asynchronous result is not ready yet.
+                        # Poll only; do not resend the tag or restart the clock.
+                        if loop.time() - started >= response_timeout:
+                            raise AlnorProtocolError(
+                                f"Timed out reading setting tag {tag}; "
+                                "BRDG still reports ACK (Modbus exception 5)",
+                                exception_code=5, unit_id=unit_id, function=3,
+                                address=REG_SETTING_READ_VALUE, count=10,
+                            ) from err
+                        continue
                     elapsed = loop.time() - started
                     # _read_holding_locked validated exactly ten registers.
                     data_type = last[8] & 0xFF

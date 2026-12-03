@@ -123,24 +123,61 @@ class WireTests(unittest.IsolatedAsyncioTestCase):
             self.assertFalse(c._lock.locked())
 
 class MailboxTests(unittest.IsolatedAsyncioTestCase):
-    async def read_mailbox(self, baseline, responses, *, expected=None, timeout=20):
+    async def read_mailbox(self, baseline, responses, *, expected=None, timeout=20, tag=149):
         values = iter([baseline, *responses])
         last = baseline
         def reply(tid, uid, pdu):
             nonlocal last
             if pdu[0] == 3:
                 last = next(values, last)
-                response = b'\x03\x14' + struct.pack('>10H', *last)
+                response = bytes((0x83, last)) if isinstance(last, int) else b'\x03\x14' + struct.pack('>10H', *last)
             else:
-                self.assertEqual(struct.unpack('>HH', pdu[1:]), (40911, 149))
+                self.assertEqual(struct.unpack('>HH', pdu[1:]), (40911, tag))
                 response = pdu
             return frame(tid, uid, response), False
         clock = Clock()
         async with gateway(reply) as (c, requests):
+            self.mailbox_requests = requests
+            self.mailbox_clock = clock
+            self.mailbox_client = c
             with patch.object(modbus_client, 'asyncio', clock.proxy()):
-                result = await c.read_setting_by_tag(2, 149, expected_data_type=expected, response_timeout=timeout)
+                result = await c.read_setting_by_tag(2, tag, expected_data_type=expected, response_timeout=timeout)
             self.assertFalse(c._lock.locked())
             return result, clock.now, requests
+
+    async def test_tag_145_ack_before_and_after_trigger_does_not_abort_request(self):
+        valid = [2,0,0,0,4,0,1,0,0,200]
+        for expected in (None, 0):
+            result, elapsed, requests = await self.read_mailbox(5, [5, 5, valid], expected=expected, tag=145)
+            self.assertEqual(result, valid)
+            self.assertEqual(elapsed, 1.5)
+            writes = [pdu for uid, pdu in requests if pdu[0] == 6]
+            self.assertEqual(writes, [struct.pack('>BHH', 6, 40911, 145)])
+            self.assertTrue(all(uid == 2 for uid, pdu in requests))
+
+    async def test_ack_after_existing_baseline_is_polled_with_same_tag(self):
+        baseline = [100,0,0,0,200,0,1,0,15,200]
+        valid = [0,0,0,0,4,0,1,0,0,200]
+        result, elapsed, requests = await self.read_mailbox(baseline, [5, valid], tag=145)
+        self.assertEqual(result, valid)
+        self.assertEqual(elapsed, 1)
+        self.assertEqual(sum(pdu[0] == 6 for uid, pdu in requests), 1)
+
+    async def test_permanent_ack_times_out_and_other_exceptions_still_fail(self):
+        with self.assertRaisesRegex(AlnorProtocolError, 'still reports ACK') as caught:
+            await self.read_mailbox(5, [5], timeout=2, tag=145)
+        self.assertEqual(self.mailbox_clock.now, 2)
+        self.assertEqual(caught.exception.exception_code, 5)
+        self.assertEqual((caught.exception.unit_id, caught.exception.function, caught.exception.address, caught.exception.count), (2,3,40901,10))
+        self.assertIsInstance(caught.exception.__cause__, AlnorProtocolError)
+        self.assertFalse(self.mailbox_client._lock.locked())
+        self.assertEqual(sum(pdu[0] == 6 for uid, pdu in self.mailbox_requests), 1)
+        for baseline, responses, writes in [(2, [], 0), ([0]*10, [2], 1)]:
+            with self.assertRaises(AlnorProtocolError) as caught:
+                await self.read_mailbox(baseline, responses, tag=145)
+            self.assertEqual(caught.exception.exception_code, 2)
+            self.assertFalse(self.mailbox_client._lock.locked())
+            self.assertEqual(sum(pdu[0] == 6 for uid, pdu in self.mailbox_requests), writes)
 
     async def test_mailbox_changed_and_identical_with_or_without_expected_type(self):
         valid = [100, 0, 0, 0, 200, 0, 1, 0, 15, 1]
