@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import math
 import struct
 from .decoding import decode_firmware_version
 from collections.abc import Awaitable, Callable
@@ -27,6 +28,33 @@ SPEED_REGISTERS = {
     "medium_supply": 42005, "medium_exhaust": 42006,
     "high_supply": 42007, "high_exhaust": 42008,
 }
+FLOW_SETTING_TAGS = dict(zip((*SPEED_REGISTERS, "boost_supply", "boost_exhaust"), range(252, 262), strict=True))
+FAN_STEERING_TAG = 145
+ABSOLUTE_MAXIMUM_FLOW_TAG = 135
+FLOW_STEERING_METHODS = frozenset({1, 2, 4})
+
+
+def _decode_flow_setting(words: list[int]) -> dict[str, float | int]:
+    """Decode the RF mailbox representation, not the PRS BMS FLOAT32 type.
+
+    Remote Access rev22 Appendix A: RF settings carry their own data type.
+    UINT16/UINT32 at 0.1 resolution and FLOAT32 are accepted for flow values.
+    """
+    if len(words) != 10 or not words[9]:
+        raise AlnorProtocolError("Incomplete flow setting response")
+    data_type = words[8] & 0xFF
+    if data_type not in (0x11, 0x21, 0xF0):
+        raise AlnorProtocolError(f"Unsupported flow data type 0x{data_type:02X}")
+    values = [_generic_uint32(words, offset) for offset in (0, 2, 4, 6)]
+    if data_type == 0xF0:
+        decoded = [struct.unpack('<f', struct.pack('<I', value))[0] for value in values]
+    else:
+        decoded = [value * 0.1 for value in values]
+    value, minimum, maximum, step = decoded
+    if not all(math.isfinite(item) for item in decoded) or not (0 <= minimum <= value <= maximum <= 1000 and step > 0):
+        raise AlnorProtocolError("Invalid flow setting limits or value")
+    return dict(value=round(value, 3), minimum=round(minimum, 3),
+                maximum=round(maximum, 3), step=round(step, 3), data_type=data_type)
 
 def _product_id(words: list[int]) -> int:
     return words[0] | (words[1] << 16)
@@ -383,6 +411,39 @@ class AlnorDeviceApi:
                 _LOGGER.debug("Bypass-mode read failed for UID %s: %s", uid, err)
 
         return device
+
+    async def read_fan_steering_method(self, uid: int) -> int:
+        """Read PRS v35 tag 145; never infer CF from a stopped fan's flow."""
+        words = await self.client.read_setting_by_tag(uid, FAN_STEERING_TAG, expected_data_type=0)
+        if len(words) != 10 or words[8] != 0 or not words[9] or not 0 <= words[0] <= 4 or words[1] != 0:
+            raise AlnorProtocolError("Invalid fan steering method response")
+        return words[0]
+
+    async def read_flow_setting(self, uid: int, tag: int) -> dict[str, float | int]:
+        """Read PRS v35 flow tags with their RF value, limits and resolution."""
+        if tag not in (*FLOW_SETTING_TAGS.values(), ABSOLUTE_MAXIMUM_FLOW_TAG):
+            raise AlnorValidationError("Unsupported flow setting tag")
+        return _decode_flow_setting(await self.client.read_setting_by_tag(uid, tag))
+
+    async def write_flow_setting(self, uid: int, tag: int, value: float) -> float:
+        """Write a flow tag in m³/h, respecting the returned RF encoding."""
+        if tag not in FLOW_SETTING_TAGS.values():
+            raise AlnorValidationError("Unsupported writable flow tag")
+        setting = await self.read_flow_setting(uid, tag)
+        if type(value) not in (int, float) or not math.isfinite(value) or not setting['minimum'] <= value <= setting['maximum']:
+            raise AlnorValidationError("Flow value is outside the setting limits")
+        normalized = round(setting['minimum'] + round((value - setting['minimum']) / setting['step']) * setting['step'], 3)
+        if not setting['minimum'] <= normalized <= setting['maximum']:
+            raise AlnorValidationError("Rounded flow is outside the setting limits")
+        if setting['data_type'] == 0xF0:
+            raw = struct.unpack('<I', struct.pack('<f', normalized))[0]
+        else:
+            raw = int(round(normalized * 10))
+        await self.client.write_setting_by_tag(uid, tag, raw & 0xFFFF, raw >> 16)
+        confirmed = await self.read_flow_setting(uid, tag)
+        if abs(confirmed['value'] - normalized) > 0.01:
+            raise AlnorSettingVerificationError("Flow setting readback mismatch")
+        return float(confirmed['value'])
 
     async def write_percent_setting(self, unit_id: int, tag: int, value: float) -> float:
         """Write and verify a supported 0.5-percent generic setting."""

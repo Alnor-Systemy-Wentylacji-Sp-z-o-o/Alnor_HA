@@ -9,7 +9,7 @@ out.parent.mkdir(exist_ok=True)
 files = [*ROOT.glob("*.py"), *[ROOT/name for name in (
     "manifest.json", "strings.json", "icons.json", "services.yaml", "README.md", "README_PL.md")],
     *(ROOT/"translations").glob("*.json"), *(ROOT/"brand").rglob("*"),
-    *(ROOT/"pyalnor").glob("*.py"), *(ROOT/"frontend").glob("*.py"),
+    *(ROOT/"pyalnor").glob("*.py"), ROOT/"pyalnor/LICENSE", *(ROOT/"frontend").glob("*.py"),
     *(ROOT/"frontend/assets").rglob("*")]
 with ZipFile(out, "w", compression=ZIP_DEFLATED) as archive:
     for path in sorted(set(files)):

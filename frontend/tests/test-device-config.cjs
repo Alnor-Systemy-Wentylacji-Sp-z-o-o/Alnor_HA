@@ -51,6 +51,20 @@ const {chromium} = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
     assert.equal(await replacement.count(), 0);
     assert.equal(await page.locator('#config').isVisible(), true);
     assert.ok(await page.evaluate(() => host.originalUpdates > 3));
+    await page.evaluate(() => {
+      host.hass.devices.gateway = {model:'Rekuperator', identifiers:[['alnor_brdg_discovery','rf_1234']]};
+      const make = key => ({platform:'alnor_brdg_discovery', entity_category:'config', entity_id:`number.${key}`, unique_id:`rf_1234_${key}`});
+      host.shadowRoot.getElementById('config').entities = ['reset_filter','boost_exhaust','low_exhaust','low_supply','boost_supply','standby_exhaust','standby_supply','medium_exhaust','medium_supply','high_exhaust','high_supply'].map(make);
+      const data = host.shadowRoot.getElementById('diag');
+      data.header = 'Sensory';
+      data.entities = [{platform:'alnor_brdg_discovery', entity_id:'sensor.supply_rpm', unique_id:'rf_1234_supply_rpm'}];
+      host.updated(new Map());
+    });
+    assert.equal(await page.evaluate(() => host.shadowRoot.getElementById('diag').header), 'Dane rekuperatora');
+    assert.deepEqual(await page.evaluate(() => host.shadowRoot.getElementById('config').entities.map(e=>e.entity_id)),
+      ['low_supply','low_exhaust','medium_supply','medium_exhaust','high_supply','high_exhaust','boost_supply','boost_exhaust','standby_supply','standby_exhaust','reset_filter'].map(key=>`number.${key}`));
+    await page.evaluate(() => {host.hass.devices.gateway={model:'Other',identifiers:[['other','device']]};host.updated(new Map());});
+    assert.equal(await page.evaluate(() => host.shadowRoot.getElementById('diag').header), 'Sensory');
     console.log('Device configuration extension: navigation, admin/vendor isolation, duplication and native fallback passed');
   } finally {await browser.close();}
 })().catch(error=>{console.error(error);process.exitCode=1;});

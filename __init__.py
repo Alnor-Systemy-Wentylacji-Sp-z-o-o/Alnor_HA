@@ -377,6 +377,21 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     for device in coordinator.data.get("devices", {}).values():
         if device.get("device_type") != "vmd" or not device.get("rf_unique_id"):
             continue
+        for key in ("outdoor_humidity", "secondary_heater_demand"):
+            obsolete_entity_id = entity_registry.async_get_entity_id(
+                "sensor", DOMAIN, f"rf_{device['rf_unique_id']}_{key}"
+            )
+            if obsolete_entity_id:
+                entity_registry.async_remove(obsolete_entity_id)
+        for key in ("supply_rpm", "exhaust_rpm"):
+            rpm_id = entity_registry.async_get_entity_id(
+                "sensor", DOMAIN, f"rf_{device['rf_unique_id']}_{key}"
+            )
+            rpm_entry = entity_registry.async_get(rpm_id) if rpm_id else None
+            # Enable the old integration-default-disabled measurements, while
+            # preserving an explicit user decision to disable them.
+            if rpm_entry and rpm_entry.disabled_by == er.RegistryEntryDisabler.INTEGRATION:
+                entity_registry.async_update_entity(rpm_id, disabled_by=None)
         for key in ("rf_status", "fault_status", "value_error_status"):
             obsolete_entity_id = entity_registry.async_get_entity_id(
                 "binary_sensor",

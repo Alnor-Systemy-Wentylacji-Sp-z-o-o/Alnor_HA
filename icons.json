@@ -92,10 +92,10 @@
     },
     "number": {
       "standby_supply": {
-        "default": "mdi:fan-speed-1"
+        "default": "mdi:power-standby"
       },
       "standby_exhaust": {
-        "default": "mdi:fan-speed-1"
+        "default": "mdi:power-standby"
       },
       "low_supply": {
         "default": "mdi:fan-speed-1"

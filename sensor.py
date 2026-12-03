@@ -185,13 +185,6 @@ VMD_SENSORS: tuple[AlnorSensorEntityDescription, ...] = (
         state_class=SensorStateClass.MEASUREMENT,
     ),
     AlnorSensorEntityDescription(
-        key="outdoor_humidity",
-        translation_key="outdoor_humidity",
-        native_unit_of_measurement=PERCENTAGE,
-        device_class=SensorDeviceClass.HUMIDITY,
-        state_class=SensorStateClass.MEASUREMENT,
-    ),
-    AlnorSensorEntityDescription(
         key="supply_flow",
         translation_key="supply_flow",
         native_unit_of_measurement=UnitOfVolumeFlowRate.CUBIC_METERS_PER_HOUR,
@@ -217,12 +210,6 @@ VMD_SENSORS: tuple[AlnorSensorEntityDescription, ...] = (
         state_class=SensorStateClass.MEASUREMENT,
     ),
     AlnorSensorEntityDescription(
-        key="secondary_heater_demand",
-        translation_key="secondary_heater_demand",
-        native_unit_of_measurement=PERCENTAGE,
-        state_class=SensorStateClass.MEASUREMENT,
-    ),
-    AlnorSensorEntityDescription(
         key="filter_days",
         translation_key="filter_days",
         native_unit_of_measurement=UnitOfTime.DAYS,
@@ -237,16 +224,12 @@ VMD_SENSORS: tuple[AlnorSensorEntityDescription, ...] = (
         translation_key="exhaust_rpm",
         native_unit_of_measurement=REVOLUTIONS_PER_MINUTE,
         state_class=SensorStateClass.MEASUREMENT,
-        entity_category=EntityCategory.DIAGNOSTIC,
-        entity_registry_enabled_default=False,
     ),
     AlnorSensorEntityDescription(
         key="supply_rpm",
         translation_key="supply_rpm",
         native_unit_of_measurement=REVOLUTIONS_PER_MINUTE,
         state_class=SensorStateClass.MEASUREMENT,
-        entity_category=EntityCategory.DIAGNOSTIC,
-        entity_registry_enabled_default=False,
     ),
 )
 

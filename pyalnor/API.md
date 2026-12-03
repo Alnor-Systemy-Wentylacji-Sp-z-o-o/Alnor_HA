@@ -32,6 +32,14 @@ are implementation details. Constants and mode dictionaries are available in
   `async_set_vmd_mode(uid, mode, duration=None)`,
   `write_percent_setting(unit_id, tag, value)` (returns confirmed percentage).
   `async_write_register`/`async_write_registers` expose the configured write policy.
+- CF settings (PRS v35): `read_fan_steering_method(uid)` reads tag 145.
+  Methods 1, 2 and 4 use flow; method 0 uses direct PWM demand and method 3
+  controls pressure. `read_flow_setting(uid, tag)` supports tags 252–261 and
+  read-only tag 135 (absolute maximum flow), returning `value`, `minimum`,
+  `maximum`, `step`, `data_type`. Values are in m³/h. `write_flow_setting(uid,
+  tag, value)` writes tags 252–261 only and returns the verified readback.
+  RF encoding comes from Remote Access rev22 Appendix A, independent of the
+  direct BMS register's FLOAT32 representation. Unsupported encodings fail.
 
 Snapshots remain dictionaries for compatibility. Optional device blocks may fail
 independently: missing keys/`None` mean no valid reading, not zero. Hub reads and

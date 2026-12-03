@@ -2,6 +2,7 @@
 
 ## 0.1.0.dev6
 
+- Add PRS v35 CF steering detection and flow setting tags 252–261, with RF encoding validation, limits and verified writes; tag 135 is read-only.
 - Cover 100% of statements and branches with standalone tests; enforce the threshold in CI.
 - Test RF mailbox wire transactions, stale replies/statuses, timeouts, partial frames, cancellation, serialization and firmware source/install failures.
 - Remove unreachable stream checks and duplicate mailbox guards; validate FC16 integer values before opening a connection.

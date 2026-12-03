@@ -62,7 +62,7 @@ from .modbus_client import (
     AlnorModbusError,
     AlnorSettingVerificationError,
 )
-from .pyalnor.devices import AlnorDeviceApi
+from .pyalnor.devices import AlnorDeviceApi, FLOW_SETTING_TAGS, FLOW_STEERING_METHODS, ABSOLUTE_MAXIMUM_FLOW_TAG
 from .scanner import find_brdg_by_mac, normalize_mac
 
 _LOGGER = logging.getLogger(__name__)
@@ -125,6 +125,8 @@ class AlnorCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             )
         )
         self._binding_task: asyncio.Task[None] | None = None
+        self._vmd_setting_cache: dict[str, dict[str, Any]] = {}
+        self._vmd_setting_tasks: dict[str, asyncio.Task] = {}
         self._consecutive_update_failures = 0
         self._last_recovery_attempt = 0.0
         self._recovery_lock = asyncio.Lock()
@@ -347,6 +349,11 @@ class AlnorCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             except asyncio.CancelledError:
                 pass
         self._binding_task = None
+        tasks = list(self._vmd_setting_tasks.values())
+        for task in tasks:
+            task.cancel()
+        await asyncio.gather(*tasks, return_exceptions=True)
+        self._vmd_setting_tasks.clear()
         await super().async_shutdown()
 
     async def async_recover_gateway(self, *, force: bool = False) -> bool:
@@ -725,6 +732,62 @@ class AlnorCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             self.async_update_listeners()
         return confirmed
 
+    def _apply_vmd_settings(self, data: dict[str, Any]) -> None:
+        """Reuse confirmed CF settings and load missing RF settings in the background."""
+        for uid, device in data.get("devices", {}).items():
+            if device.get("device_type") != "vmd":
+                continue
+            rf_id = str(device["rf_unique_id"])
+            cache = self._vmd_setting_cache.setdefault(rf_id, {"flow_settings": {}})
+            device.update(cache)
+            complete = cache.get("fan_steering_method") is not None and (
+                cache["fan_steering_method"] not in FLOW_STEERING_METHODS or
+                ("absolute_maximum_flow" in cache and len(cache["flow_settings"]) == len(FLOW_SETTING_TAGS))
+            )
+            task = self._vmd_setting_tasks.get(rf_id)
+            if not complete and (task is None or task.done()):
+                self._vmd_setting_tasks[rf_id] = self.hass.async_create_background_task(
+                    self._async_load_vmd_settings(uid, rf_id), f"Alnor CF settings {rf_id}"
+                )
+
+    def _publish_vmd_settings(self, rf_id: str) -> None:
+        for device in (self.data or {}).get("devices", {}).values():
+            if str(device.get("rf_unique_id")) == rf_id:
+                device.update(self._vmd_setting_cache[rf_id])
+                self.async_update_listeners()
+
+    async def _async_load_vmd_settings(self, uid: int, rf_id: str) -> None:
+        cache = self._vmd_setting_cache[rf_id]
+        try:
+            if "fan_steering_method" not in cache:
+                cache["fan_steering_method"] = await self.device_api.read_fan_steering_method(uid)
+                self._publish_vmd_settings(rf_id)
+            if cache["fan_steering_method"] not in FLOW_STEERING_METHODS:
+                return
+            if "absolute_maximum_flow" not in cache:
+                maximum = await self.device_api.read_flow_setting(uid, ABSOLUTE_MAXIMUM_FLOW_TAG)
+                cache["absolute_maximum_flow"] = maximum["value"]
+                self._publish_vmd_settings(rf_id)
+            for key, tag in FLOW_SETTING_TAGS.items():
+                if key not in cache["flow_settings"]:
+                    cache["flow_settings"][key] = await self.device_api.read_flow_setting(uid, tag)
+                    self._publish_vmd_settings(rf_id)
+        except AlnorModbusError as err:
+            _LOGGER.debug("VMD CF settings UID %s will be retried: %s", uid, err)
+
+    async def async_write_flow_setting(self, uid: int, key: str, value: float) -> float:
+        device = (self.data or {}).get("devices", {}).get(uid, {})
+        if device.get("fan_steering_method") not in FLOW_STEERING_METHODS or key not in FLOW_SETTING_TAGS:
+            raise ServiceValidationError(translation_domain=DOMAIN, translation_key="command_failed")
+        try:
+            confirmed = await self.device_api.write_flow_setting(uid, FLOW_SETTING_TAGS[key], value)
+        except (AlnorModbusError, ValueError) as err:
+            raise HomeAssistantError(translation_domain=DOMAIN, translation_key="command_failed") from err
+        rf_id = str(device["rf_unique_id"])
+        self._vmd_setting_cache[rf_id]["flow_settings"][key]["value"] = confirmed
+        self._publish_vmd_settings(rf_id)
+        return confirmed
+
     async def _async_update_data(self) -> dict[str, Any]:
         """Fetch data and recover a changed DHCP address during normal runtime."""
         try:
@@ -752,6 +815,7 @@ class AlnorCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                         else None
                     )
                     self._apply_firmware_manifest_metadata(hub)
+                    self._apply_vmd_settings(data)
                     return data
             raise
 
@@ -768,6 +832,7 @@ class AlnorCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             else None
         )
         self._apply_firmware_manifest_metadata(hub)
+        self._apply_vmd_settings(data)
         return data
 
     async def _async_fetch_data(self) -> dict[str, Any]:

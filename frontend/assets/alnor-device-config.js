@@ -21,10 +21,41 @@ customElements.whenDefined("ha-config-device-page").then(() => {
     const device = this.hass?.devices?.[this.deviceId];
     const identity = device?.identifiers?.find(([domain, id]) =>
       domain === "alnor_brdg_discovery" && id.startsWith("brdg_"))?.[1];
+    const isVmd = device?.identifiers?.some(([domain, id]) =>
+      domain === "alnor_brdg_discovery" && id.startsWith("rf_")) &&
+      /rekuperator|VMD/i.test(device.model || "");
+    const speedOrder = ["low_supply", "low_exhaust",
+      "medium_supply", "medium_exhaust", "high_supply", "high_exhaust",
+      "boost_supply", "boost_exhaust", "standby_supply", "standby_exhaust", "reset_filter"];
     for (const card of root.querySelectorAll("ha-device-entities-card")) {
       const existing = card.nextElementSibling?.dataset.alnorConfig === "true"
         ? card.nextElementSibling : null;
       const entries = card.entities || [];
+      const resolve = entry => typeof entry === "string" ? this.hass.entities?.[entry] : entry;
+      if (isVmd && entries.length && entries.every(entry =>
+        resolve(entry)?.platform === "alnor_brdg_discovery")) {
+        const sensors = entries.every(entry => {
+          const item = resolve(entry);
+          return item?.entity_id?.startsWith("sensor.") && !item.entity_category;
+        });
+        if (sensors) {
+          if (!card.dataset.alnorOriginalHeader) card.dataset.alnorOriginalHeader = card.header;
+          card.header = "Dane rekuperatora";
+        }
+        const rank = entry => {
+          const item = resolve(entry);
+          const index = speedOrder.findIndex(key => item?.unique_id?.endsWith(`_${key}`));
+          return index < 0 ? 100 : index;
+        };
+        const sorted = [...entries].sort((a, b) => rank(a) - rank(b));
+        // Reset-filter is always last, even when other settings are added.
+        const reset = sorted.findIndex(entry => resolve(entry)?.unique_id?.endsWith("_reset_filter"));
+        if (reset >= 0) sorted.push(...sorted.splice(reset, 1));
+        if (sorted.some((entry, index) => entry !== entries[index])) card.entities = sorted;
+      } else if (card.dataset.alnorOriginalHeader) {
+        if (card.header === "Dane rekuperatora") card.header = card.dataset.alnorOriginalHeader;
+        delete card.dataset.alnorOriginalHeader;
+      }
       const isConfig = entries.length && entries.every(entry => {
         const item = typeof entry === "string" ? this.hass.entities?.[entry] : entry;
         return item?.platform === "alnor_brdg_discovery" && item.entity_category === "config";

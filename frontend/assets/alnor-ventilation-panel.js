@@ -543,7 +543,10 @@ class AlnorVentilationPanel extends HTMLElement {
         .value.timed-active { background:var(--primary-color); color:var(--text-primary-color,#fff); padding:5px 9px; border-radius:8px; }
         .alarm { color:var(--error-color); } .ok { color:var(--success-color); }
         .bypass-controls { display:grid; grid-template-columns:repeat(3,1fr); gap:9px; }
+        .timed-summary { margin-bottom:20px; }
+        .timed-summary .row { padding:12px 0; min-height:24px; }
         .timed-controls { display:grid; gap:10px; }
+        .timed-controls label { display:block; margin-top:8px; line-height:1.5; }
         .timed-controls input { box-sizing:border-box; width:100%; padding:10px; border:1px solid var(--divider-color); border-radius:8px; background:var(--card-background-color); color:var(--primary-text-color); font:inherit; }
         .timed-controls p { margin:0; font-size:13px; }
         button:disabled { opacity:.5; cursor:default; }
@@ -625,8 +628,8 @@ class AlnorVentilationPanel extends HTMLElement {
           <div class="side">
             <div class="card section"><h2>Tryb pracy</h2><div class="modes">${["off","away","low","medium","high","auto","boost"].map(mode => `<button data-mode="${mode}" class="${highlightedMode===mode?'active':''}">${MODE_LABELS[mode]}</button>`).join('')}</div></div>
             <div class="card section"><h2>Tryb czasowy</h2>
-              <div class="row"><span>Aktualny tryb</span><span class="value ${isTimed ? 'timed-active' : ''}">${this._displayMapped(ENTITY_KEYS.actualMode, MODE_LABELS)}</span></div>
-              <div class="row"><span>Pozostały czas</span><span class="value ${activeTimer ? 'timed-active' : ''}">${isTimed ? this._display(ENTITY_KEYS.timerRemaining, "Brak odczytu") : "Nieaktywny"}</span></div>
+              <div class="timed-summary"><div class="row"><span>Aktualny tryb</span><span class="value ${isTimed ? 'timed-active' : ''}">${this._displayMapped(ENTITY_KEYS.actualMode, MODE_LABELS)}</span></div>
+              <div class="row"><span>Pozostały czas</span><span class="value ${activeTimer ? 'timed-active' : ''}">${isTimed ? this._display(ENTITY_KEYS.timerRemaining, "Brak odczytu") : "Nieaktywny"}</span></div></div>
               <div class="timed-controls">
                 <label for="timed-mode">Bieg czasowy</label><select id="timed-mode" ${timed.busy ? "disabled" : ""}>${["low", "medium", "high"].map(mode => `<option value="${mode}" ${timed.mode === mode ? "selected" : ""}>${MODE_LABELS[mode]}</option>`).join("")}</select>
                 <label for="timed-duration">${timed.mode === "low" ? "Czas — wartość rejestru (1–255)" : "Czas w minutach (1–1080)"}</label>

@@ -7,7 +7,7 @@ from dataclasses import dataclass
 
 from homeassistant.components.number import NumberEntity, NumberEntityDescription, NumberMode
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import PERCENTAGE
+from homeassistant.const import PERCENTAGE, UnitOfVolumeFlowRate
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.entity import EntityCategory
@@ -16,7 +16,7 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from .const import BOOST_EXHAUST_TAG, BOOST_SUPPLY_TAG
 from .coordinator import AlnorCoordinator
 from .entity import AlnorRfEntity
-from .pyalnor.devices import SPEED_REGISTERS
+from .pyalnor.devices import SPEED_REGISTERS, FLOW_SETTING_TAGS, FLOW_STEERING_METHODS
 
 PARALLEL_UPDATES = 0
 
@@ -137,10 +137,9 @@ async def async_setup_entry(
 
 
 class AlnorVmdSpeedNumber(AlnorRfEntity, NumberEntity):
-    """Editable supply/exhaust percentage for a VMD ventilation mode."""
+    """Edit PWM percentages or confirmed CF flow tags for a VMD mode."""
 
     entity_description: AlnorNumberEntityDescription
-    _attr_native_unit_of_measurement = PERCENTAGE
     _attr_mode = NumberMode.BOX
 
     def __init__(
@@ -158,18 +157,46 @@ class AlnorVmdSpeedNumber(AlnorRfEntity, NumberEntity):
         self._confirm_task: asyncio.Task[None] | None = None
 
     @property
-    def available(self) -> bool:
-        """Keep the setting editable whenever the VMD itself is available.
-
-        A failed first read of the generic 409xx mailbox must not disable the
-        Boost input. The user can still enter a percentage; the write path then
-        verifies the value by reading the same tag back.
-        """
-        return super().available
+    def _device(self) -> dict:
+        return (self.coordinator.data or {}).get("devices", {}).get(self.uid, {})
 
     @property
-    def extra_state_attributes(self) -> dict[str, int] | None:
+    def _is_flow(self) -> bool:
+        return self._device.get("fan_steering_method") in FLOW_STEERING_METHODS
+
+    @property
+    def _flow_setting(self) -> dict:
+        return self._device.get("flow_settings", {}).get(self.entity_description.key, {})
+
+    @property
+    def native_unit_of_measurement(self) -> str:
+        return UnitOfVolumeFlowRate.CUBIC_METERS_PER_HOUR if self._is_flow else PERCENTAGE
+
+    @property
+    def native_min_value(self) -> float:
+        return float(self._flow_setting.get("minimum", 0)) if self._is_flow else self.entity_description.minimum
+
+    @property
+    def native_max_value(self) -> float:
+        return float(self._flow_setting.get("maximum", 1000)) if self._is_flow else self.entity_description.maximum
+
+    @property
+    def native_step(self) -> float:
+        return float(self._flow_setting.get("step", 0.1)) if self._is_flow else self.entity_description.step
+
+    @property
+    def available(self) -> bool:
+        """Wait for steering detection and CF limits before permitting writes."""
+        return bool(super().available and self._device.get("fan_steering_method") is not None
+                    and (not self._is_flow or self._flow_setting))
+
+    @property
+    def extra_state_attributes(self) -> dict[str, int | float | bool | None] | None:
         """Expose the protocol tag for generic Boost settings."""
+        if self._is_flow:
+            return {"setting_tag": FLOW_SETTING_TAGS[self.entity_description.key],
+                    "absolute_maximum_flow": self._device.get("absolute_maximum_flow"),
+                    "readback_confirmed": bool(self._flow_setting)}
         if self.entity_description.tag is None:
             return None
         current = self.coordinator.data.get("devices", {}).get(self.uid, {}).get(
@@ -185,6 +212,8 @@ class AlnorVmdSpeedNumber(AlnorRfEntity, NumberEntity):
         """Return the current setting value."""
         if self._optimistic_value is not None:
             return self._optimistic_value
+        if self._is_flow:
+            return self._flow_setting.get("value")
         value = self.coordinator.data["devices"].get(self.uid, {}).get(
             self.entity_description.key
         )
@@ -200,16 +229,21 @@ class AlnorVmdSpeedNumber(AlnorRfEntity, NumberEntity):
 
     async def async_set_native_value(self, value: float) -> None:
         """Write a speed setting and confirm it from VMD readback."""
-        step = self.entity_description.step
-        normalized = round(round(float(value) / step) * step, 1)
+        if not self.available:
+            raise HomeAssistantError(translation_domain="alnor_brdg_discovery", translation_key="command_failed")
+        step = self.native_step
+        normalized = round(self.native_min_value + round((float(value) - self.native_min_value) / step) * step, 3)
         if self._confirm_task and not self._confirm_task.done():
             self._confirm_task.cancel()
-        previous = self.coordinator.data["devices"].get(self.uid, {}).get(
-            self.entity_description.key
-        )
+        previous = self.native_value
         self._optimistic_value = normalized
         self.async_write_ha_state()
         try:
+            if self._is_flow:
+                await self.coordinator.async_write_flow_setting(self.uid, self.entity_description.key, normalized)
+                self._optimistic_value = None
+                self.async_write_ha_state()
+                return
             if self.entity_description.tag is not None:
                 # Generic Boost settings are confirmed immediately by an explicit
                 # readback of the same tag. Once the readback matches, publish the

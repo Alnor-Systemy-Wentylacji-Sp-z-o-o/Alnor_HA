@@ -27,7 +27,7 @@ class FrontendBoundaryTests(unittest.TestCase):
                     self.assertFalse((node.module or '').startswith(('pyalnor','coordinator','modbus_client')))
         for name in ('alnor-binding-panel','alnor-ventilation-panel','alnor-fan-controls','alnor-device-config'):
             self.assertTrue((FRONTEND/'assets'/(name+'.js')).is_file())
-        for image in ('Rekuperator.gif','CO2_Nadtynkowy.gif','CO2_Nadtynkowy_2.gif','slimair.png'):
+        for image in ('2 - Reku-off.gif','3 - CO2-natynkowy.gif','5 - CO2_natynkowy.gif','slimair.png'):
             self.assertTrue((FRONTEND/'assets/images'/image).is_file())
 
     def test_native_device_link_opens_the_same_gateway_wizard(self):
