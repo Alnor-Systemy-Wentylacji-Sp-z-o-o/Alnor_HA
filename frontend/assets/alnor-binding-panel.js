@@ -4,13 +4,13 @@ const BINDING_GUIDES = {
   "VMS-02C05": {
     name: "HRQ-SENS-CO2 — czujnik natynkowy",
     confirmation: "Bramka rozpoczęła wiązanie. Potwierdź wiązanie poprzez pojedyncze wciśnięcie przycisku na czujniku.",
-    confirmationImage: "images/CO2_Nadtynkowy_2.gif",
+    confirmationImage: "images/5 - CO2_natynkowy.gif",
     confirmationImageAlt: "Potwierdzenie wiązania przyciskiem na czujniku CO₂",
     confirmationHint: "Poprawne zakończenie procesu wiązania zostanie zasygnalizowane przez pięciokrotne mignięcie diody na zielono.",
     instructions: [
       {
         text: "Wprowadź czujnik w tryb wiązania. W tym celu przejdź do pozycji „Comfort”, a następnie przytrzymaj przycisk przez około 5 sekund. Prawidłowe uruchomienie trybu wiązania zostanie zasygnalizowane naprzemiennym miganiem diody na zielono i czerwono.",
-        image: "images/CO2_Nadtynkowy.gif",
+        image: "images/3 - CO2-natynkowy.gif",
         alt: "Wprowadzanie natynkowego czujnika CO₂ w tryb wiązania",
       },
     ],
@@ -20,25 +20,31 @@ const BINDING_GUIDES = {
     instructions: [
       {
         text: "Wyłącz rekuperator z zasilania, a następnie włącz ponownie.",
-        image: "images/Rekuperator.gif",
+        image: "images/2 - Reku-off.gif",
         alt: "Wyłączenie i ponowne włączenie zasilania rekuperatora",
       },
-      { text: "Dioda na rekuperatorze powinna świecić stałym zielonym światłem." },
+      {
+        text: "Dioda na rekuperatorze powinna świecić stałym zielonym światłem.",
+        image: "images/1 - Reku-z-diodą.gif",
+        alt: "Zielona dioda sygnalizująca tryb wiązania rekuperatora",
+      },
     ],
   },
 };
 // These sensors use the same preparation and confirmation procedure.
-for (const [model, name] of [
-  ["VMI-02MC02", "HRQ-SENS-I-CO2"],
-  ["VMS-02HB04", "HRQ-SENS-RH"],
+for (const [model, name, preparationImage, confirmationImage] of [
+  ["VMI-02MC02", "HRQ-SENS-I-CO2", "images/3 - CO2-podtynkowy.gif", "images/5 - CO2_podtynkowy.gif"],
+  ["VMS-02HB04", "HRQ-SENS-RH", "images/4 - RH_natynkowy.gif", "images/6 - RH_natynkowy.gif"],
 ]) {
   const template = BINDING_GUIDES["VMS-02C05"];
   BINDING_GUIDES[model] = {
     ...template,
     name,
+    confirmationImage,
     confirmationImageAlt: `Potwierdzenie wiązania przyciskiem na czujniku ${name}`,
     instructions: template.instructions.map(item => ({
       ...item,
+      image: preparationImage,
       alt: `Wprowadzanie czujnika ${name} w tryb wiązania`,
     })),
   };

@@ -90,7 +90,7 @@ vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../assets/alnor-binding
   panel.step = 3;
   panel.uid = '8';
   panel.render();
-  assert.match(panel.shadowRoot.innerHTML, /CO2_Nadtynkowy.gif/);
+  assert.ok(panel.shadowRoot.innerHTML.includes('images/3 - CO2-natynkowy.gif'));
   assert.match(panel.shadowRoot.innerHTML, /Comfort/);
   assert.match(panel.shadowRoot.innerHTML, /5 sekund/);
   const beforeSensor = calls.length;
@@ -114,20 +114,23 @@ vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../assets/alnor-binding
   assert.match(panel.shadowRoot.innerHTML, /Wiązanie zakończone/);
   assert.match(panel.shadowRoot.innerHTML, /id="done"/);
   assert.doesNotMatch(panel.shadowRoot.innerHTML, /id="return"/);
-  for (const [model, label] of [['VMI-02MC02', 'HRQ-SENS-I-CO2'], ['VMS-02HB04', 'HRQ-SENS-RH']]) {
+  for (const [model, label, preparation, confirmation] of [
+    ['VMI-02MC02', 'HRQ-SENS-I-CO2', '3 - CO2-podtynkowy.gif', '5 - CO2_podtynkowy.gif'],
+    ['VMS-02HB04', 'HRQ-SENS-RH', '4 - RH_natynkowy.gif', '6 - RH_natynkowy.gif'],
+  ]) {
     panel.model = model;
     panel.step = 3;
     panel.uid = '8';
     panel.render();
     assert.match(panel.shadowRoot.innerHTML, new RegExp(label));
     assert.match(panel.shadowRoot.innerHTML, /Comfort/);
-    assert.match(panel.shadowRoot.innerHTML, /CO2_Nadtynkowy.gif/);
+    assert.ok(panel.shadowRoot.innerHTML.includes(`images/${preparation}`));
     const count = calls.length;
     await panel.start();
     assert.equal(calls[count][2].option, model);
     assert.equal(calls.length, count + 3);
     assert.equal(panel.step, 4);
-    assert.match(panel.shadowRoot.innerHTML, /CO2_Nadtynkowy_2.gif/);
+    assert.ok(panel.shadowRoot.innerHTML.includes(`images/${confirmation}`));
     panel.confirmDevice();
     assert.equal(panel.step, 5);
     assert.equal(calls.length, count + 3);

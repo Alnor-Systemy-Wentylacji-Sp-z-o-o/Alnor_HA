@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=69", "wheel"]
+requires = ["setuptools>=77.0.3", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -7,15 +7,15 @@ name = "pyalnor"
 version = "0.1.0.dev6"
 description = "Asynchronous Modbus TCP client for Alnor BRDG gateways"
 readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
 requires-python = ">=3.11"
 dependencies = ["aiohttp>=3.9,<4"]
-# Publication is a separate step: confirm package name ownership and license,
-# and configure the public repository and release workflow before uploading.
+# Configure PyPI name ownership and Trusted Publishing before uploading.
 classifiers = [
     "Development Status :: 3 - Alpha",
     "Framework :: AsyncIO",
     "Programming Language :: Python :: 3",
-    "Private :: Do Not Upload",
 ]
 
 [tool.setuptools]

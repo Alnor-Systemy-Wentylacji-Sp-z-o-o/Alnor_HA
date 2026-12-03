@@ -13,6 +13,10 @@ with ZipFile(wheel) as archive:
     assert "pyalnor/modbus_client.py" in files
     metadata = archive.read("pyalnor-0.1.0.dev6.dist-info/METADATA").decode()
     assert "Requires-Dist: aiohttp" in metadata
+    assert "License-Expression: MIT" in metadata
+    assert "License-File: LICENSE" in metadata
+    license_path = "pyalnor-0.1.0.dev6.dist-info/licenses/LICENSE"
+    assert archive.read(license_path) == (ROOT / "pyalnor" / "LICENSE").read_bytes()
 
 subprocess.run(
     [sys.executable, "-I", "-c", """

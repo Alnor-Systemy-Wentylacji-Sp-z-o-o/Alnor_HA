@@ -48,9 +48,15 @@ this layout compatible with the temporarily bundled Home Assistant integration.
 Only package modules are included in the wheel; tests and scripts are in the sdist.
 This directory is self-contained and can become a separate repository without changes.
 
-Publication is still pending: confirm the PyPI name, license, maintainer and public
-repository, polish the public API/errors, then configure releases. The classifier
-`Private :: Do Not Upload` intentionally prevents premature publication.
+Licensed under the [MIT License](LICENSE), copyright Alnor Systemy Wentylacji Sp. z o.o.
+Publication is still pending: confirm the PyPI name, maintainer and public
+repository, then configure the publisher. No release has been uploaded yet.
+
+The parent repository provides a manually triggered `Publish pyalnor` workflow
+at `.github/workflows/publish-library.yml`. It builds and tests this directory
+and publishes with PyPI Trusted Publishing once the publisher is configured.
+Setup instructions are maintained in the parent
+repository's `reports/PYPI_PUBLICATION.md`.
 
 See [API.md](API.md) for public entry points, exception fields, callback ownership and retry semantics.
 
