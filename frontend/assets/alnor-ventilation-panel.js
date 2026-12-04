@@ -1,3 +1,5 @@
+import {localize} from "./alnor-localize.js?v=1.9.76";
+
 const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, char => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;", "'":"&#39;"}[char]));
 
 const ENTITY_KEYS = {
@@ -28,38 +30,38 @@ const ENTITY_KEYS = {
 };
 
 const MODE_LABELS = {
-  off: "Wyłączony",
-  away: "Czuwanie",
-  low: "Niski",
-  medium: "Średni",
-  high: "Wysoki",
-  auto: "Auto",
-  boost: "Boost",
-  low_temporary: "Niski czasowy",
-  medium_temporary: "Średni czasowy",
-  high_temporary: "Wysoki czasowy",
-  unrecognized: "Nierozpoznany",
+  off: "mode.off",
+  away: "mode.away",
+  low: "mode.low",
+  medium: "mode.medium",
+  high: "mode.high",
+  auto: "mode.auto",
+  boost: "mode.boost",
+  low_temporary: "mode.low_temporary",
+  medium_temporary: "mode.medium_temporary",
+  high_temporary: "mode.high_temporary",
+  unrecognized: "mode.unrecognized",
 };
 
 const BYPASS_LABELS = {
-  closed: "Zamknięty",
-  open: "Otwarty",
-  auto: "Auto",
+  closed: "bypass.closed",
+  open: "bypass.open",
+  auto: "mode.auto",
 };
 
 const ERROR_LABELS = {
-  none: "Brak błędu",
-  unspecified: "Błąd nieokreślony",
-  emergency_stop: "Zatrzymanie awaryjne",
-  supply_fan: "Błąd wentylatora nawiewnego",
-  sensor_x22: "Błąd czujnika X22",
-  sensor_x23: "Błąd czujnika X23",
-  sensor_x21: "Błąd czujnika X21",
-  sensor_x20: "Błąd czujnika X20",
-  fan_2: "Błąd wentylatora 2",
-  binding_active: "Trwa wiązanie",
-  identify_active: "Trwa identyfikacja",
-  unrecognized: "Nierozpoznany błąd",
+  none: "error.none",
+  unspecified: "error.unspecified",
+  emergency_stop: "error.emergency_stop",
+  supply_fan: "error.supply_fan",
+  sensor_x22: "error.sensor_x22",
+  sensor_x23: "error.sensor_x23",
+  sensor_x21: "error.sensor_x21",
+  sensor_x20: "error.sensor_x20",
+  fan_2: "error.fan_2",
+  binding_active: "error.binding_active",
+  identify_active: "error.identify_active",
+  unrecognized: "error.unrecognized",
 };
 
 // Same enum as sensor.py; the numeric diagnostic entity is disabled by default.
@@ -143,6 +145,8 @@ const MODEL_PROFILES = {
 };
 
 class AlnorVentilationPanel extends HTMLElement {
+  _t(key, params) { return localize(this._hass, key, params); }
+
   constructor() {
     super();
     this.attachShadow({ mode: "open" });
@@ -183,21 +187,35 @@ class AlnorVentilationPanel extends HTMLElement {
   _sensorCards(device) {
     if (!device?.via_device_id) return "";
     const models = ["HRQ-SENS-I-CO2", "HRQ-SENS-CO2", "HRQ-SENS-RH", "VMI-02MC02", "VMS-02C05", "VMS-02HB04"];
-    const labels = { co2: "CO₂", humidity: "Wilgotność", temperature: "Temperatura", dew_point: "Punkt rosy", ventilation_demand: "Zapotrzebowanie na wentylację" };
+    const labels = { co2: "CO₂", humidity: this._t("sensor.humidity"), temperature: this._t("sensor.temperature"), dew_point: this._t("sensor.dew_point"), ventilation_demand: this._t("sensor.demand") };
     const escape = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[char]));
     const sensors = (this._allDevices || []).filter((item) => item.manufacturer === "Alnor" && item.via_device_id === device.via_device_id && models.includes(item.model));
     if (!sensors.length) return "";
-    return `<section class="sensor-section" aria-label="Czujniki"><h2>Czujniki</h2><div class="sensor-grid">${sensors.map((sensor) => {
+    return `<section class="sensor-section" aria-label="${this._t("sensor.heading")}"><h2>${this._t("sensor.heading")}</h2><div class="sensor-grid">${sensors.map((sensor) => {
       const entities = (this._allEntities || []).filter((entity) => entity.device_id === sensor.id && entity.platform === "alnor_brdg_discovery" && entity.entity_id.startsWith("sensor.") && !entity.disabled_by && !entity.hidden_by && !entity.entity_category);
       const rows = entities.map((entity) => {
         const state = this._hass.states[entity.entity_id];
         const key = Object.keys(labels).find((key) => String(entity.unique_id).endsWith(`_${key}`));
-        const label = entity.name || labels[key] || entity.original_name || state?.attributes.friendly_name || "Pomiar";
-        const value = !state || ["unknown", "unavailable"].includes(state.state) ? "Brak odczytu" : `${state.state}${state.attributes.unit_of_measurement ? ` ${state.attributes.unit_of_measurement}` : ""}`;
+        const label = entity.name || labels[key] || entity.original_name || state?.attributes.friendly_name || this._t("common.measurement");
+        const value = !state || ["unknown", "unavailable"].includes(state.state) ? this._t("common.no_reading") : `${state.state}${state.attributes.unit_of_measurement ? ` ${state.attributes.unit_of_measurement}` : ""}`;
         return `<div class="row"><span>${escapeHtml(label)}</span><span class="value">${escapeHtml(value)}</span></div>`;
       }).join("");
-      return `<article class="card section sensor-card"><h3>${escapeHtml(sensor.name_by_user || sensor.name || sensor.model)}</h3><div class="sensor-model">${escapeHtml(sensor.model)}</div>${rows || '<p>Brak aktywnych pomiarów.</p>'}</article>`;
+      return `<article class="card section sensor-card"><h3>${escapeHtml(sensor.name_by_user || sensor.name || sensor.model)}</h3><div class="sensor-model">${escapeHtml(sensor.model)}</div>${rows || `<p>${this._t("sensor.empty")}</p>`}</article>`;
     }).join("")}</div></section>`;
+  }
+
+  _modelLabel(model) {
+    return this._t(({"Rekuperator": "ventilation.unit", "Rekuperator prod. do 2022": "ventilation.legacy_unit"})[model] || model);
+  }
+
+  _deviceName(device) {
+    if (device.name_by_user) return device.name_by_user;
+    const name = device.name || "";
+    const model = device.model || "";
+    // Only the integration-generated default name is localized. User names
+    // and registry model identifiers remain untouched.
+    return name === model || name.startsWith(`${model} · UID `)
+      ? this._modelLabel(model) + name.slice(model.length) : name;
   }
 
   _storagePrefix() {
@@ -271,18 +289,18 @@ class AlnorVentilationPanel extends HTMLElement {
     if (xField) xField.value = Number(pos.x).toFixed(1);
     if (yField) yField.value = Number(pos.y).toFixed(1);
     if (jsonField) jsonField.value = this._layoutJson();
-    if (message) message.textContent = this._layoutMessage || "";
+    if (message) message.textContent = this._t(this._layoutMessage);
   }
 
   async _copyLayout() {
     const text = this._layoutJson();
     try {
       await navigator.clipboard.writeText(text);
-      this._layoutMessage = "Skopiowano współrzędne do schowka.";
+      this._layoutMessage = {key: "layout.copied"};
     } catch (_) {
       const field = this.shadowRoot.querySelector('[data-layout-json]');
       if (field) { field.focus(); field.select(); }
-      this._layoutMessage = "Zaznaczono tekst — skopiuj go ręcznie.";
+      this._layoutMessage = {key: "layout.copy_manual"};
     }
     this._refreshLayoutEditor();
   }
@@ -296,7 +314,7 @@ class AlnorVentilationPanel extends HTMLElement {
       const next = this._defaultLayout();
       for (const key of required) {
         if (!parsed[key] || !Number.isFinite(Number(parsed[key].x)) || !Number.isFinite(Number(parsed[key].y))) {
-          throw new Error(`Brak poprawnych współrzędnych dla: ${key}`);
+          throw new Error(this._t("layout.invalid", {key}));
         }
         next[key] = {
           x: Math.max(2, Math.min(98, Math.round(Number(parsed[key].x) * 10) / 10)),
@@ -304,10 +322,10 @@ class AlnorVentilationPanel extends HTMLElement {
         };
       }
       this._layout = next;
-      this._layoutMessage = "Układ zaimportowany. Kliknij „Zapisz układ”, aby go zachować.";
+      this._layoutMessage = {key: "layout.imported"};
       this._render();
     } catch (err) {
-      this._layoutMessage = `Nie udało się zaimportować: ${err.message || err}`;
+      this._layoutMessage = {key: "layout.failed", params: {error: err.message || err}};
       this._refreshLayoutEditor();
     }
   }
@@ -365,7 +383,7 @@ class AlnorVentilationPanel extends HTMLElement {
       this._error = null;
       this._loaded = true;
     } catch (err) {
-      this._error = String(err);
+      this._error = {key: "common.load_failed", params: {error: String(err)}};
     } finally {
       this._loading = false;
       this._render();
@@ -434,20 +452,20 @@ class AlnorVentilationPanel extends HTMLElement {
     const duration = Number(draft.duration);
     const max = draft.mode === "low" ? 255 : 1080;
     if (!["low", "medium", "high"].includes(draft.mode) || !Number.isInteger(duration) || duration < 1 || duration > max) {
-      draft.message = `Wpisz liczbę całkowitą od 1 do ${max}.`; this._render(); return;
+      draft.message = {key: "timer.invalid", params: {max}}; this._render(); return;
     }
     draft.busy = true; draft.message = ""; this._render();
     try {
       await this._hass.callService("alnor_brdg_discovery", "set_timed_speed", {entity_id: entity, mode: draft.mode, duration});
-      draft.message = "Wysłano polecenie. Sprawdź aktualny tryb i pozostały czas odczytane z rekuperatora.";
+      draft.message = {key: "timer.sent"};
     } catch (_) {
-      draft.message = "Nie udało się wykonać całego polecenia. Sprawdź stan rekuperatora — zapis czasu mógł już zostać wykonany.";
+      draft.message = {key: "timer.failed"};
     } finally { draft.busy = false; this._render(); }
   }
 
   _displayMapped(key, labels, fallback = "—") {
     const state = this._validState(key);
-    return escapeHtml(state ? (labels[state] || state) : fallback);
+    return escapeHtml(state ? this._t(labels[state] || state) : fallback);
   }
 
   _fanDisplay(fanKey, flowKey) {
@@ -464,23 +482,35 @@ class AlnorVentilationPanel extends HTMLElement {
     const description = this._state(ENTITY_KEYS.errorDescription)?.state;
     const fault = this._state(ENTITY_KEYS.fault)?.state === "on";
     const code = /^\d+$/.test(String(raw)) ? Number(raw) : ERROR_CODES[description];
-    if (code === 0 && !fault) return { text: "0 - brak błędów", css: "ok" };
+    if (code === 0 && !fault) return { text: this._t("error.no_errors"), css: "ok" };
     if (code !== undefined && code !== 0) {
       const key = Object.keys(ERROR_CODES).find(key => ERROR_CODES[key] === code);
-      return { text: `${code} — ${ERROR_LABELS[key] || "Nierozpoznany błąd"}`, css: "alarm" };
+      return { text: `${code} — ${this._t(ERROR_LABELS[key] || "error.unrecognized")}`, css: "alarm" };
     }
-    if (fault || description === "unrecognized") return { text: "Błąd — szczegóły niedostępne", css: "alarm" };
-    return { text: "Brak odczytu", css: "" };
+    if (fault || description === "unrecognized") return { text: this._t("error.no_details"), css: "alarm" };
+    return { text: this._t("common.no_reading"), css: "" };
   }
 
   async _selectOption(entityId, option) {
     if (!entityId) return;
-    await this._hass.callService("select", "select_option", { entity_id: entityId, option });
+    this._commandMessage = "";
+    try {
+      await this._hass.callService("select", "select_option", { entity_id: entityId, option });
+    } catch (_) {
+      this._commandMessage = {key: "common.operation_failed"};
+    }
+    this._render();
   }
 
   async _press(entityId) {
     if (!entityId) return;
-    await this._hass.callService("button", "press", { entity_id: entityId });
+    this._commandMessage = "";
+    try {
+      await this._hass.callService("button", "press", { entity_id: entityId });
+    } catch (_) {
+      this._commandMessage = {key: "common.operation_failed"};
+    }
+    this._render();
   }
 
   _render() {
@@ -587,73 +617,74 @@ class AlnorVentilationPanel extends HTMLElement {
       </style>
       <div class="page">
         <div class="mobile-nav">
-          <button type="button" data-mobile-menu aria-label="Otwórz menu">☰</button>
-          <button type="button" data-mobile-back aria-label="Wróć">←</button>
-          <div class="mobile-title">Alnor wentylacja</div>
+          <button type="button" data-mobile-menu aria-label="${this._t("common.menu")}">☰</button>
+          <button type="button" data-mobile-back aria-label="${this._t("common.return")}">←</button>
+          <div class="mobile-title">${this._t("ventilation.sidebar")}</div>
         </div>
         <div class="head">
-          <div><h1>Alnor — wizualizacja rekuperatora</h1><div>${device ? escapeHtml(`${device.name_by_user || device.name} • ${device.model}`) : ""}</div></div>
+          <div><h1>${this._t("ventilation.title")}</h1><div>${device ? escapeHtml(`${this._deviceName(device)} • ${this._modelLabel(device.model)}`) : ""}</div></div>
           <div class="head-actions">
-            ${this._hass.user?.is_admin ? '<a class="action-button" href="/alnor-binding">Dodaj urządzenie</a>' : ''}
+            ${this._hass.user?.is_admin ? `<a class="action-button" href="/alnor-binding">${this._t("common.add_device")}</a>` : ''}
             <div class="selector-group">
-              <label for="model-select">Model rekuperatora</label>
+              <label for="model-select">${this._t("ventilation.model")}</label>
               <select id="model-select" class="model">${Object.entries(MODEL_PROFILES).map(([key, item]) => `<option value="${key}" ${key===this._selectedModel?'selected':''}>${item.label}</option>`).join('')}</select>
             </div>
-            ${this._devices.length > 1 ? `<div class="selector-group"><label for="device-select">Rekuperator</label><select id="device-select" class="device">${this._devices.map(d => `<option value="${escapeHtml(d.id)}" ${d.id===this._selectedDeviceId?'selected':''}>${escapeHtml(d.name_by_user || d.name)}</option>`).join('')}</select></div>` : ''}
-            ${this._editMode ? `<button data-save-layout>Zapisz układ</button><button data-reset-layout>Przywróć układ modelu</button>` : `<button data-edit-layout>Edytuj układ</button>`}
+            ${this._devices.length > 1 ? `<div class="selector-group"><label for="device-select">${this._t("ventilation.unit")}</label><select id="device-select" class="device">${this._devices.map(d => `<option value="${escapeHtml(d.id)}" ${d.id===this._selectedDeviceId?'selected':''}>${escapeHtml(this._deviceName(d))}</option>`).join('')}</select></div>` : ''}
+            ${this._editMode ? `<button data-save-layout>${this._t("ventilation.save_layout")}</button><button data-reset-layout>${this._t("ventilation.reset_layout")}</button>` : `<button data-edit-layout>${this._t("ventilation.edit_layout")}</button>`}
           </div>
         </div>
         ${this._showResetConfirm ? `
         <div class="modal-backdrop" data-reset-modal role="dialog" aria-modal="true" aria-labelledby="filter-reset-title">
           <div class="confirm-modal">
-            <h2 id="filter-reset-title">Reset licznika filtrów</h2>
-            <p>Czy chcesz zresetować licznik filtrów?</p>
+            <h2 id="filter-reset-title">${this._t("ventilation.reset_filter_title")}</h2>
+            <p>${this._t("ventilation.reset_filter_question")}</p>
             <div class="confirm-actions">
-              <button type="button" class="yes" data-reset-yes>Tak</button>
-              <button type="button" class="no" data-reset-no>Nie</button>
+              <button type="button" class="yes" data-reset-yes>${this._t("common.yes")}</button>
+              <button type="button" class="no" data-reset-no>${this._t("common.no")}</button>
             </div>
           </div>
         </div>` : ''}
-        ${this._error ? `<div class="card empty">Błąd: ${this._error}</div>` : !device ? `<div class="card empty">Nie znaleziono rekuperatora w integracji Alnor.</div>` : `
+        ${this._commandMessage ? `<p role="alert">${escapeHtml(this._t(this._commandMessage))}</p>` : ''}
+        ${this._error ? `<div class="card empty">${this._t("common.error")}: ${escapeHtml(this._t(this._error))}</div>` : !device ? `<div class="card empty">${this._t("ventilation.empty")}</div>` : `
         <div class="grid">
           <div class="visual-column">
           <div class="card visual ${this._editMode ? 'editing' : ''}">
             <img src="/alnor_frontend_static/images/${profile.image}?v=1.8.0" alt="${profile.label}">
-            <div class="tag outdoor ${this._editMode ? 'editable' : ''}" data-layout-key="outdoor" style="${this._layoutStyle('outdoor')}"><small>Zewnętrzna</small>${this._display(ENTITY_KEYS.outdoorTemp)}</div>
-            <div class="tag supply ${this._editMode ? 'editable' : ''}" data-layout-key="supply" style="${this._layoutStyle('supply')}"><small>Nawiew</small>${this._display(ENTITY_KEYS.supplyTemp)}</div>
-            <div class="tag exhaust ${this._editMode ? 'editable' : ''}" data-layout-key="exhaust" style="${this._layoutStyle('exhaust')}"><small>Wywiew</small>${this._display(ENTITY_KEYS.exhaustTemp)}</div>
-            <div class="tag indoor ${this._editMode ? 'editable' : ''}" data-layout-key="indoor" style="${this._layoutStyle('indoor')}"><small>Wewnętrzna</small>${this._display(ENTITY_KEYS.indoorTemp)}</div>
-            <div class="tag mode ${this._editMode ? 'editable' : ''}" data-layout-key="mode" style="${this._layoutStyle('mode')}"><small>Aktualny tryb</small>${this._displayMapped(ENTITY_KEYS.actualMode, MODE_LABELS)}</div>
+            <div class="tag outdoor ${this._editMode ? 'editable' : ''}" data-layout-key="outdoor" style="${this._layoutStyle('outdoor')}"><small>${this._t("ventilation.outdoor")}</small>${this._display(ENTITY_KEYS.outdoorTemp)}</div>
+            <div class="tag supply ${this._editMode ? 'editable' : ''}" data-layout-key="supply" style="${this._layoutStyle('supply')}"><small>${this._t("ventilation.supply")}</small>${this._display(ENTITY_KEYS.supplyTemp)}</div>
+            <div class="tag exhaust ${this._editMode ? 'editable' : ''}" data-layout-key="exhaust" style="${this._layoutStyle('exhaust')}"><small>${this._t("ventilation.exhaust")}</small>${this._display(ENTITY_KEYS.exhaustTemp)}</div>
+            <div class="tag indoor ${this._editMode ? 'editable' : ''}" data-layout-key="indoor" style="${this._layoutStyle('indoor')}"><small>${this._t("ventilation.indoor")}</small>${this._display(ENTITY_KEYS.indoorTemp)}</div>
+            <div class="tag mode ${this._editMode ? 'editable' : ''}" data-layout-key="mode" style="${this._layoutStyle('mode')}"><small>${this._t("ventilation.actual_mode")}</small>${this._displayMapped(ENTITY_KEYS.actualMode, MODE_LABELS)}</div>
             <div class="tag bypass ${this._editMode ? 'editable' : ''}" data-layout-key="bypass" style="${this._layoutStyle('bypass')}"><small>Bypass</small>${this._display(ENTITY_KEYS.bypassPosition)}</div>
           </div>
           </div>
           <div class="side">
-            <div class="card section"><h2>Tryb pracy</h2><div class="modes">${["off","away","low","medium","high","auto","boost"].map(mode => `<button data-mode="${mode}" class="${highlightedMode===mode?'active':''}">${MODE_LABELS[mode]}</button>`).join('')}</div></div>
+            <div class="card section"><h2>${this._t("ventilation.mode")}</h2><div class="modes">${["off","away","low","medium","high","auto","boost"].map(mode => `<button data-mode="${mode}" class="${highlightedMode===mode?'active':''}">${this._t(MODE_LABELS[mode])}</button>`).join('')}</div></div>
             <div class="card section">
-              <h2>Stan jednostki</h2>
-              <div class="row"><span>Nawiew</span><span class="value">${this._fanDisplay(ENTITY_KEYS.supplyFan, ENTITY_KEYS.supplyFlow)}</span></div>
-              <div class="row"><span>Wywiew</span><span class="value">${this._fanDisplay(ENTITY_KEYS.exhaustFan, ENTITY_KEYS.exhaustFlow)}</span></div>
-              <div class="row"><span>Nagrzewnica wstępna</span><span class="value">${this._display(ENTITY_KEYS.preheater, "Niedostępna")}</span></div>
-              <div class="row"><span>Odszranianie</span><span class="value ${defrostActive?'alarm':''}">${defrostActive?'AKTYWNE':'Nieaktywne'}</span></div>
+              <h2>${this._t("ventilation.status")}</h2>
+              <div class="row"><span>${this._t("ventilation.supply")}</span><span class="value">${this._fanDisplay(ENTITY_KEYS.supplyFan, ENTITY_KEYS.supplyFlow)}</span></div>
+              <div class="row"><span>${this._t("ventilation.exhaust")}</span><span class="value">${this._fanDisplay(ENTITY_KEYS.exhaustFan, ENTITY_KEYS.exhaustFlow)}</span></div>
+              <div class="row"><span>${this._t("ventilation.preheater")}</span><span class="value">${this._display(ENTITY_KEYS.preheater, this._t("common.unavailable"))}</span></div>
+              <div class="row"><span>${this._t("ventilation.defrost")}</span><span class="value ${defrostActive?'alarm':''}">${defrostActive?this._t("common.active"):this._t("common.inactive")}</span></div>
               <div class="row"><span>CO₂</span><span class="value">${this._display(ENTITY_KEYS.co2)}</span></div>
-              <div class="row"><span>Wilgotność wewnętrzna</span><span class="value">${this._display(ENTITY_KEYS.indoorHumidity, "Brak odczytu")}</span></div>
-              <div class="row"><span>Filtr</span><span class="value">${this._display(ENTITY_KEYS.filterDays)}</span></div>
-              <div class="row"><span>Kod błędu</span><span class="value ${error.css}">${error.text}</span></div>
-              <div class="row"><span>Komunikacja RF</span><span class="value ${rfError?'alarm':'ok'}">${rfError?'Błąd':'OK'}</span></div>
-              <button class="reset" data-reset>Reset licznika filtra</button>
+              <div class="row"><span>${this._t("ventilation.indoor_humidity")}</span><span class="value">${this._display(ENTITY_KEYS.indoorHumidity, this._t("common.no_reading"))}</span></div>
+              <div class="row"><span>${this._t("ventilation.filter")}</span><span class="value">${this._display(ENTITY_KEYS.filterDays)}</span></div>
+              <div class="row"><span>${this._t("ventilation.error_code")}</span><span class="value ${error.css}">${error.text}</span></div>
+              <div class="row"><span>${this._t("ventilation.rf")}</span><span class="value ${rfError?'alarm':'ok'}">${rfError?this._t("common.error"):'OK'}</span></div>
+              <button class="reset" data-reset>${this._t("ventilation.reset_filter")}</button>
             </div>
-            <div class="card section"><h2>Bypass</h2><div class="bypass-controls">${["closed","open","auto"].map(mode => `<button data-bypass="${mode}" class="${this._state(ENTITY_KEYS.bypassMode)?.state===mode?'active':''}">${BYPASS_LABELS[mode]}</button>`).join('')}</div></div>
-            <div class="card section"><h2>Tryb czasowy</h2>
-              <div class="timed-summary"><div class="row"><span>Aktualny tryb</span><span class="value ${isTimed ? 'timed-active' : ''}">${this._displayMapped(ENTITY_KEYS.actualMode, MODE_LABELS)}</span></div>
-              <div class="row"><span>Pozostały czas</span><span class="value ${activeTimer ? 'timed-active' : ''}">${isTimed ? this._display(ENTITY_KEYS.timerRemaining, "Brak odczytu") : "Nieaktywny"}</span></div></div>
+            <div class="card section"><h2>Bypass</h2><div class="bypass-controls">${["closed","open","auto"].map(mode => `<button data-bypass="${mode}" class="${this._state(ENTITY_KEYS.bypassMode)?.state===mode?'active':''}">${this._t(BYPASS_LABELS[mode])}</button>`).join('')}</div></div>
+            <div class="card section"><h2>${this._t("timer.title")}</h2>
+              <div class="timed-summary"><div class="row"><span>${this._t("ventilation.actual_mode")}</span><span class="value ${isTimed ? 'timed-active' : ''}">${this._displayMapped(ENTITY_KEYS.actualMode, MODE_LABELS)}</span></div>
+              <div class="row"><span>${this._t("timer.remaining")}</span><span class="value ${activeTimer ? 'timed-active' : ''}">${isTimed ? this._display(ENTITY_KEYS.timerRemaining, this._t("common.no_reading")) : this._t("common.inactive_timer")}</span></div></div>
               <div class="timed-controls">
-                <label for="timed-mode">Bieg czasowy</label><select id="timed-mode" ${timed.busy ? "disabled" : ""}>${["low", "medium", "high"].map(mode => `<option value="${mode}" ${timed.mode === mode ? "selected" : ""}>${MODE_LABELS[mode]}</option>`).join("")}</select>
-                <label for="timed-duration">${timed.mode === "low" ? "Czas — wartość rejestru (1–255)" : "Czas w minutach (1–1080)"}</label>
+                <label for="timed-mode">${this._t("timer.fan_status")}</label><select id="timed-mode" ${timed.busy ? "disabled" : ""}>${["low", "medium", "high"].map(mode => `<option value="${mode}" ${timed.mode === mode ? "selected" : ""}>${this._t(MODE_LABELS[mode])}</option>`).join("")}</select>
+                <label for="timed-duration">${timed.mode === "low" ? this._t("timer.low_duration") : this._t("timer.duration")}</label>
                 <input id="timed-duration" type="number" min="1" max="${timed.mode === "low" ? 255 : 1080}" step="1" ${timed.busy ? "disabled" : ""}>
-                ${timed.mode === "low" ? '<p>Jednostka czasu biegu niskiego wymaga potwierdzenia. Wartość jest wysyłana bez przeliczenia.</p>' : ''}
-                <button data-timed-start ${timed.busy || !timedAvailable ? "disabled" : ""}>${timed.busy ? "Wysyłanie…" : "Uruchom bieg czasowy"}</button>
-                ${!timedAvailable ? '<p>Sterowanie trybem rekuperatora jest niedostępne. Sprawdź połączenie i czy encja wyboru trybu jest włączona.</p>' : ''}
-                <p role="status">${escapeHtml(timed.message)}</p>
+                ${timed.mode === "low" ? `<p>${this._t("timer.low_note")}</p>` : ''}
+                <button data-timed-start ${timed.busy || !timedAvailable ? "disabled" : ""}>${timed.busy ? this._t("common.sending") : this._t("timer.start")}</button>
+                ${!timedAvailable ? `<p>${this._t("timer.unavailable")}</p>` : ''}
+                <p role="status">${escapeHtml(this._t(timed.message))}</p>
               </div>
             </div>
           </div>

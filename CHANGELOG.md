@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.9.76
+
+- Localize the visualization, binding wizard, preparation/confirmation GIF descriptions, status/countdown messages, sensor cards, filter confirmation, layout feedback and optional device/fan controls in Polish and English.
+- Follow the current HA user's locale on each render, fall back to English, and retain in-progress steps, UID, countdowns and control drafts when switching language. Preserve user-defined names and protocol identifiers.
+- Localize shared firmware progress and approved release notes using the HA server language; retain URL redaction and private-metadata restrictions. Correct English binding-model labels.
+- Show localized command failures for mode, bypass and filter controls. Use the language-neutral Alnor sidebar title.
+- Rewrite PL/EN installation, operation, CF, timed-mode, firmware, removal and troubleshooting documentation to match current behavior, including the unresolved Timed Low unit and network limitations.
+- Add catalog/placeholder checks, actual ES-module browser tests for live locale switching and all guide steps, and HA tests for localized firmware messages and redaction.
+
 ## 1.9.75
 
 - Recover a changed gateway IP using its MAC identity, prefer current ARP information to stale DHCP records, and retain the serialized transport and existing HA identities. Coalesce concurrent successful recoveries and clear Repairs only after a valid data snapshot.

@@ -1,9 +1,11 @@
+import {localize} from "./alnor-localize.js?v=1.9.76";
+
 // Alnor-only extension of HA's fan more-info dialog. Never encode presets as
 // percentages: all buttons use the same real VMD mode command as native controls.
 (() => {
   const MODES = [
-    ["off", "Wyłączony"], ["away", "Czuwanie"], ["low", "Niski"],
-    ["medium", "Średni"], ["high", "Wysoki"], ["auto", "Auto"], ["boost", "Boost"],
+    ["off", "mode.off"], ["away", "mode.away"], ["low", "mode.low"],
+    ["medium", "mode.medium"], ["high", "mode.high"], ["auto", "mode.auto"], ["boost", "mode.boost"],
   ];
 
   class AlnorFanModeBar extends HTMLElement {
@@ -12,7 +14,10 @@
       this.attachShadow({mode: "open"});
     }
 
-    setState(state, api) {
+    _t(key, params) { return localize(this._hass || this._api, key, params); }
+
+    setState(state, api, hass = api) {
+      this._hass = hass;
       if (this._state?.entity_id !== state.entity_id) {
         this._pending = null;
         this._error = "";
@@ -45,7 +50,7 @@
           entity_id: request.entity, mode,
         });
       } catch (_) {
-        if (this._pending === request) this._error = "Nie udało się zmienić trybu. Sprawdź połączenie z rekuperatorem.";
+        if (this._pending === request) this._error = "fan.failed";
       } finally {
         if (this._pending === request) { this._pending = null; this.render(); }
       }
@@ -67,14 +72,14 @@
           .status { font-size:13px; text-align:center; margin-top:12px; }
           .error { color:var(--error-color); }
         </style>
-        <div class="bar" role="group" aria-label="Tryb pracy rekuperatora">
-          ${MODES.map(([value, label]) => `<button type="button" data-mode="${value}" aria-pressed="${selected === value}" ${disabled ? "disabled" : ""}>${label}</button>`).join("")}
+        <div class="bar" role="group" aria-label="${this._t("ventilation.mode_aria")}">
+          ${MODES.map(([value, label]) => `<button type="button" data-mode="${value}" aria-pressed="${selected === value}" ${disabled ? "disabled" : ""}>${this._t(label)}</button>`).join("")}
         </div>
         <div class="status" role="status"></div>`;
       const status = this.shadowRoot.querySelector(".status");
       const remaining = this._state.attributes.remaining_time_minutes;
       const timed = this._state.attributes.timed_mode && !this._pending;
-      status.textContent = this._error || (timed ? `Bieg czasowy${remaining != null ? ` — pozostało ${remaining} min` : ""}` : "");
+      status.textContent = this._t(this._error) || (timed ? (remaining != null ? this._t("timer.fan_remaining", {remaining}) : this._t("timer.fan_status")) : "");
       status.classList.toggle("error", Boolean(this._error));
       this.shadowRoot.querySelectorAll("[data-mode]").forEach(button => {
         button.onclick = () => this.selectMode(button.dataset.mode);
@@ -134,7 +139,11 @@
       controls.append(bar);
     }
     // Populate working controls before hiding anything supplied by HA.
-    bar.setState(state, api);
+    // Recent dialogs may provide the locale separately from their API context.
+    bar.setState(state, api, {
+      locale: host.locale || host.hass?.locale || api.locale,
+      language: host.hass?.language || api.language,
+    });
     if (!root.querySelector("style[data-alnor-fan-style]")) {
       const style = document.createElement("style");
       style.dataset.alnorFanStyle = "true";
@@ -161,7 +170,7 @@
       try { sync(this); }
       catch (error) {
         if (this.shadowRoot) restore(this.shadowRoot);
-        console.warn("Alnor: pozostawiono standardowe sterowanie wentylacją", error);
+        console.warn("Alnor: retained native ventilation controls", error);
       }
     };
     lifecycle.register("fan-controls", () => {

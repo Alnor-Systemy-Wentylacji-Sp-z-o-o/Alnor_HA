@@ -3,9 +3,10 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+const localizedSource = require('./localized-source.cjs');
 let Panel;
 let refresh;
-vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../assets/alnor-ventilation-panel.js'), 'utf8'), {
+vm.runInNewContext(localizedSource(path.join(__dirname, '../assets/alnor-ventilation-panel.js')), {
   HTMLElement: class { attachShadow() {} },
   customElements: { get() {}, define(name, cls) { Panel = cls; } },
   setInterval(fn) { refresh = fn; return 1; },
@@ -21,7 +22,7 @@ vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../assets/alnor-ventila
   panel._render = () => {};
   panel._loadSelectedModel = () => 'slimair';
   panel._loadLayout = () => ({});
-  panel._hass = {
+  panel._hass = {language: "pl",
     states: { 'sensor.co2': { state: '571', attributes: { unit_of_measurement: 'ppm' } } },
     callWS: async ({ type }) => type.includes('device_registry') ? devices : entities,
   };
@@ -128,7 +129,7 @@ vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../assets/alnor-ventila
   panel._hass.callService = async () => {throw new Error('failure');};
   await panel._startTimedMode();
   assert.equal(draft.busy, false);
-  assert.match(draft.message, /Nie udało/);
+  assert.match(panel._t(draft.message), /Nie udało/);
   // Exercise the rendered controls and preserve special-mode highlighting.
   panel._devices = [unit];
   panel._editMode = false;

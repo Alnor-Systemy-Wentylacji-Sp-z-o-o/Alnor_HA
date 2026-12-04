@@ -1,184 +1,221 @@
-# Jedna integracja z interfejsem
-
-Kreator, wizualizacja i siedem przycisków ponownie ładują się automatycznie
-z integracją Alnor. Przy aktualizacji kopiuj również cały katalog `frontend`
-(z plikami `__init__.py`, `const.py` i podkatalogiem `assets`) oraz `pyalnor`.
-Zrestartuj HA i odśwież przeglądarkę/aplikację. Nie dodawaj osobnej integracji
-Alnor Frontend. Szczegóły: [frontend/README.md](frontend/README.md).
-
 # Integracja Alnor dla Home Assistant
 
-Ta wersja komunikuje się lokalnie z bramką Alnor BRDG przez Modbus TCP i tworzy natywne encje Home Assistant dla urządzeń RF podłączonych do bramki.
+![Alnor](brand/logo.png)
 
-## Instalacja
+[English](README.md) · Wersja **1.9.76**
 
-Repozytorium jest przygotowywane do dystrybucji przez Marketplace/HACS.
-Do publicznej instalacji potrzebne są publiczne repozytorium i opublikowane
-wydanie GitHub z dołączoną paczką.
+Integracja komunikuje się lokalnie z BRDG-02EM23 przez Modbus TCP. Udostępnia
+natywne encje, wizualizację wentylacji i kreator wiązania RF w jednym komponencie.
+Nie wymaga instalacji osobnej integracji frontendu.
+
+## Wymagania i modele
+
+- HA 2026.7 lub nowszy to zadeklarowane minimum instalacji. Automatyczne testy HA
+  używają obecnie HA 2026.10.4 / Python 3.14; nie potwierdza to każdej wersji HA.
+- BRDG-02EM23 dostępna z HA na porcie TCP 502.
+- Wyszukiwanie i odzyskiwanie MAC wymaga widoczności DHCP/ARP, najlepiej wspólnej
+  sieci lokalnej warstwy drugiej. Ręczne wpisanie IP również wymaga rozpoznania
+  MAC i nie omija tego ograniczenia. VLAN z routingiem/kontener może wymagać
+  zmian sieci. Zalecana jest rezerwacja adresu DHCP.
+
+| Model wewnętrzny | Nazwa użytkowa |
+| --- | --- |
+| VMD-02RPS66 | Rekuperator prod. do 2022 |
+| VMD-02RPS66-2 | Rekuperator |
+| VMI-02MC02 | HRQ-SENS-I-CO2 |
+| VMS-02C05 | HRQ-SENS-CO2 |
+| VMS-02HB04 | HRQ-SENS-RH |
+
+Odczyty zależą od modelu i firmware. Zoning board nie jest oferowany do wiązania.
+Nieobsługiwanym produktom integracja nie przypisuje zgadywanej mapy rejestrów.
+
+## Instalacja i aktualizacja
+
+To integracja niestandardowa przygotowana do Marketplace/HACS. Zielone
+walidatory nie oznaczają wpisania do katalogu, przyjęcia do Core ani certyfikacji
+Works with Home Assistant.
 
 W Marketplace/HACS dodaj repozytorium niestandardowe typu **Integracja**:
 
 https://github.com/Alnor-Systemy-Wentylacji-Sp-z-o-o/Alnor_HA
 
-Zainstaluj **Alnor**, uruchom HA ponownie i wybierz
-**Ustawienia → Urządzenia i usługi → Dodaj integrację → Alnor**.
-Następnie wybierz bramkę z listy albo wpisz jej adres ręcznie.
+Zainstaluj **Alnor**, zrestartuj HA i wybierz **Ustawienia → Urządzenia i usługi →
+Dodaj integrację → Alnor**. Wybierz bramkę albo wpisz jej adres ręcznie.
+Bramki już skonfigurowane są pomijane na liście wykrywania.
 
-Przy instalacji ręcznej pobierz `alnor-<wersja>.zip` z wydania GitHub i rozpakuj
-w `/config/`. Archiwum zawiera `custom_components/alnor_brdg_discovery/`,
-wraz z `frontend` i `pyalnor`. Zrestartuj HA i dodaj integrację **Alnor**.
-
-Osobna paczka `alnor_brdg_discovery.zip` jest przeznaczona dla instalatora
-Marketplace/HACS. Pliki w jej głównym katalogu należą do
+Ręcznie rozpakuj paczkę wydania `alnor-1.9.76.zip` do `/config/`. Zawiera ona
+`custom_components/alnor_brdg_discovery/`. Paczka `alnor_brdg_discovery.zip`
+zaczyna się od `manifest.json` i należy bezpośrednio do
 `/config/custom_components/alnor_brdg_discovery/`.
 
-## Identyfikacja
+Przy aktualizacji wymień cały komponent wraz z **frontend** i **pyalnor**,
+zrestartuj HA i odśwież przeglądarkę/aplikację. Zachowaj istniejące wpisy bramek.
+Biblioteka pozostaje dołączona do czasu osobnej publikacji na PyPI.
 
-- BRDG jest identyfikowana po stałym adresie MAC.
-- Adres IP jest tylko bieżącym adresem komunikacyjnym.
-- Każde urządzenie RF jest identyfikowane po unikalnym adresie RF.
-- UID jest wyłącznie aktualnym adresem urządzenia wewnątrz danej BRDG.
+## Język i otwieranie interfejsu
 
-Jeżeli ten sam adres RF pojawi się pod innym UID, integracja zachowuje tę samą tożsamość urządzenia i przełącza komunikację na nowy UID. Stary, niepowiązany wpis jest usuwany z rejestru urządzeń i encji.
+Wizualizacja jest pod **Alnor** w pasku bocznym. Administrator otwiera kreator
+przez **Dodaj urządzenie** w wizualizacji lub **urządzenie BRDG → Konfiguracja →
+Dodaj urządzenie**. Natywny link Odwiedź również prowadzi do kreatora tej bramki.
+Kreator nie ma osobnej pozycji w pasku i wymaga uprawnień administratora.
 
-## Usuwanie urządzenia RF z Home Assistant
+Wizualizacja, kreator, opisy GIF-ów, statusy, błędy i rozszerzony pasek wentylacji
+korzystają z języka użytkownika HA (`hass.locale.language`, następnie
+`hass.language`). Obsługiwane są PL i EN; pozostałe języki używają angielskiego.
+Zmiana języka zachowuje krok, UID, odliczanie, wpisany czas i układ. Własne nazwy
+urządzeń, kody modeli, surowe stany diagnostyczne i wartości pomiarów nie są
+tłumaczone. Wspólny postęp aktualizacji firmware i zatwierdzone informacje o
+wydaniu używają **języka serwera HA**, ponieważ atrybuty encji są wspólne dla
+użytkowników. Natywne nazwy encji i akcji tłumaczy standardowo HA.
 
-Wybierz **Usuń** w menu urządzenia RF. Integracja zapamięta jego adres RF dla tej bramki, dzięki czemu restart, ponowne skanowanie i zmiana UID nie dodadzą go ponownie. Powiązanie w BRDG pozostaje bez zmian, a UID nadal jest zajęty. Urządzenie usunięte przed wersją 1.9.12 trzeba po aktualizacji usunąć jeszcze raz, aby zapamiętać ten wybór.
+Słownik frontendu: `frontend/assets/alnor-localize.js`. Ścieżki obrazów modeli:
+`frontend/assets/alnor-binding-panel.js`. GIF-y: `frontend/assets/images/`.
+Aktualizując interfejs, kopiuj cały katalog frontend.
 
-## Wiele bramek
+## Wiązanie urządzenia
 
-Każda fizyczna BRDG tworzy osobny wpis integracji. Lista konfiguratora pokazuje model, adres IP oraz MAC. Po zmianie adresu DHCP integracja automatycznie szuka zapisanej bramki po MAC, potwierdza ją na porcie 502 i aktualizuje adres bez tworzenia nowych encji.
+Kreator prowadzi obecny Rekuperator i trzy wymienione czujniki. Starszy VMD jest
+obsługiwany przez backend, ale kreator nie dodaje niepotwierdzonej procedury
+jego przygotowania.
 
-## Nowości w wersji 1.8.0
+1. Wybierz bramkę i model.
+2. Wybierz wolny docelowy UID. To adres nowego urządzenia; nie zmienia UID
+   urządzenia już powiązanego.
+3. Wykonaj instrukcję z GIF-em. Rekuperator wyłącz i włącz z zasilania; poczekaj
+   na stałą zieloną diodę. Na czujniku przejdź do Comfort i przytrzymaj przycisk
+   około 5 sekund, do naprzemiennego migania zielono/czerwono. Zrobione uruchamia
+   polecenie bramki.
+4. Dla czujników potwierdź wiązanie pojedynczym wciśnięciem przycisku na czujniku,
+   następnie wybierz Zrobione — sprawdź wiązanie. Pięć zielonych mignięć oznacza
+   poprawne zakończenie.
+5. Wynik pokazuje odliczanie i pasek. Nowy sukces kończy oczekiwanie od razu;
+   pozostałe wyniki są pokazywane po 30 sekundach. Stary sukces z poprzedniej
+   próby nie jest uznawany za potwierdzenie nowej.
 
-- pełne tłumaczenia polskie i angielskie encji, wyjątków oraz komunikatów Repairs;
-- `icons.json` zamiast ikon wpisywanych bezpośrednio w kodzie encji;
-- diagnostyka z ukrywaniem adresów IP, MAC i RF;
-- reconfigure flow z kontrolą zgodności MAC;
-- opcje interwału odpytywania i odzyskiwania adresu;
-- automatyczne problemy w panelu **Naprawy**;
-- automatyczne usuwanie nieaktualnych urządzeń RF;
-- naprawiona obsługa zatrzymywania zadań przy wyładowaniu integracji;
-- panel Alnor identyfikuje encje po stabilnych `unique_id`, a nie po polskich nazwach;
-- dodana natywna encja `fan`;
-- techniczne encje diagnostyczne są domyślnie wyłączone.
+Każdy krok pokazuje ostatni status bramki, który może dotyczyć wcześniejszej
+próby. Dodawanie czujnika jest zablokowane, gdy rekuperator zgłasza tryb wiązania:
+wyłącz ten tryb lub zasilanie rekuperatora. Przerwij działa, gdy dostępna jest
+jego encja przycisku. Po sukcesie można zakończyć lub powiązać kolejne urządzenie;
+kreator nie cofa do zmiany zajętego UID.
 
-## Ograniczenia
+## Sterowanie i dane
 
-To integracja niestandardowa przygotowywana do Marketplace/HACS. Publikacja
-w tym katalogu, przyjęcie do Core i certyfikacja Works with Home Assistant
-to osobne procesy. Bieżące przygotowanie wydań opisuje `DISTRIBUTION.md`.
-W dalszych pracach pozostają między innymi:
+Natywna encja `fan` obsługuje wyłączenie, trzy biegi ręczne i tryby Czuwanie
+(`away`), Auto oraz Boost. Poziomy 33/67/100% natywnego sterowania wybierają bieg,
+a nie procent nastawy wysterowania. Rozszerzony pasek pokazuje siedem trybów.
+Żądany tryb jest podtrzymywany optymistycznie do 45 sekund w oczekiwaniu na
+odczyt; faktyczna odpowiedź urządzenia pozostaje rozstrzygająca.
 
-- wydanie biblioteki `pyalnor` na PyPI i podłączenie zależności w ścieżce do Core;
-- publiczne repozytorium, wydania i weryfikacja Marketplace/HACS;
-- pełne PL/EN interfejsu oraz aktualizacja pozostałej dokumentacji;
-- mDNS emitowany przez firmware BRDG;
-- review, testy sprzętowe i certyfikacja programu Works with Home Assistant.
+Wizualizacja zawiera tryby pracy, stan jednostki, bypass, tryb czasowy oraz kafelki
+czujników z tej samej bramki. Wilgotność wewnętrzna pochodzi z czujnika
+rekuperatora. Wilgotność zewnętrzna i zapotrzebowanie nagrzewnicy wtórnej nie są
+udostępniane. Obroty wentylatorów należą do danych rekuperatora i są domyślnie
+włączone. Część diagnostyki jest domyślnie wyłączona, a metoda sterowania także
+ukryta. Wybory włączenia/ukrycia użytkownika są zachowywane po przeładowaniu.
 
-Pełny opis funkcji, encji, automatyzacji i rozwiązywania problemów znajduje się w `README.md`.
+Dla danego wentylatora grafika pokazuje m³/h, gdy wysterowanie i odczyt przepływu
+są dodatnie; w przeciwnym razie pokazuje %. Nie jest to sposób wykrywania CF.
+Brak odczytu nie jest zastępowany zerem. Potwierdzony kod 0 to **0 - brak błędów**.
 
+### CF i nastawy biegów
 
-## Status firmware BRDG
+Te same encje number przełączają jednostkę między % i m³/h zgodnie z tagiem 145
+(metody przepływowe 1, 2 i 4). Nastawy przepływu korzystają z tagów RF 252–261.
+Wewnętrzny tag 135 Absolute maximum flow ogranicza maksymalny zapis i nie jest
+osobnym kontrolerem w UI. Zakres i krok wynikają również z metadanych nastawy.
 
-Integracja odczytuje numer firmware BRDG z rejestru `40004` (Unit ID 1).
-Od 1.9.40, bez własnego źródła aktualizacji, integracja zna wersję 53 dla BRDG-02EM23
-i jej adres `http://su-cloud-production-fw.storage.googleapis.com/0001c848/53/firmware.bin`.
-Wersje poniżej 53 są oznaczane jako wymagające aktualizacji; wersja 53 lub wyższa
-nie jest oznaczana do aktualizacji do 53. Nieznany odczyt nie oznacza starszego firmware.
-Od 1.9.41 encja w Diagnostyce pozwala zainstalować znaną wersję 53 na starszej bramce BRDG-02EM23. Otwórz encję dostępności aktualizacji i wybierz instalację. Bramka musi mieć dostęp do Internetu.
-Adres HTTP trafia do 46001–46081, a 46000=1 uruchamia aktualizację Ethernet. Postęp pochodzi z 46082; sukces wymaga odczytu wersji 53 z 40004. Pobranie pliku nie jest jeszcze zakończeniem instalacji. Własne źródła innych wersji pozostają informacyjne.
-Protokół: Remote Access rev. 22, strony 59–61. Implementacja sprawdzona testami z symulowaną bramką; wymaga testu instalacji na sprzęcie.
+Metoda, limit i CF odświeżają się w tle co 5 minut przy najbliższym zwykłym
+odczycie. Po błędzie kolejna próba jest po minimum 30 sekundach przy najbliższym
+odczycie. Ostatni pełny zestaw zostaje w pamięci, ale niekompletny odczyt blokuje
+zapis nastaw do czasu poprawnego odczytu. Zmiana metody unieważnia stary zestaw.
+Przed zapisem ponownie sprawdzane są metoda, limit i metadane. Odczyt i zapis są
+serializowane, aby starsze odświeżanie nie nadpisało potwierdzonego zapisu.
 
-## Automatyczne sprawdzanie najnowszej wersji firmware
+Zwykłe nastawy procentowe są odczytywane ze zwykłymi danymi. Procentowy Boost
+(tagi 149/150) jest odczytywany przy inicjalizacji, ponawiany przy braku odczytu,
+odświeżany po odzyskaniu/przeładowaniu i potwierdzany po zapisie. Nie jest
+odświeżany co 5 minut jako synchronizacja z innym sterownikiem.
 
-Wersja 1.9.1 nie wymaga ręcznego wpisywania numeru najnowszego firmware. W opcjach integracji należy jednorazowo podać publiczny adres manifestu, np. pliku hostowanego na serwerze Alnor albo jako plik `raw` w publicznym repozytorium GitHub. Integracja pobiera manifest przy uruchomieniu, potem co 6 godzin, a po błędzie ponawia próbę po 15 minutach. Awaria serwera aktualizacji nie zatrzymuje lokalnego sterowania wentylacją; zachowywana jest ostatnia poprawnie pobrana wersja.
+### Tryby czasowe
 
-Źródło może wskazywać bezpośrednio plik `brdg_02em23_v53.bin`, stały adres przekierowujący do najnowszego pliku, stronę katalogu zawierającą kolejne pliki `.bin`, prosty plik tekstowy z numerem lub JSON pokazany w `firmware_manifest.example.json`. Dla pliku binarnego wersją jest liczba po `v`, czyli `53`. Przy liście katalogu wybierany jest plik z najwyższym numerem. Sam plik `.bin` nie jest pobierany przez integrację podczas sprawdzania wersji.
-## Ustawienia Boost nawiewu i wywiewu
+Wybierz Niski, Średni lub Wysoki i czas. Średni/Wysoki przyjmują 1–1080 minut.
+**Niski czasowy przyjmuje obecnie surową wartość 1–255, a jego jednostka czasu
+wymaga potwierdzenia na sprzęcie/w dokumentacji.** Interfejs informuje o tym i
+nie zgaduje przelicznika. Pozostały czas używa istniejącego odczytu 41004; tryby
+czasowe z 41000 są opisane i podświetlane. Czuwanie/Auto/Boost pozostają osobne.
+Zwykła zmiana trybu może zakończyć czasowe nadpisanie.
 
-Dla każdej obsługiwanej centrali VMD integracja tworzy dwie encje typu `number`:
+## Akcje i automatyzacje
 
-- **Nawiew w trybie Boost** — Setting Tag `149`;
-- **Wywiew w trybie Boost** — Setting Tag `150`.
+Standardowe akcje fan/select/number/button/update pozostają dostępne. W
+**Narzędzia deweloperskie → Akcje** są także:
 
-Zakres obu ustawień wynosi `0–100%`, a krok `0,5%`. Integracja odczytuje ustawienia przez uniwersalny blok `409xx`, zapisuje wartość przed wysłaniem taga, kontroluje status wysłania i wykonuje odczyt potwierdzający. Odczyty okresowe są lokalnie buforowane przez 5 minut, aby nie generować zbędnego ruchu radiowego; po zmianie wartość jest sprawdzana natychmiast.
+| Akcja | Cel | Dane |
+| --- | --- | --- |
+| `alnor_brdg_discovery.set_operating_mode` | Wentylator Alnor | `mode`: off, away, low, medium, high, auto, boost |
+| `alnor_brdg_discovery.set_timed_mode` | Wentylator Alnor | `mode`: low/medium/high; `duration`: liczba całkowita |
+| `alnor_brdg_discovery.set_timed_speed` | Select żądanego trybu pracy | Te same dane; działa również bez encji fan |
 
+Przykład (podmień identyfikator encji na własny):
 
-## Zachowanie ustawień Boost
+```yaml
+action: alnor_brdg_discovery.set_timed_mode
+target:
+  entity_id: fan.twoj_rekuperator
+data:
+  mode: medium
+  duration: 30
+```
 
-Nawiew Boost (tag 149) i wywiew Boost (tag 150) są polami procentowymi 0–100% z rozdzielczością 0,5%. Integracja odczytuje obie wartości jednokrotnie po pierwszym udostępnieniu VMD, zachowuje je w koordynatorze, a każdą późniejszą zmianę potwierdza odczytem zmienionego taga. Zapis wykorzystuje ten sam atomowy blok FC16 co program serwisowy Alnor: rejestry 40949–40952 otrzymują w jednym żądaniu `[tag, 0, wartość RAW, 0]`.
+Wartości enum i identyfikatory akcji nie zależą od języka interfejsu.
 
-## Kreator wiązania
+## Opcje, komunikacja i diagnostyka
 
-Administrator otwiera **Ustawienia → Urządzenia i usługi → Alnor → urządzenie Alnor BRDG**, a następnie przycisk **Dodaj urządzenie** w karcie konfiguracji. Kreator wybiera tę bramkę automatycznie. Dostępne są procedury dla rekuperatora oraz natynkowego czujnika HRQ-SENS-CO2. Kreator nie zajmuje miejsca w menu bocznym.
+Koło zębate obok wpisu bramki w **Ustawienia → Urządzenia i usługi → Alnor**
+otwiera opcje: odczyt 10–300 s (domyślnie 30), błędy przed odzyskiwaniem 1–10
+(domyślnie 3), odstęp odzyskiwania 30–600 s (domyślnie 60) oraz opcjonalny URL
+manifestu firmware. **Rekonfiguruj** zmienia IP/port po potwierdzeniu tego samego MAC.
 
-Instrukcje znajdują się w `BINDING_GUIDES` w `frontend/assets/alnor-binding-panel.js`. Każdy krok ma pole `text` oraz opcjonalne `image`, `alt` i `caption`. Przykład: `{ text: "Sprawdź diodę", image: "images/binding/rekuperator-led.jpg", alt: "Zielona dioda rekuperatora", caption: "Dioda świeci światłem stałym" }`. Obraz należy umieścić w podanej lokalizacji wewnątrz folderu frontend.
-# Siedem trybów w oknie Wentylacja (1.9.39)
+Bramka ma tożsamość MAC, a urządzenia RF — adres RF, niezależny od UID.
+Odzyskiwanie preferuje aktualny ARP przed starym DHCP i zachowuje identyfikatory.
+Naprawy znikają dopiero po poprawnym odczycie, nie po samym znalezieniu adresu.
+Niepełny odczyt tożsamości wstrzymuje usuwanie wpisów rejestru. Przy awarii dane
+mogą być niedostępne; stary odczyt nie jest przedstawiany jako nowy sukces.
 
-Okno encji „Wentylacja” otwierane z sekcji Klimat zawiera pasek siedmiu
-przycisków: Wyłączony, Away, Niski, Średni, Wysoki, Auto i Boost.
-Przyciski zachowują podtrzymanie wybranego trybu przez około 45 sekund,
-do wcześniejszego potwierdzenia przez rekuperator. Biegi czasowe pokazują
-odpowiednią prędkość i opis z pozostałym czasem.
+Diagnostykę pobierzesz z menu urządzenia. Sprawdź również **Ustawienia → System →
+Dzienniki** oraz **Naprawy**. Eksport ukrywa identyfikatory sieci/RF. Własne URL-e
+źródeł firmware i dowolne błędy manifestu nie trafiają do atrybutów update;
+URL-e w postępie są redagowane. Udostępniając logi, chroń swoją konfigurację.
 
-Jest to rozszerzenie interfejsu custom integracji, działające tylko dla encji
-Alnor. Korzysta ze struktury okna HA; przy nierozpoznanej strukturze pozostawia
-standardowe kontrolki. Po aktualizacji wymagany jest restart HA i odświeżenie
-przeglądarki/aplikacji. Układ głównej strony Klimat pozostaje bez zmian.
+## Firmware BRDG
 
-Test przeglądarkowy: `node scripts/test-fan-controls.cjs` (wymaga Playwright;
-opcjonalnie `PLAYWRIGHT_CHANNEL=msedge` dla zainstalowanego Edge).
+Zainstalowana wersja jest odczytywana z bramki. Zatwierdzonym wydaniem wbudowanym
+jest 53. **Sam odczyt wersji nigdy nie uruchamia aktualizacji.** Na starszej BRDG
+otwórz encję update i świadomie wybierz Aktualizuj. Akcja instaluje tylko
+zatwierdzone wydanie. Bramka potrzebuje dostępu do produkcyjnego adresu HTTP
+w Internecie i uruchomi się ponownie. Nie wykonuje się obniżenia nowszej wersji.
+Zakończenie wymaga faktycznego odczytu wersji; przejściowy status pobierania nie
+jest samodzielnym potwierdzeniem sukcesu ani porażki.
 
-# Tryby czasowe VMD (1.9.33)
+Opcjonalny manifest HTTP(S) jest sprawdzany na starcie, następnie po 6 godzinach
+przy odczycie; po błędzie próba jest po 15 minutach. Ostatnia poprawna informacja
+pozostaje. Inne wydania są informacyjne, nie zezwalają na instalację dowolnego
+firmware. Prywatne linki i opisy nie są odzwierciedlane w stanach HA.
 
-Panel „Alnor wentylacja” zawiera sekcję „Tryb czasowy”: wybierz bieg,
-wpisz czas i kliknij „Uruchom bieg czasowy”. Dostępna jest też akcja HA
-`alnor_brdg_discovery.set_timed_mode`, kierowana na encję `fan` rekuperatora,
-z parametrami `mode` (`low`, `medium`, `high`) oraz `duration` (liczba całkowita).
+## Usuwanie i ograniczenia
 
-Dla Medium i High czas podaje się w minutach, od 1 do 1080 (18 godzin).
-Dla Low wartość 1–255 trafia bez przeliczenia do rejestru 41501.
-**Jednostka Low wymaga potwierdzenia**: instrukcja Alnor v1024 opisuje przy
-41501 procenty/UINT8, natomiast przy 41502–41503 minuty/UINT16.
-TODO: potwierdzić jednostkę i zakres Low na VMD przed opisaniem go jako minuty.
-Źródło: https://www.alnor.com.pl/assets/files/instrukcje-obslugi/Instrukcja-modbus-PremAIR-PL-EN.pdf
+Usuń urządzenie RF w jego menu, aby trwale ukryć je w HA dla danej bramki.
+Restart, odświeżenie i zmiana UID go nie przywrócą. **Nie usuwa to powiązania
+w BRDG** — UID pozostaje zajęty. Bramkę usuwa się przez jej wpis integracji.
+Usunięcie ostatniego aktywnego wpisu sprząta panele i rozszerzenia; pozostałe
+bramki nadal działają po usunięciu jednej z kilku. Po usunięciu plików zrestartuj HA.
 
-Od wersji 1.9.35 integracja uruchamia tryb czasowy przez zapis wyłącznie czasu
-do 41501/41502/41503. Sam zapis uruchamia odpowiedni bieg czasowy zgodnie
-z instrukcją. Usunięto następujący po nim zwykły zapis do 41500, który może
-anulować tryb czasowy. Panel używa akcji `alnor_brdg_discovery.set_timed_speed`
-z docelową encją wyboru trybu; wcześniejsza akcja dla `fan` pozostaje dostępna.
-Panel pokazuje stan faktyczny z 41000 (11/12/13) oraz istniejący licznik 41004.
-Poza trybem czasowym licznik w panelu jest oznaczony jako nieaktywny.
-Zwykłe polecenia ręczne oraz Away/Auto/Boost nadal zapisują tylko 41500.
+mDNS wymaga, aby firmware rozgłaszał `_alnor-brdg._tcp.local.`. Rozszerzenia
+strony urządzenia i natywnego okna wentylacji zależą od struktury DOM HA i
+pozostawiają natywne kontrolki przy braku obsługi. Nie są zatwierdzonym API Core.
+Pełna próba na rzeczywistych modelach/firmware i sieciach routowanych pozostaje
+osobna od testów automatycznych.
 
-# Akcje, tłumaczenia i diagnostyka — 1.9.55
-
-Akcje `set_operating_mode`, `set_timed_mode` i `set_timed_speed` zachowały nazwy
-i parametry. Rejestrowane są teraz przy konfiguracji integracji, niezależnie od
-załadowania konkretnej bramki. Nazwy, opisy, pola, etykiety wyboru i błędy akcji
-mają tłumaczenia PL/EN.
-
-Bieg czasowy można uruchamiać na encji `fan` przez `set_timed_mode` albo na encji
-wyboru trybu przez `set_timed_speed`. Przy wskazaniu urządzenia/obszaru ta druga
-akcja pomija selektor bypassu i inne selektory. Jawne wskazanie błędnej encji jest
-odrzucane przed zapisem. Czas musi być całkowity: Low 1–255 (wartość surowa,
-jednostka niepotwierdzona), Medium/High 1–1080 minut. Dotychczasowa kolejność
-zapisów i podtrzymanie ręcznej zmiany biegu przez 45 sekund pozostają.
-
-Diagnostyka ukrywa również tytuły wpisów, URL-e, treści błędów i historii
-aktualizacji oraz identyfikatory w kluczach cache. Zachowuje odrębne anonimowe
-wiersze map RF–UID, wartości techniczne i liczbowe szczegóły błędów aktualizacji
-w `firmware_update_error`. Działa też po nieudanej konfiguracji bez zmiany stanu.
-Pełne testy w środowisku Home Assistant pozostają następnym etapem.
-
-
-## Testy Home Assistant / Home Assistant tests
-
-Środowisko, zakres i polecenia uruchomienia: [TESTING_HA.md](TESTING_HA.md).
-Test environment, scope and commands: [TESTING_HA.md](TESTING_HA.md).
-
-## Dystrybucja i licencja
-
-Przygotowanie wydań: [DISTRIBUTION.md](DISTRIBUTION.md). Kod integracji i frontendu: MIT ([LICENSE](LICENSE)). Grafiki i materiały Alnor: [ASSETS_LICENSE.md](ASSETS_LICENSE.md).
+Kod ma licencję MIT; grafiki mają osobne warunki w [ASSETS_LICENSE.md](ASSETS_LICENSE.md).
+Pakowanie, testy i zakres UI opisują [DISTRIBUTION.md](DISTRIBUTION.md),
+[TESTING_HA.md](TESTING_HA.md) oraz [frontend/README.md](frontend/README.md).

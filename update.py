@@ -18,6 +18,7 @@ from .entity import AlnorHubEntity
 from .firmware_manifest import BUILTIN_BRDG_RELEASE, BUILTIN_BRDG_DOWNLOAD_URL
 from .firmware_update import async_install_firmware
 from .firmware_privacy import REDACTED, firmware_timestamp, redact_progress_urls
+from .firmware_messages import firmware_summary, localize_firmware_progress
 from .modbus_client import AlnorModbusError
 from .pyalnor.decoding import decode_firmware_version
 from .pyalnor.exceptions import FirmwareUpdateTimeout
@@ -83,6 +84,7 @@ class AlnorBrdgFirmwareUpdate(AlnorHubEntity, UpdateEntity):
 
         def report(status, percentage):
             status = redact_progress_urls(status)
+            status = localize_firmware_progress(status, self.hass.config.language)
             self._update_status = status
             self._attr_update_percentage = percentage
             history = self.coordinator.firmware_update_diagnostics
@@ -148,7 +150,7 @@ class AlnorBrdgFirmwareUpdate(AlnorHubEntity, UpdateEntity):
         """Publish the approved notes without reflecting private remote text."""
         value = self.coordinator.data.get("hub", {}).get("firmware_release_summary")
         # Custom release notes can echo URLs, headers or other private text.
-        return value if value == BUILTIN_BRDG_RELEASE.release_summary else None
+        return firmware_summary(self.hass.config.language) if value == BUILTIN_BRDG_RELEASE.release_summary else None
 
     @property
     def extra_state_attributes(self) -> dict[str, str | None]:

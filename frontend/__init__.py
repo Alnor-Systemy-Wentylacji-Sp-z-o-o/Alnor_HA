@@ -50,7 +50,7 @@ async def _async_setup_frontend(hass: HomeAssistant, *, enable_extensions: bool,
     try:
         for path, element, title, icon, admin in (
             ("alnor-binding", "alnor-binding-panel", None, None, True),
-            ("alnor-ventilation", "alnor-ventilation-panel", "Alnor wentylacja", "mdi:hvac", False),
+            ("alnor-ventilation", "alnor-ventilation-panel", "Alnor", "mdi:hvac", False),
         ):
             await panel_custom.async_register_panel(
                 hass=hass, frontend_url_path=path, webcomponent_name=element,

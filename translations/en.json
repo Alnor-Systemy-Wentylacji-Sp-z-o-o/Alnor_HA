@@ -286,8 +286,8 @@
       "binding_model": {
         "name": "Device model to bind",
         "state": {
-          "vmd-02rps66": "Rekuperator prod. do 2022",
-          "vmd-02rps66-2": "Rekuperator",
+          "vmd-02rps66": "Ventilation unit manufactured up to 2022",
+          "vmd-02rps66-2": "Ventilation unit",
           "vmi-02mc02": "HRQ-SENS-I-CO2",
           "vms-02c05": "HRQ-SENS-CO2",
           "vms-02hb04": "HRQ-SENS-RH"

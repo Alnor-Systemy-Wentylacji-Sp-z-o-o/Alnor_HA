@@ -47,7 +47,7 @@ obsługuje nowy format. Jeśli automatyzacja podaje model bezpośrednio w
 Przy budowaniu z tagu:
 
 ```sh
-python -I scripts/build-integration.py --release-tag 1.9.75
+python -I scripts/build-integration.py --release-tag 1.9.76
 ```
 
 Skrypt odrzuca tag inny niż wersja w manifeście, również przy dopuszczonym
@@ -139,3 +139,16 @@ pozostaje w pamięci, ale niekompletna próba blokuje zapis nastaw do czasu
 poprawnego odczytu. Zmiana metody sterowania unieważnia stary zestaw nastaw.
 Przed zapisem m³/h integracja ponownie sprawdza aktualny sposób sterowania,
 limit maksymalnego przepływu i metadane danego tagu. Limit pozostaje wewnętrzny.
+
+## Język interfejsu od 1.9.76
+
+Wspólny słownik `frontend/assets/alnor-localize.js` jest importowany przez panele
+oraz rozszerzenia urządzenia i wentylacji. Cały katalog assets musi trafić do
+paczki. PL i EN mają zgodne klucze i nazwane parametry; inne języki używają EN.
+Język przeglądarki pochodzi z HA locale. Postęp/notes firmware w stanie encji
+używają języka serwera HA. Nazwa panelu bocznego jest neutralna: Alnor.
+
+`npm --prefix frontend test` obejmuje test słownika oraz regresje kreatora i
+wizualizacji. `npm --prefix frontend run test:browser` dodaje rzeczywiste importy
+ES modules, przełączanie języka, opisy GIF-ów, bezpieczeństwo renderowania i
+rozszerzenia natywnych kart. Szczegóły: `frontend/README.md`.

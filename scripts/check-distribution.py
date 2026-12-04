@@ -25,10 +25,13 @@ def main() -> None:
                             if isinstance(node, ast.Assign)
                             and any(isinstance(target, ast.Name) and target.id == "VERSION" for target in node.targets))
     assert version == frontend_version == json.loads((ROOT / "frontend/package.json").read_text(encoding="utf-8"))["version"]
+    for filename in ("alnor-binding-panel.js", "alnor-ventilation-panel.js", "alnor-device-config.js", "alnor-fan-controls.js"):
+        assert f'from "./alnor-localize.js?v={version}"' in (ROOT / "frontend/assets" / filename).read_text(encoding="utf-8")
     required = {
         "manifest.json", "__init__.py", "config_flow.py", "services.yaml", "LICENSE",
         "ASSETS_LICENSE.md", "pyalnor/__init__.py", "pyalnor/LICENSE", "frontend/__init__.py",
         "frontend/assets/alnor-frontend-lifecycle.js", "brand/icon.png", "translations/en.json",
+        "frontend/assets/alnor-localize.js", "frontend/README.md", "firmware_messages.py",
     }
     prefix = f"custom_components/{domain}/"
     with (

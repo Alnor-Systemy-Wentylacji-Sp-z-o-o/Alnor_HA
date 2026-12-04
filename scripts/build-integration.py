@@ -23,7 +23,8 @@ def integration_files() -> list[Path]:
         *(ROOT / "translations").glob("*.json"),
         *(ROOT / "brand").rglob("*"),
         *(ROOT / "pyalnor").glob("*.py"), ROOT / "pyalnor/LICENSE",
-        *(ROOT / "frontend").glob("*.py"), *(ROOT / "frontend/assets").rglob("*"),
+        *(ROOT / "frontend").glob("*.py"), ROOT / "frontend/README.md",
+        *(ROOT / "frontend/assets").rglob("*"),
     ]
     return sorted({path for path in files if path.is_file()
                    and "__pycache__" not in path.parts and path.suffix != ".pyc"})

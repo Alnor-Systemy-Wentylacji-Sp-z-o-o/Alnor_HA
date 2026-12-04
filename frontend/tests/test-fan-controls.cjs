@@ -2,6 +2,7 @@
 // Optional PLAYWRIGHT_CHANNEL=msedge uses an installed Edge browser.
 const assert = require('node:assert/strict');
 const path = require('node:path');
+const localizedSource = require('./localized-source.cjs');
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 
 (async () => {
@@ -23,7 +24,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
       window.unsubscribed = 0;
       window.host = document.createElement('more-info-fan');
       host.stateObj = {entity_id:'fan.alnor',state:'on',attributes:{preset_mode:'manual',percentage:33}};
-      host.hass = {entities:{'fan.alnor':{platform:'alnor_brdg_discovery'}},callService:async (domain, service, data) => {
+      host.hass = {language: "pl",entities:{'fan.alnor':{platform:'alnor_brdg_discovery'}},callService:async (domain, service, data) => {
         calls.push({domain, service, data});
         if (window.fail) throw new Error('Connection failed');
         host.stateObj = {entity_id:data.entity_id,state:data.mode === 'off' ? 'off' : 'on',attributes:{preset_mode:['away','auto','boost'].includes(data.mode) ? data.mode : 'manual',percentage:({off:0,low:33,medium:67,high:100})[data.mode] ?? null}};
@@ -38,8 +39,8 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
     const script = path.join(__dirname, '../assets/alnor-fan-controls.js');
     const lifecycle = path.join(__dirname, '../assets/alnor-frontend-lifecycle.js');
     // On reload, HA may load an extension before the lifecycle module.
-    await page.addScriptTag({path:script});
-    await page.addScriptTag({path:lifecycle});
+    await page.addScriptTag({content:localizedSource(script)});
+    await page.addScriptTag({content:localizedSource(lifecycle)});
     await page.evaluate(() => host.updated(new Map()));
     const bar = page.locator('alnor-fan-mode-bar');
     assert.equal(await bar.locator('button').count(), 7);
@@ -68,12 +69,16 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
     // API-only context: determine ownership through WS, never backend UI markers.
     await page.evaluate(() => {
       host._api = {callService:host._api.callService,callWS:async () => ({platform:'alnor_brdg_discovery'})};
+      host.locale = {language:'pl'};
       host.updated(new Map());
     });
     await page.waitForFunction(() => !!host.shadowRoot.querySelector('alnor-fan-mode-bar'));
     assert.equal(await bar.locator('button').count(), 7);
+    assert.equal(await bar.locator('[data-mode="low"]').textContent(), 'Niski');
+    await page.evaluate(() => {host.locale={language:'en'};host.updated(new Map());});
+    assert.equal(await bar.locator('[data-mode="low"]').textContent(), 'Low');
     // Loading the extension twice must not duplicate the bar or lifecycle hook.
-    await page.addScriptTag({path:script});
+    await page.addScriptTag({content:localizedSource(script)});
     await page.evaluate(() => host.updated(new Map()));
     assert.equal(await page.locator('alnor-fan-mode-bar').count(), 1);
     if (process.env.ALNOR_TEST_SCREENSHOT) await page.screenshot({path:process.env.ALNOR_TEST_SCREENSHOT});
@@ -94,8 +99,8 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
     assert.equal(await page.evaluate(() => customElements.get('more-info-fan').prototype.updated === nativeFanUpdated), true);
     assert.equal(await page.evaluate(() => window.unsubscribed), 1);
     // On reload, HA may load an extension before the lifecycle module.
-    await page.addScriptTag({path:script});
-    await page.addScriptTag({path:lifecycle});
+    await page.addScriptTag({content:localizedSource(script)});
+    await page.addScriptTag({content:localizedSource(lifecycle)});
     await page.evaluate(() => host.updated(new Map()));
     await page.waitForFunction(() => !!host.shadowRoot.querySelector('alnor-fan-mode-bar'));
     assert.equal(await bar.locator('button').count(), 7);

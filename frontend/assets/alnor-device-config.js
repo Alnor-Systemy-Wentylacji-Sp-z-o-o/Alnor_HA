@@ -1,3 +1,5 @@
+import {localize} from "./alnor-localize.js?v=1.9.76";
+
 // Custom-integration UI extension. Native button entities cannot navigate.
 // If HA changes its device-page structure, leave the native controls intact.
 (() => {
@@ -50,7 +52,7 @@ customElements.whenDefined("ha-config-device-page").then(() => {
         });
         if (sensors) {
           if (!card.dataset.alnorOriginalHeader) card.dataset.alnorOriginalHeader = card.header;
-          card.header = "Dane rekuperatora";
+          card.header = localize(this.hass, "ventilation.data");
         }
         const rank = entry => {
           const item = resolve(entry);
@@ -89,9 +91,9 @@ customElements.whenDefined("ha-config-device-page").then(() => {
         const content = document.createElement("div");
         content.style.cssText = "padding:16px 24px 24px";
         const text = document.createElement("p");
-        text.textContent = "Dodaj rekuperator lub czujniki.";
+        text.textContent = localize(this.hass, "binding.description");
         const link = document.createElement("a");
-        link.textContent = "Dodaj urządzenie";
+        link.textContent = localize(this.hass, "common.add_device");
         link.style.cssText = "display:inline-block;padding:12px 16px;border-radius:8px;background:var(--primary-color);color:var(--text-primary-color,#fff);text-decoration:none";
         link.addEventListener("click", event => {
           if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
@@ -103,6 +105,8 @@ customElements.whenDefined("ha-config-device-page").then(() => {
         replacement.append(content);
         card.after(replacement);
       }
+      replacement.querySelector("p").textContent = localize(this.hass, "binding.description");
+      replacement.querySelector("a").textContent = localize(this.hass, "common.add_device");
       replacement.querySelector("a").href = `/alnor-binding?gateway=${encodeURIComponent(identity.slice(5))}`;
       card.hidden = true;
       card.dataset.alnorConfigReplaced = "true";

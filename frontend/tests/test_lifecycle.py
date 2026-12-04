@@ -44,7 +44,7 @@ class LifecycleTests(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(panels[0]['require_admin'])
         self.assertIsNone(panels[0]['sidebar_title'])
         self.assertFalse(panels[1]['require_admin'])
-        self.assertEqual(panels[1]['sidebar_title'], 'Alnor wentylacja')
+        self.assertEqual(panels[1]['sidebar_title'], 'Alnor')
         self.assertEqual(self.add_js.call_count, 3)
         self.assertEqual(self.register.await_count, 2)
         self.assertEqual(panels[0]['webcomponent_name'], 'alnor-binding-panel')

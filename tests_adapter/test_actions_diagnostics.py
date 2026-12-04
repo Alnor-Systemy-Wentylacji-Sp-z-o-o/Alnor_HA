@@ -193,8 +193,10 @@ class FirmwareAdapterTests(unittest.IsolatedAsyncioTestCase):
                         decode_firmware_version=decode_firmware_version,_LOGGER=Mock())
         integration_constants()
         self.scope['redact_progress_urls'] = importlib.import_module('_alnor_boundary_test.firmware_privacy').redact_progress_urls
+        self.scope['localize_firmware_progress'] = importlib.import_module('_alnor_boundary_test.firmware_messages').localize_firmware_progress
         exec(compile(ast.Module(body=[method],type_ignores=[]),'update.py','exec'),self.scope)
         self.entity=SimpleNamespace(_installing=False,supported_features=1,async_write_ha_state=Mock(),
+            hass=SimpleNamespace(config=SimpleNamespace(language='pl')),
             coordinator=SimpleNamespace(client=object(),data={'hub':{'firmware_version':48}},async_set_updated_data=Mock()))
 
     async def test_preconditions_are_translated_and_do_not_start_update(self):

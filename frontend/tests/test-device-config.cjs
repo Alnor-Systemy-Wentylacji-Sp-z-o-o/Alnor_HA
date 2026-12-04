@@ -1,6 +1,7 @@
 // Device-page extension contract in a real browser with minimal HA elements.
 const assert = require('node:assert/strict');
 const path = require('node:path');
+const localizedSource = require('./localized-source.cjs');
 const {chromium} = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 (async () => {
   const browser = await chromium.launch({headless:true,...(process.env.PLAYWRIGHT_CHANNEL ? {channel:process.env.PLAYWRIGHT_CHANNEL} : {})});
@@ -21,7 +22,7 @@ const {chromium} = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
       window.unsubscribed = 0;
       window.host = document.querySelector('ha-config-device-page');
       host.deviceId = 'gateway';
-      host.hass = {user:{is_admin:true},devices:{gateway:{identifiers:[['alnor_brdg_discovery','brdg_aabb']]}},
+      host.hass = {language: "pl",user:{is_admin:true},devices:{gateway:{identifiers:[['alnor_brdg_discovery','brdg_aabb']]}},
                    entities:{'select.uid':{platform:'alnor_brdg_discovery',entity_category:'config'}}};
       host.hass.connection = {subscribeEvents:async callback => {
         window.unloadFrontend = callback;
@@ -35,12 +36,18 @@ const {chromium} = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
     const script = path.join(__dirname, '../assets/alnor-device-config.js');
     const lifecycle = path.join(__dirname, '../assets/alnor-frontend-lifecycle.js');
     // On reload, HA may load an extension before the lifecycle module.
-    await page.addScriptTag({path:script});
-    await page.addScriptTag({path:lifecycle});
+    await page.addScriptTag({content:localizedSource(script)});
+    await page.addScriptTag({content:localizedSource(lifecycle)});
     await page.evaluate(() => host.updated(new Map()));
     const replacement = page.locator('ha-card[data-alnor-config]');
     assert.equal(await replacement.count(), 1);
     assert.match(await replacement.textContent(), /Dodaj rekuperator lub czujniki/);
+    assert.equal(await replacement.locator('a').textContent(), 'Dodaj urządzenie');
+    await page.evaluate(() => {host.hass.locale={language:'en-GB'};host.updated(new Map());});
+    assert.match(await replacement.textContent(), /Add a ventilation unit or sensors/);
+    assert.equal(await replacement.locator('a').textContent(), 'Add device');
+    assert.equal(await replacement.count(), 1);
+    await page.evaluate(() => {host.hass.locale={language:'pl'};host.updated(new Map());});
     assert.equal(await replacement.locator('a').textContent(), 'Dodaj urządzenie');
     assert.equal(await replacement.locator('a').getAttribute('href'), '/alnor-binding?gateway=aabb');
     assert.equal(await page.locator('#config').isVisible(), false);
@@ -48,7 +55,7 @@ const {chromium} = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
     assert.equal(await page.locator('#other').isVisible(), true);
     await replacement.locator('a').click();
     assert.match(page.url(), /alnor-binding\?gateway=aabb$/);
-    await page.addScriptTag({path:script});
+    await page.addScriptTag({content:localizedSource(script)});
     await page.evaluate(() => host.updated(new Map()));
     assert.equal(await replacement.count(), 1);
     await page.evaluate(() => {host.hass.devices.gateway.identifiers=[['alnor_brdg_discovery','brdg_ccdd']];host.updated(new Map());});
@@ -86,8 +93,8 @@ const {chromium} = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
     assert.equal(await page.evaluate(() => customElements.get('ha-config-device-page').prototype.updated === nativeDeviceUpdated), true);
     assert.equal(await page.evaluate(() => window.unsubscribed), 1);
     // On reload, HA may load an extension before the lifecycle module.
-    await page.addScriptTag({path:script});
-    await page.addScriptTag({path:lifecycle});
+    await page.addScriptTag({content:localizedSource(script)});
+    await page.addScriptTag({content:localizedSource(lifecycle)});
     await page.evaluate(() => host.updated(new Map()));
     assert.equal(await replacement.count(), 1);
     console.log('Device configuration: isolation, live teardown and reactivation passed');

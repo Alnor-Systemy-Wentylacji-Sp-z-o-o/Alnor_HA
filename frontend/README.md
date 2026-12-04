@@ -1,67 +1,77 @@
-# Frontend w jednej integracji Alnor — 1.9.57
+# Alnor frontend — 1.9.76
 
-Kreator wiązania, wizualizacja i zmiany strony urządzenia/okna Wentylacja
-uruchamiają się automatycznie z integracją **Alnor**. Nie instaluje się
-ani nie dodaje osobnej integracji Alnor Frontend.
+[Polski](../README_PL.md) · [English](../README.md)
 
-## Aktualizacja
+The binding wizard, ventilation visualization and optional device/fan dialog
+extensions are bundled with Alnor. No separate frontend integration is needed.
+One registration serves all active gateway entries. Removing the last active
+entry tears down panels and extensions; static assets remain until HA restarts.
 
-Zaktualizuj pliki `/config/custom_components/alnor_brdg_discovery/`, w tym **cały
-katalog `frontend`** z plikami `__init__.py`, `const.py` i `assets`. Zachowaj
-również bibliotekę `pyalnor`. Zrestartuj HA i odśwież przeglądarkę/aplikację.
-Istniejące bramki i urządzenia pozostają w swoich wpisach.
+## Updating / Aktualizacja
 
-Jeśli wcześniej zainstalowano osobny komponent Alnor Frontend z wersji 1.9.54,
-usuń tylko jego wpis i pliki `/config/custom_components/alnor_frontend/`, potem
-zrestartuj HA. Ta uwaga dotyczy wyłącznie instalacji tamtego osobnego komponentu.
+Replace the complete `/config/custom_components/alnor_brdg_discovery/` directory,
+including `frontend` and `pyalnor`. Restart HA and refresh browser/app clients.
+Wymień cały komponent wraz z `frontend` i `pyalnor`, zrestartuj HA i odśwież
+przeglądarkę/aplikację. Nie usuwaj istniejących wpisów integracji.
 
-W urządzeniu BRDG karta **Konfiguracja → Dodaj urządzenie** ponownie otwiera
-kreator. Panel **Alnor wentylacja** jest dostępny w pasku bocznym. Kreator
-pozostaje ukryty w pasku bocznym i wymaga administratora.
+The sidebar panel is **Alnor**. Administrators can use **Add device / Dodaj
+urządzenie** in the visualization or the BRDG Configuration / Konfiguracja card.
+The gateway's native Visit / Odwiedź link opens the same gateway-specific wizard.
+The binding panel is hidden from the sidebar and requires administrator access.
 
-## Struktura kodu
+## Localization / Tłumaczenia
 
-- `__init__.py`: adapter rejestracji paneli i skryptów HA.
-- `const.py`: wersja i przestrzeń nazw zasobów.
-- `assets/`: panele, rozszerzenia strony urządzenia/okna wentylacji, PNG i GIF-y.
-- `tests/`, `scripts/`: testy cyklu życia i interfejsu.
+`assets/alnor-localize.js` contains matching `TRANSLATIONS.pl` and `.en` catalogs.
+Components import this shared ES module with the release version in its URL.
+Use stable semantic keys and identical named placeholders, for example
+`binding.remaining` with `{remaining}`. Parameter values are plain text; escape
+values before inserting them into HTML. Do not use translated text as a service
+argument, selector state, entity ID or stored layout key.
 
-Kod interfejsu jest wydzielony od protokołu i sterowania. Komunikuje się przez
-encje, rejestry i akcje HA. Nie łączy się bezpośrednio z bramką ani nie importuje
-biblioteki protokołu. Jedna rejestracja interfejsu obsługuje wszystkie bramki.
+Język pochodzi z `hass.locale.language`, następnie `hass.language`; brak obsługi
+języka oznacza angielski. Teksty są wybierane przy renderowaniu, więc zmiana
+języka zachowuje krok kreatora, UID, odliczanie i wpisany czas. Komunikaty
+operacji przechowują klucz i parametry, aby również zmieniały język. Własne
+nazwy użytkownika i identyfikatory protokołu pozostają bez zmian. Wspólne
+atrybuty aktualizacji firmware korzystają z języka serwera HA, a nie przeglądarki.
 
-Własny panel jest możliwym kierunkiem do Core — oficjalne KNX korzysta z tego
-mechanizmu. Od 1.9.57 używamy `panel_custom.async_register_panel`. Natywny link
-BRDG prowadzi do kreatora niezależnie od rozszerzeń DOM. Konkretna implementacja
-nadal wymaga akceptacji HA. Podmiany strony urządzenia i okna Wentylacja pozostają
-rozszerzeniami custom zależnymi od struktury HA; nie są odpowiednikiem natywnych
-rozszerzeń ZHA/Z-Wave. Porównanie i źródła: `reports/FRONTEND_PRECEDENTS.md`.
+Model-specific guide data and image paths are in `assets/alnor-binding-panel.js`.
+Images/GIFs live in `assets/images/`. Store instruction/alt/caption translation
+keys in guide data; add the same key and placeholders to both catalogs. Keep
+the preparation and confirmation image of each sensor separate.
 
-Adresy paneli i klucze zapisanego układu nie zmieniły się. Zasoby są pod
-`/alnor_frontend_static/`. Instrukcje kreatora edytuje się w
-`assets/alnor-binding-panel.js`, obrazy w `assets/images`.
+## Architecture and compatibility
 
-## Testy i paczka
+The frontend uses HA entities, registries and actions. It contains no gateway
+transport and does not import pyalnor. Panel URLs, entity identifiers and saved
+layout keys are independent of language.
 
-Z głównego katalogu repozytorium:
+Own panels use `panel_custom.async_register_panel`. Optional device-card and
+native fan-dialog extensions still depend on HA's DOM structure and preserve
+native controls if unsupported. They are custom behavior, not an approved Core
+extension API. There is no separate integration to install for these features.
+
+## Tests
+
+From the repository root:
 
 ```sh
-python scripts/test-frontend.py
+python -I scripts/test-frontend.py
+node frontend/tests/test-localization.cjs
 node scripts/test-binding.cjs
 node scripts/test-ventilation.cjs
-python scripts/build-integration.py
 ```
 
-Testy przeglądarkowe: `npm --prefix frontend install --ignore-scripts`,
-`npx --prefix frontend playwright install chromium`, następnie
-`npm --prefix frontend run test:browser`. `PLAYWRIGHT_CHANNEL=msedge` pozwala
-użyć zainstalowanego Edge. Testy wykorzystują minimalne elementy HA;
-pełne testy uruchomionej integracji pozostają osobnym etapem.
+Install browser-test dependencies with `npm --prefix frontend install
+--ignore-scripts`, install the matching Playwright browser, and run
+`npm --prefix frontend run test:browser`. `PLAYWRIGHT_CHANNEL=msedge` can select
+an installed Edge browser; `PLAYWRIGHT_MODULE` optionally points to Playwright.
+The localization browser test loads the actual production ES modules and their
+relative import. Other browser contracts use scoped bundles with the same shared
+localizer, since their HA doubles are injected as classic scripts.
 
-## Cykl życia interfejsu
-
-Interfejs jest rejestrowany po pomyślnym dodaniu pierwszej bramki. Usunięcie
-lub wyładowanie ostatniej bramki usuwa panele i adresy dodatkowych skryptów,
-a otwarte widoki przywracają natywne kontrolki HA. Kolejna bramka ponownie
-uruchamia rozszerzenia. Współdzielona ścieżka statycznych plików pozostaje
-do restartu HA, ponieważ HA nie udostępnia API do jej wyrejestrowania.
+Tests cover catalog keys/placeholders, all binding-guide steps, PL/EN and
+fallback, locale switching without resetting state, GIF alt text, error escaping,
+mode controls and live teardown. HA integration tests and physical hardware
+checks remain separate. Build the distributable from the root with
+`python -I scripts/build-integration.py --release-tag v1.9.76`.

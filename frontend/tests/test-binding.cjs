@@ -3,11 +3,12 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+const localizedSource = require('./localized-source.cjs');
 let Panel;
 let now = 100000;
 let timer;
 const nodes = {};
-vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../assets/alnor-binding-panel.js'), 'utf8'), {
+vm.runInNewContext(localizedSource(path.join(__dirname, '../assets/alnor-binding-panel.js')), {
   Date: {now: () => now},
   setTimeout: callback => {timer = callback; return 1;},
   clearTimeout: () => {timer = undefined;},
@@ -22,7 +23,7 @@ vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../assets/alnor-binding
   const keys = ['abort_binding', 'start_binding', 'binding_model', 'binding_uid_select', 'binding_status'];
   panel.entities = keys.map((key, i) => ({device_id: 'gateway', platform: 'alnor_brdg_discovery', unique_id: `mac_hub_${key}`, entity_id: `${i < 2 ? 'button' : i < 4 ? 'select' : 'sensor'}.${key}`}));
   const calls = [];
-  panel._hass = {states: Object.fromEntries(panel.entities.map(e => [e.entity_id, {state: 'unknown', attributes: {options: ['8']}}])), callService: async (...args) => calls.push(args)};
+  panel._hass = {language: "pl",states: Object.fromEntries(panel.entities.map(e => [e.entity_id, {state: 'unknown', attributes: {options: ['8']}}])), callService: async (...args) => calls.push(args)};
   assert.equal(panel.available('abort_binding'), true);
   assert.equal(panel.available('start_binding'), true);
   assert.equal(panel.available('binding_model'), false);
