@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.1.0
+
+- Prepare the first public PyPI release with company authorship/maintenance,
+  MIT SPDX metadata, project links and an installable wheel/source distribution.
+- Preserve the protocol API and behavior of 0.1.0.dev6; no gateway command changes.
+- Add a manual release workflow with a build-only default, Python 3.11/3.14
+  tests, tag/version agreement, artifact tests and PyPI Trusted Publishing.
+- The 0.x API remains classified Alpha; automated tests do not imply hardware
+  certification across all gateway and VMD firmware versions.
+
 ## 0.1.0.dev6
 
 - Handle ACK (Modbus exception 5) from an uninitialized RF mailbox and during response polling: select the tag once, wait within the response deadline, and preserve other exceptions.

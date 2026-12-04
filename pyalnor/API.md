@@ -1,4 +1,4 @@
-# Public API (0.1.0.dev6)
+# Public API (0.1.0)
 
 Import supported entry points from `pyalnor`. The same symbols remain available
 from their existing modules for compatibility. Private names beginning with `_`

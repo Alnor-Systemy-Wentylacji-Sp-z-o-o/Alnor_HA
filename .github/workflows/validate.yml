@@ -13,6 +13,7 @@ jobs:
       - run: python -I -m pip install 'aiohttp>=3.9,<4' 'coverage>=7.10,<8' voluptuous PyYAML 'voluptuous-serialize>=2.7,<3'
       - run: python scripts/validate.py
       - run: python scripts/test-library.py
+      - run: python -I scripts/test-library-release.py
       - run: python scripts/test-frontend.py
       - run: python scripts/measure-library-coverage.py
       - run: python -I -m pip install build

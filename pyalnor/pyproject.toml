@@ -4,19 +4,32 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "pyalnor"
-version = "0.1.0.dev6"
+version = "0.1.0"
 description = "Asynchronous Modbus TCP client for Alnor BRDG gateways"
-readme = "README.md"
+readme = { file = "README.md", content-type = "text/markdown" }
 license = "MIT"
 license-files = ["LICENSE"]
 requires-python = ">=3.11"
+authors = [{ name = "Alnor Systemy Wentylacji Sp. z o.o." }]
+maintainers = [{ name = "Alnor Systemy Wentylacji Sp. z o.o." }]
+keywords = ["alnor", "brdg", "modbus", "ventilation", "asyncio"]
 dependencies = ["aiohttp>=3.9,<4"]
 # Configure PyPI name ownership and Trusted Publishing before uploading.
 classifiers = [
     "Development Status :: 3 - Alpha",
     "Framework :: AsyncIO",
     "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Operating System :: OS Independent",
+    "Topic :: Software Development :: Libraries :: Python Modules",
 ]
+
+[project.urls]
+Homepage = "https://github.com/Alnor-Systemy-Wentylacji-Sp-z-o-o/Alnor_HA"
+Documentation = "https://github.com/Alnor-Systemy-Wentylacji-Sp-z-o-o/Alnor_HA/blob/main/pyalnor/API.md"
+"Source Code" = "https://github.com/Alnor-Systemy-Wentylacji-Sp-z-o-o/Alnor_HA/tree/main/pyalnor"
+"Bug Tracker" = "https://github.com/Alnor-Systemy-Wentylacji-Sp-z-o-o/Alnor_HA/issues"
+Changelog = "https://github.com/Alnor-Systemy-Wentylacji-Sp-z-o-o/Alnor_HA/blob/main/pyalnor/CHANGELOG.md"
 
 [tool.setuptools]
 packages = ["pyalnor"]

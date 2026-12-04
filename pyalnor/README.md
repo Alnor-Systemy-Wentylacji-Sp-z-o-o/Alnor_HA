@@ -1,9 +1,20 @@
 # pyalnor
 
 Asynchronous Modbus TCP library for Alnor BRDG gateways, independent of Home Assistant.
-Development version: **0.1.0.dev6**. Python 3.11 or newer; HTTP release discovery uses aiohttp.
+Version: **0.1.0**. Python 3.11 or newer; HTTP release discovery uses aiohttp.
 
-## Install and test
+## Install
+
+After the release is available on PyPI:
+
+```sh
+python -m pip install pyalnor==0.1.0
+```
+
+This is the initial 0.x public API (Alpha classification). Protocol tests are
+simulated and do not certify every hardware/firmware combination.
+
+## Develop and test
 
 Run these commands in this directory (or copy this entire directory into its own repository first):
 
@@ -48,17 +59,21 @@ this layout compatible with the temporarily bundled Home Assistant integration.
 Only package modules are included in the wheel; tests and scripts are in the sdist.
 This directory is self-contained and can become a separate repository without changes.
 
-Licensed under the [MIT License](LICENSE), copyright Alnor Systemy Wentylacji Sp. z o.o.
-Publication is still pending: confirm the PyPI name, maintainer and public
-repository, then configure the publisher. No release has been uploaded yet.
+Licensed under the [MIT License](https://github.com/Alnor-Systemy-Wentylacji-Sp-z-o-o/Alnor_HA/blob/main/pyalnor/LICENSE), copyright Alnor Systemy Wentylacji Sp. z o.o.
+Maintained by Alnor Systemy Wentylacji Sp. z o.o. in the public
+[Alnor_HA repository](https://github.com/Alnor-Systemy-Wentylacji-Sp-z-o-o/Alnor_HA/tree/main/pyalnor).
+[Report library bugs](https://github.com/Alnor-Systemy-Wentylacji-Sp-z-o-o/Alnor_HA/issues)
+with the library version and structured exception fields; redact private URLs
+and network identifiers.
 
 The parent repository provides a manually triggered `Publish pyalnor` workflow
 at `.github/workflows/publish-library.yml`. It builds and tests this directory
-and publishes with PyPI Trusted Publishing once the publisher is configured.
-Setup instructions are maintained in the parent
-repository's `reports/PYPI_PUBLICATION.md`.
+and defaults to build-only mode. Publication requires an explicit request,
+a matching `pyalnor-v0.1.0` Git tag and a configured PyPI Trusted Publisher.
+[Publisher setup and release instructions](https://github.com/Alnor-Systemy-Wentylacji-Sp-z-o-o/Alnor_HA/blob/main/reports/PYPI_PUBLICATION.md)
+are maintained in the parent repository. No normal push/tag automatically uploads.
 
-See [API.md](API.md) for public entry points, exception fields, callback ownership and retry semantics.
+See [API.md](https://github.com/Alnor-Systemy-Wentylacji-Sp-z-o-o/Alnor_HA/blob/main/pyalnor/API.md) for public entry points, exception fields, callback ownership and retry semantics.
 
 ## Coverage
 
