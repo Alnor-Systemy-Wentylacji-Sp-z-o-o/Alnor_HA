@@ -262,13 +262,11 @@ class AlnorCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             release = await async_fetch_firmware_manifest(
                 self.hass, self.firmware_manifest_url
             )
-        except FirmwareManifestError as err:
-            self._firmware_manifest_last_error = str(err)
-            _LOGGER.warning(
-                "Could not refresh Alnor BRDG firmware manifest from %s: %s",
-                self.firmware_manifest_url,
-                err,
-            )
+        except FirmwareManifestError:
+            # URLs and arbitrary exception text can carry credentials, signed
+            # query parameters or tokens in paths. Do not retain or log them.
+            self._firmware_manifest_last_error = "manifest_fetch_failed"
+            _LOGGER.warning("Could not refresh Alnor BRDG firmware manifest")
             return
         self._firmware_release = release
         self._firmware_manifest_last_checked = datetime.now(timezone.utc).isoformat()

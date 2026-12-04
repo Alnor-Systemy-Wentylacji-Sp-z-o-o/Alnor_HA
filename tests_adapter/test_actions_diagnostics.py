@@ -191,6 +191,8 @@ class FirmwareAdapterTests(unittest.IsolatedAsyncioTestCase):
                         BUILTIN_BRDG_RELEASE=SimpleNamespace(latest_version=53),
                         BUILTIN_BRDG_DOWNLOAD_URL='http://example.com/fw',async_install_firmware=self.installer,
                         decode_firmware_version=decode_firmware_version,_LOGGER=Mock())
+        integration_constants()
+        self.scope['redact_progress_urls'] = importlib.import_module('_alnor_boundary_test.firmware_privacy').redact_progress_urls
         exec(compile(ast.Module(body=[method],type_ignores=[]),'update.py','exec'),self.scope)
         self.entity=SimpleNamespace(_installing=False,supported_features=1,async_write_ha_state=Mock(),
             coordinator=SimpleNamespace(client=object(),data={'hub':{'firmware_version':48}},async_set_updated_data=Mock()))
@@ -214,7 +216,8 @@ class FirmwareAdapterTests(unittest.IsolatedAsyncioTestCase):
             with self.assertRaises(HAError) as caught:
                 await self.scope['async_install'](self.entity,None,False)
             self.assertEqual(caught.exception.translation_key,key)
-            self.assertIs(caught.exception.__cause__,error)
+            self.assertIsNone(caught.exception.__cause__)
+            self.assertTrue(caught.exception.__suppress_context__)
             self.assertFalse(self.entity._installing)
             self.assertFalse(self.entity._attr_in_progress)
             self.assertEqual(self.entity.coordinator.firmware_update_error['address'],getattr(error,'address',None))

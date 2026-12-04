@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.9.74
+
+- Hide complete custom firmware-source URLs and raw manifest errors from HA states and logs. Publish a stable failure code, valid timestamps and firmware versions. Only the approved public release link/notes are exposed; private custom metadata remains internal.
+- Redact URLs in installation progress/history and suppress raw exception text/chaining in reported installation failures, retaining structured Modbus diagnostics.
+- Respect user choices for steering-diagnostic enabled/hidden flags on reload. New entities still default to disabled/hidden; internal CF detection continues independently.
+- Add real HA regression scenarios for secret-bearing metadata, progress, logs, failed installs and all four registry-preference combinations across repeated reloads.
+
 ## 1.9.73
 
 - Fix all seven hassfest brand-image warnings: provide a 256×256 icon with the original 512×512 @2x source, and proportional 256×128 / 512×256 logos with transparent margins cropped.

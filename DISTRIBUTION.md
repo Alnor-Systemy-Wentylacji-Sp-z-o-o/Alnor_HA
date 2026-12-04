@@ -47,7 +47,7 @@ obsługuje nowy format. Jeśli automatyzacja podaje model bezpośrednio w
 Przy budowaniu z tagu:
 
 ```sh
-python -I scripts/build-integration.py --release-tag 1.9.73
+python -I scripts/build-integration.py --release-tag 1.9.74
 ```
 
 Skrypt odrzuca tag inny niż wersja w manifeście, również przy dopuszczonym
@@ -103,3 +103,22 @@ produktowe są opisane osobno w `ASSETS_LICENSE.md`.
 - [hacs.json](https://contributors.home-assistant.io/marketplace/reference/hacs-json/)
 - [Walidacja](https://contributors.home-assistant.io/marketplace/reference/validation/)
 - [Wydania i paczki ZIP](https://contributors.home-assistant.io/marketplace/guides/releases/)
+
+## Ochrona danych firmware i ustawienia encji od 1.9.74
+
+Pełny adres własnego manifestu pozostaje w opcjach integracji i jest używany
+do pobierania danych. W stanie encji `update` pole `manifest_url` jest ukryte
+w całości, a `manifest_error` zawiera wyłącznie `manifest_fetch_failed` albo
+`null`. Pełne błędy manifestu nie są logowane. Numery wersji i poprawne daty
+pozostają dostępne. W stanie publikowane są tylko zatwierdzone publiczne
+linki i opisy wydania 53; dowolne linki/opisy z własnego manifestu pozostają
+wewnętrzne, ponieważ mogą zawierać podpisy i tokeny.
+
+Adresy w postępie instalacji są ukrywane. Błąd instalacji udostępnia komunikat
+ogólny; techniczne kody Modbus pozostają w pobieranej diagnostyce, bez
+przekazywania prywatnej treści wyjątku do komunikatu lub tracebacku.
+
+Diagnostyka metody sterowania nadal jest domyślnie wyłączona i ukryta przy
+pierwszym utworzeniu. Późniejsze decyzje użytkownika o włączeniu/wyłączeniu
+i pokazaniu/ukryciu są zachowywane po przeładowaniu. Wewnętrzne odczyty CF
+nie zależą od widoczności tej encji.

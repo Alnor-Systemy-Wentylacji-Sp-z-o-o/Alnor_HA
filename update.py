@@ -17,6 +17,7 @@ from .coordinator import AlnorCoordinator
 from .entity import AlnorHubEntity
 from .firmware_manifest import BUILTIN_BRDG_RELEASE, BUILTIN_BRDG_DOWNLOAD_URL
 from .firmware_update import async_install_firmware
+from .firmware_privacy import REDACTED, firmware_timestamp, redact_progress_urls
 from .modbus_client import AlnorModbusError
 from .pyalnor.decoding import decode_firmware_version
 from .pyalnor.exceptions import FirmwareUpdateTimeout
@@ -81,6 +82,7 @@ class AlnorBrdgFirmwareUpdate(AlnorHubEntity, UpdateEntity):
         self.coordinator.firmware_update_error = None
 
         def report(status, percentage):
+            status = redact_progress_urls(status)
             self._update_status = status
             self._attr_update_percentage = percentage
             history = self.coordinator.firmware_update_diagnostics
@@ -102,7 +104,7 @@ class AlnorBrdgFirmwareUpdate(AlnorHubEntity, UpdateEntity):
             hub.update(decode_firmware_version(raw))
             self.coordinator.async_set_updated_data(self.coordinator.data)
         except (ValueError, AlnorModbusError) as err:
-            message = f"{self._update_status}: {err}"
+            message = "Nie potwierdzono poprawnego zakończenia aktualizacji firmware"
             report(message, None)
             _LOGGER.error("BRDG firmware update failed: %s", message)
             self.coordinator.firmware_update_error = {
@@ -112,7 +114,9 @@ class AlnorBrdgFirmwareUpdate(AlnorHubEntity, UpdateEntity):
                     "target_version", "last_download_status")},
             }
             key = "firmware_update_timeout" if isinstance(err, FirmwareUpdateTimeout) else "firmware_update_failed"
-            raise HomeAssistantError(translation_domain=DOMAIN, translation_key=key) from err
+            # The original exception may include a URL/token. Technical context
+            # is retained above; avoid leaking free text through HA's traceback.
+            raise HomeAssistantError(translation_domain=DOMAIN, translation_key=key) from None
         finally:
             self._installing = self._attr_in_progress = False
             self.async_write_ha_state()
@@ -133,26 +137,29 @@ class AlnorBrdgFirmwareUpdate(AlnorHubEntity, UpdateEntity):
 
     @property
     def release_url(self) -> str | None:
-        """Return the release information URL published in the manifest."""
+        """Publish approved public release information only."""
         value = self.coordinator.data.get("hub", {}).get("firmware_release_url")
-        return str(value) if value else None
+        # Only the approved public release URL is safe to put into global HA
+        # state. Custom manifest URLs may be signed or embed path credentials.
+        return value if value == BUILTIN_BRDG_RELEASE.release_url else None
 
     @property
     def release_summary(self) -> str | None:
-        """Return release notes published in the manifest."""
+        """Publish the approved notes without reflecting private remote text."""
         value = self.coordinator.data.get("hub", {}).get("firmware_release_summary")
-        return str(value) if value else None
+        # Custom release notes can echo URLs, headers or other private text.
+        return value if value == BUILTIN_BRDG_RELEASE.release_summary else None
 
     @property
     def extra_state_attributes(self) -> dict[str, str | None]:
         """Expose non-sensitive manifest diagnostics."""
         hub = self.coordinator.data.get("hub", {})
         return {
-            "manifest_url": hub.get("firmware_manifest_url"),
-            "last_checked": hub.get("firmware_manifest_last_checked"),
-            "manifest_error": hub.get("firmware_manifest_error"),
-            "published_at": hub.get("firmware_release_published_at"),
-            "firmware_update_status": self._update_status,
+            "manifest_url": REDACTED if hub.get("firmware_manifest_url") else None,
+            "last_checked": firmware_timestamp(hub.get("firmware_manifest_last_checked")),
+            "manifest_error": "manifest_fetch_failed" if hub.get("firmware_manifest_error") else None,
+            "published_at": firmware_timestamp(hub.get("firmware_release_published_at")),
+            "firmware_update_status": redact_progress_urls(self._update_status) if self._update_status else None,
         }
 
     def version_is_newer(self, latest_version: str, installed_version: str) -> bool:
