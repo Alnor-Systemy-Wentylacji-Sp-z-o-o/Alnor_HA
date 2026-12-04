@@ -88,7 +88,7 @@
           "preset_mode": {
             "state": {
               "manual": "Manual",
-              "away": "Away",
+              "away": "Standby",
               "auto": "Auto",
               "boost": "Boost"
             }
@@ -120,7 +120,7 @@
           "low_temporary": "Temporary low",
           "medium_temporary": "Temporary medium",
           "high_temporary": "Temporary high",
-          "away": "Away",
+          "away": "Standby",
           "boost": "Boost",
           "auto": "Auto",
           "unrecognized": "Unrecognized"
@@ -300,7 +300,7 @@
         "name": "Requested operating mode",
         "state": {
           "off": "Off",
-          "away": "Away",
+          "away": "Standby",
           "low": "Low",
           "medium": "Medium",
           "high": "High",
@@ -439,7 +439,7 @@
     "operating_mode": {
       "options": {
         "off": "Off",
-        "away": "Away",
+        "away": "Standby",
         "low": "Low",
         "medium": "Medium",
         "high": "High",

@@ -2,7 +2,7 @@
 // percentages: all buttons use the same real VMD mode command as native controls.
 (() => {
   const MODES = [
-    ["off", "Wyłączony"], ["away", "Away"], ["low", "Niski"],
+    ["off", "Wyłączony"], ["away", "Czuwanie"], ["low", "Niski"],
     ["medium", "Średni"], ["high", "Wysoki"], ["auto", "Auto"], ["boost", "Boost"],
   ];
 

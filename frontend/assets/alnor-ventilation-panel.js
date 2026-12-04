@@ -27,7 +27,7 @@ const ENTITY_KEYS = {
 
 const MODE_LABELS = {
   off: "Wyłączony",
-  away: "Away",
+  away: "Czuwanie",
   low: "Niski",
   medium: "Średni",
   high: "Wysoki",

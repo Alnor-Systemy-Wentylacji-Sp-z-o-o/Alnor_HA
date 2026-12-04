@@ -88,7 +88,7 @@
           "preset_mode": {
             "state": {
               "manual": "Ręczny",
-              "away": "Away",
+              "away": "Czuwanie",
               "auto": "Auto",
               "boost": "Boost"
             }
@@ -120,7 +120,7 @@
           "low_temporary": "Niski czasowy",
           "medium_temporary": "Średni czasowy",
           "high_temporary": "Wysoki czasowy",
-          "away": "Away",
+          "away": "Czuwanie",
           "boost": "Boost",
           "auto": "Auto",
           "unrecognized": "Nierozpoznany"
@@ -300,7 +300,7 @@
         "name": "Zadany tryb pracy",
         "state": {
           "off": "Wyłączony",
-          "away": "Away",
+          "away": "Czuwanie",
           "low": "Niski",
           "medium": "Średni",
           "high": "Wysoki",
@@ -439,7 +439,7 @@
     "operating_mode": {
       "options": {
         "off": "Wyłączony",
-        "away": "Away",
+        "away": "Czuwanie",
         "low": "Niski",
         "medium": "Średni",
         "high": "Wysoki",
