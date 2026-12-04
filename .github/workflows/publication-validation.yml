@@ -1,0 +1,42 @@
+name: Publication validators
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  hassfest:
+    name: Official hassfest
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.14'
+      - name: Stage the actual distributed integration
+        run: python -I scripts/build-integration.py --stage-path .cache/publication/hassfest
+      - name: Validate archive layout and metadata
+        run: python -I scripts/check-distribution.py
+      - name: Validate with the official Home Assistant hassfest image
+        # Same image used by home-assistant/actions/hassfest. Mount only the
+        # installable payload, whose folder name must match the domain.
+        run: >-
+          docker run --rm
+          -v "$GITHUB_WORKSPACE/.cache/publication/hassfest:/github/workspace"
+          ghcr.io/home-assistant/hassfest
+
+  hacs:
+    name: Official HACS validation
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Validate repository for Marketplace/HACS
+        uses: hacs/action@main
+        with:
+          category: integration
+          comment: 'false'

@@ -161,7 +161,9 @@ class AlnorBindingPanel extends HTMLElement {
     this.message = "";
     this.render();
     try {
-      await this._hass.callService("select", "select_option", {entity_id: this.entity("binding_model"), option: this.model});
+      const options = this.state("binding_model")?.attributes.options || [];
+      const option = options.includes(this.model.toLowerCase()) ? this.model.toLowerCase() : this.model;
+      await this._hass.callService("select", "select_option", {entity_id: this.entity("binding_model"), option});
       await this._hass.callService("select", "select_option", {entity_id: this.entity("binding_uid_select"), option: this.uid});
       this.bindingAttempt = {gateway: this.gateway, initialState: this.state("binding_status")?.state,
         initialChanged: this.state("binding_status")?.last_changed, success: false, sawNonSuccess: false};

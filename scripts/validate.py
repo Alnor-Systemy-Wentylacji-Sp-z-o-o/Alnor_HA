@@ -25,7 +25,7 @@ def main():
     constants = integration_constants()
     products = constants["BINDING_PRODUCTS"]
     assert constants["DEFAULT_BINDING_MODEL"] in products
-    assert set(source["entity"]["select"]["binding_model"]["state"]) == set(products)
+    assert set(source["entity"]["select"]["binding_model"]["state"]) == {model.lower() for model in products}
     assert {item["product_id"] for item in products.values()} <= set(constants["SUPPORTED_PRODUCTS"])
     json.loads((ROOT / "manifest.json").read_text(encoding="utf-8"))
     print("Python syntax, JSON, translation keys and binding configuration: OK")

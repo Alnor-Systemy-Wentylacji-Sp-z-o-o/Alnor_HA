@@ -1,11 +1,13 @@
 name: Validate integration
 on: [push, pull_request]
+permissions:
+  contents: read
 jobs:
   validate:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.13'
       - run: python -I -m pip install 'aiohttp>=3.9,<4' 'coverage>=7.10,<8' voluptuous PyYAML 'voluptuous-serialize>=2.7,<3'
@@ -21,7 +23,7 @@ jobs:
       - run: python scripts/test-firmware-update.py
       - run: python scripts/test-timed-modes.py
       - run: python scripts/test-mode-feedback.py
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: '22'
       - run: node scripts/test-ventilation.cjs

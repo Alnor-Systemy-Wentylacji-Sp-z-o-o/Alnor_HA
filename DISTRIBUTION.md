@@ -1,0 +1,105 @@
+# Przygotowanie dystrybucji Alnor
+
+## Metadane i układ
+
+Opiekun w manifeście: `@Alnor-Systemy-Wentylacji-Sp-z-o-o`, wskazany przez Alnor.
+To wpis manifestu custom integracji, nie plik GitHub `CODEOWNERS`, który do
+automatycznego przydzielania recenzji wymaga kont użytkowników albo zespołów.
+Nie oznacza przyznania poziomu jakości HA ani certyfikacji.
+
+Kod pozostaje w katalogu głównym repozytorium. `hacs.json` deklaruje
+`content_in_root: true` i `zip_release: true`. Instalator pobiera załącznik
+`alnor_brdg_discovery.zip` z wybranego wydania GitHub. Nie instaluje plików
+testowych i środowisk z repozytorium. Biblioteka i frontend nadal są dostarczane
+w jednej integracji.
+
+Deklarowane minimum pozostaje zgodne z wcześniejszym README: HA 2026.7.0.
+Automatyczne testy funkcjonalne są przypięte do HA 2026.10.4; nie deklarujemy
+tym samym przetestowania każdej wersji od minimum. W razie zmiany minimum
+należy zaktualizować równocześnie `hacs.json` i wymagania w README.
+
+## Budowanie i kontrola
+
+Z katalogu repozytorium:
+
+```sh
+python -I scripts/build-integration.py
+python -I scripts/check-distribution.py
+```
+
+Powstają dwie paczki z identyczną zawartością integracji:
+
+| Plik | Przeznaczenie | Główny katalog archiwum |
+| --- | --- | --- |
+| `dist/alnor-<wersja>.zip` | Ręczne rozpakowanie w `/config/` | `custom_components/alnor_brdg_discovery/` |
+| `dist/alnor_brdg_discovery.zip` | Załącznik dla Marketplace/HACS | `manifest.json`, `__init__.py`, pozostałe pliki integracji |
+
+Nie zamieniaj tych plików ani nie zmieniaj nazwy paczki dla instalatora.
+`hacs.json.filename` musi odpowiadać nazwie załącznika wydania.
+
+W 1.9.72 techniczne wartości encji `select` modelu wiązania są zapisane małymi
+literami, zgodnie z wymaganiami kluczy tłumaczeń HA, np. `vms-02c05`.
+Nazwy widoczne w UI i zapisany wybór bramki pozostają zachowane; kreator
+obsługuje nowy format. Jeśli automatyzacja podaje model bezpośrednio w
+`select.select_option`, zmień jej `option` z `VMS-02C05` na `vms-02c05`
+(analogicznie dla innych modeli). Identyfikatory encji nie zmieniają się.
+
+Przy budowaniu z tagu:
+
+```sh
+python -I scripts/build-integration.py --release-tag 1.9.73
+```
+
+Skrypt odrzuca tag inny niż wersja w manifeście, również przy dopuszczonym
+prefiksie `v`. Kontrola paczek sprawdza ich układ, zgodność z bieżącymi
+plikami, zgodność wersji backendu i frontendu oraz brak środowisk i testów.
+
+## GitHub Actions
+
+- **Validate integration**: dotychczasowe testy biblioteki, adaptera i JS.
+- **Home Assistant integration tests**: rzeczywiste testy konfiguracji i cyklu życia HA.
+- **Publication validators / Official hassfest**: oficjalny obraz
+  `ghcr.io/home-assistant/hassfest`, ten sam co w akcji HA; sprawdza dokładnie
+  pakowaną integrację w katalogu o nazwie zgodnej z domeną.
+- **Publication validators / Official HACS validation**: `hacs/action`,
+  bez ignorowanych kontroli i bez publikowania komentarzy w PR.
+- **Build integration packages**: buduje obie paczki na żądanie albo po pushu
+  tagu wersji i zapisuje je jako artefakt `alnor-integration-packages`.
+  Nie publikuje samodzielnie wydania, nie wysyła nic na PyPI.
+
+Sprawdzenie lokalne nie zastępuje obu oficjalnych wyników na GitHubie.
+Walidator HACS weryfikuje także ustawienia repozytorium i dostępność wydania.
+Ich brak pozostaje błędem do usunięcia; workflow nie ukrywa takich wyników.
+
+## Co trzeba ustawić na GitHubie przed publicznym wydaniem
+
+1. Repozytorium musi być publiczne. W tej sesji publiczny odczyt API zwrócił
+   404, więc publiczna dostępność nie jest potwierdzona. Nie zmieniano widoczności.
+2. Włącz **Issues**, ustaw opis i tematy, np. `home-assistant`, `hacs`,
+   `alnor`, `ventilation`, `modbus`.
+3. Przykładowy opis: `Local Home Assistant integration for Alnor BRDG ventilation gateways and RF sensors.`
+4. Wyślij zmiany. Sprawdź **Publication validators** i testy HA w **Actions**.
+5. Zbuduj paczki. Utwórz wydanie GitHub z tagiem takim samym jak wersja
+   manifestu i dołącz `alnor_brdg_discovery.zip`; dla instalacji ręcznej
+   dołącz również `alnor-<wersja>.zip`. Sam tag i artefakt Actions nie są wydaniem.
+6. Po utworzeniu wydania uruchom ponownie walidatory. Dopiero wtedy sprawdź
+   instalację i aktualizację przez dodanie repozytorium do Marketplace/HACS.
+7. Osobno zgłoś repozytorium do katalogu, gdy pozostałe prace publikacyjne
+   będą zakończone. Przygotowanie tych plików nie zgłasza integracji automatycznie.
+
+Nie wykonano commit, push, zmiany ustawień repozytorium ani publikacji wydania
+w ramach przygotowania tego etapu.
+
+## Licencje
+
+Kod integracji i frontendu jest objęty MIT, zatwierdzonym przez Alnor.
+`pyalnor/LICENSE` zachowuje osobną kopię licencji biblioteki. Grafiki i materiały
+produktowe są opisane osobno w `ASSETS_LICENSE.md`.
+
+## Źródła wymagań
+
+- [Integracje custom](https://contributors.home-assistant.io/marketplace/guides/integrations/)
+- [Układ repozytorium](https://contributors.home-assistant.io/marketplace/reference/repository-structure/)
+- [hacs.json](https://contributors.home-assistant.io/marketplace/reference/hacs-json/)
+- [Walidacja](https://contributors.home-assistant.io/marketplace/reference/validation/)
+- [Wydania i paczki ZIP](https://contributors.home-assistant.io/marketplace/guides/releases/)

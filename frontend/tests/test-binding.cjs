@@ -140,6 +140,13 @@ vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../assets/alnor-binding
     timer();
     assert.match(panel.shadowRoot.innerHTML, /Wiązanie zakończone/);
   }
+  // Current HA select states use lowercase translation keys, while older
+  // backends still advertise the protocol model IDs. Both must remain usable.
+  panel._hass.states['select.binding_model'].attributes.options = ['vms-02hb04'];
+  panel.model = 'VMS-02HB04'; panel.step = 3; panel.uid = '8';
+  const lowercaseCalls = calls.length;
+  await panel.start();
+  assert.equal(calls[lowercaseCalls][2].option, 'vms-02hb04');
   panel.model = 'VMS-02HB04'; panel.step = 1;
   panel.devices = [{id:'vmd',via_device_id:'gateway'}];
   panel.entities.push({device_id:'vmd',platform:'alnor_brdg_discovery',unique_id:'rf_x_error_code',entity_id:'sensor.error'});

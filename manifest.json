@@ -1,15 +1,23 @@
 {
   "domain": "alnor_brdg_discovery",
   "name": "Alnor",
-  "version": "1.9.71",
+  "categories": [
+    "climate.fans_ventilation",
+    "sensors.air_quality",
+    "sensors.temperature_humidity"
+  ],
+  "codeowners": [
+    "@Alnor-Systemy-Wentylacji-Sp-z-o-o"
+  ],
   "config_flow": true,
-  "codeowners": [],
-  "iot_class": "local_polling",
-  "integration_type": "hub",
+  "connectivity": [
+    "modbus"
+  ],
   "dependencies": [
     "dhcp",
-    "network",
     "frontend",
+    "http",
+    "network",
     "panel_custom"
   ],
   "dhcp": [
@@ -17,6 +25,11 @@
       "registered_devices": true
     }
   ],
+  "documentation": "https://github.com/Alnor-Systemy-Wentylacji-Sp-z-o-o/Alnor_HA#readme",
+  "integration_type": "hub",
+  "iot_class": "local_polling",
+  "issue_tracker": "https://github.com/Alnor-Systemy-Wentylacji-Sp-z-o-o/Alnor_HA/issues",
+  "version": "1.9.73",
   "zeroconf": [
     "_alnor-brdg._tcp.local."
   ]

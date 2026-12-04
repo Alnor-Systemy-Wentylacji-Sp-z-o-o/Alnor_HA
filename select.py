@@ -19,6 +19,7 @@ from .modes import effective_mode, mode_confirmed
 from .pyalnor.modes import (BYPASS_TO_VALUE, MODE_TO_VALUE, VALUE_TO_BYPASS, VALUE_TO_MODE)
 
 PARALLEL_UPDATES = 0
+BINDING_MODEL_OPTIONS = {model.lower(): model for model in BINDING_PRODUCTS}
 
 
 async def async_setup_entry(
@@ -45,7 +46,7 @@ class AlnorBindingModelSelect(AlnorHubEntity, SelectEntity):
 
     _attr_translation_key = "binding_model"
     _attr_entity_category = EntityCategory.CONFIG
-    _attr_options = list(BINDING_PRODUCTS)
+    _attr_options = list(BINDING_MODEL_OPTIONS)
 
     def __init__(self, coordinator: AlnorCoordinator) -> None:
         super().__init__(coordinator, "binding_model")
@@ -53,17 +54,18 @@ class AlnorBindingModelSelect(AlnorHubEntity, SelectEntity):
     @property
     def current_option(self) -> str:
         """Return the selected product model."""
-        return self.coordinator.binding_model
+        return self.coordinator.binding_model.lower()
 
     async def async_select_option(self, option: str) -> None:
         """Select the product model."""
-        if option not in BINDING_PRODUCTS:
+        model = BINDING_MODEL_OPTIONS.get(option.lower())
+        if model is None:
             raise ServiceValidationError(
                 translation_domain=DOMAIN,
                 translation_key="invalid_binding_model",
                 translation_placeholders={"model": option},
             )
-        await self.coordinator.async_set_binding_model(option)
+        await self.coordinator.async_set_binding_model(model)
 
 
 class AlnorBindingUidSelect(AlnorHubEntity, SelectEntity):

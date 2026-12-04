@@ -286,11 +286,11 @@
       "binding_model": {
         "name": "Model wiązanego urządzenia",
         "state": {
-          "VMD-02RPS66": "Rekuperator prod. do 2022",
-          "VMD-02RPS66-2": "Rekuperator",
-          "VMI-02MC02": "HRQ-SENS-I-CO2",
-          "VMS-02C05": "HRQ-SENS-CO2",
-          "VMS-02HB04": "HRQ-SENS-RH"
+          "vmd-02rps66": "Rekuperator prod. do 2022",
+          "vmd-02rps66-2": "Rekuperator",
+          "vmi-02mc02": "HRQ-SENS-I-CO2",
+          "vms-02c05": "HRQ-SENS-CO2",
+          "vms-02hb04": "HRQ-SENS-RH"
         }
       },
       "binding_uid": {

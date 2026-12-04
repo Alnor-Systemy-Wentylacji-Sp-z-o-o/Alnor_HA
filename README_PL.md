@@ -1,4 +1,4 @@
-# Jedna integracja z interfejsem — 1.9.56
+# Jedna integracja z interfejsem
 
 Kreator, wizualizacja i siedem przycisków ponownie ładują się automatycznie
 z integracją Alnor. Przy aktualizacji kopiuj również cały katalog `frontend`
@@ -12,12 +12,25 @@ Ta wersja komunikuje się lokalnie z bramką Alnor BRDG przez Modbus TCP i tworz
 
 ## Instalacja
 
-1. Skopiuj folder `alnor_brdg_discovery` do `/config/custom_components/`.
-   Od 1.9.47 kopiuj także zawarty w nim katalog `pyalnor` — to wydzielona biblioteka komunikacyjna, tymczasowo dołączona do integracji.
-2. Uruchom ponownie Home Assistant.
-3. Wejdź w **Ustawienia → Urządzenia i usługi → Dodaj integrację**.
-4. Wyszukaj **Alnor**.
-5. Wybierz wykrytą bramkę albo wpisz jej aktualny adres IP ręcznie.
+Repozytorium jest przygotowywane do dystrybucji przez Marketplace/HACS.
+Do publicznej instalacji potrzebne są publiczne repozytorium i opublikowane
+wydanie GitHub z dołączoną paczką.
+
+W Marketplace/HACS dodaj repozytorium niestandardowe typu **Integracja**:
+
+https://github.com/Alnor-Systemy-Wentylacji-Sp-z-o-o/Alnor_HA
+
+Zainstaluj **Alnor**, uruchom HA ponownie i wybierz
+**Ustawienia → Urządzenia i usługi → Dodaj integrację → Alnor**.
+Następnie wybierz bramkę z listy albo wpisz jej adres ręcznie.
+
+Przy instalacji ręcznej pobierz `alnor-<wersja>.zip` z wydania GitHub i rozpakuj
+w `/config/`. Archiwum zawiera `custom_components/alnor_brdg_discovery/`,
+wraz z `frontend` i `pyalnor`. Zrestartuj HA i dodaj integrację **Alnor**.
+
+Osobna paczka `alnor_brdg_discovery.zip` jest przeznaczona dla instalatora
+Marketplace/HACS. Pliki w jej głównym katalogu należą do
+`/config/custom_components/alnor_brdg_discovery/`.
 
 ## Identyfikacja
 
@@ -52,12 +65,14 @@ Każda fizyczna BRDG tworzy osobny wpis integracji. Lista konfiguratora pokazuje
 
 ## Ograniczenia
 
-To nadal jest integracja niestandardowa, a nie oficjalna integracja Home Assistant Core ani certyfikowany produkt Works with Home Assistant. Do formalnego zgłoszenia pozostają elementy wymagające infrastruktury i decyzji firmy:
+To integracja niestandardowa przygotowywana do Marketplace/HACS. Publikacja
+w tym katalogu, przyjęcie do Core i certyfikacja Works with Home Assistant
+to osobne procesy. Bieżące przygotowanie wydań opisuje `DISTRIBUTION.md`.
+W dalszych pracach pozostają między innymi:
 
-- publiczna biblioteka `pyalnor` opublikowana na PyPI;
-- prawdziwy opiekun integracji wskazany przez konto GitHub;
-- testy w repozytorium Home Assistant Core;
-- publikacja dokumentacji na stronie Home Assistant;
+- wydanie biblioteki `pyalnor` na PyPI i podłączenie zależności w ścieżce do Core;
+- publiczne repozytorium, wydania i weryfikacja Marketplace/HACS;
+- pełne PL/EN interfejsu oraz aktualizacja pozostałej dokumentacji;
 - mDNS emitowany przez firmware BRDG;
 - review, testy sprzętowe i certyfikacja programu Works with Home Assistant.
 
@@ -163,3 +178,7 @@ Pełne testy w środowisku Home Assistant pozostają następnym etapem.
 
 Środowisko, zakres i polecenia uruchomienia: [TESTING_HA.md](TESTING_HA.md).
 Test environment, scope and commands: [TESTING_HA.md](TESTING_HA.md).
+
+## Dystrybucja i licencja
+
+Przygotowanie wydań: [DISTRIBUTION.md](DISTRIBUTION.md). Kod integracji i frontendu: MIT ([LICENSE](LICENSE)). Grafiki i materiały Alnor: [ASSETS_LICENSE.md](ASSETS_LICENSE.md).

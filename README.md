@@ -1,5 +1,7 @@
 # Alnor integration for Home Assistant
 
+![Alnor](brand/logo.png)
+
 This custom integration connects Home Assistant locally to an Alnor BRDG gateway over Modbus TCP. It discovers supported RF devices behind the gateway and exposes them using native Home Assistant entities.
 
 ## Requirements
@@ -11,11 +13,28 @@ This custom integration connects Home Assistant locally to an Alnor BRDG gateway
 
 ## Installation
 
-1. Copy the `alnor_brdg_discovery` directory to `/config/custom_components/`.
-2. Restart Home Assistant.
-3. Open **Settings → Devices & services → Add integration**.
-4. Search for **Alnor**.
-5. Select a detected gateway or enter its IP address manually.
+This repository is prepared for Marketplace/HACS distribution. Public availability
+requires a public repository and a published GitHub release with its package attached.
+
+### Marketplace or HACS
+
+Add this repository as a custom repository, category **Integration**:
+
+https://github.com/Alnor-Systemy-Wentylacji-Sp-z-o-o/Alnor_HA
+
+Install **Alnor**, restart Home Assistant, then open
+**Settings → Devices & services → Add integration → Alnor**.
+Select a detected gateway or enter its IP address manually.
+
+### Manual installation
+
+Download `alnor-<version>.zip` from the GitHub release and extract it into
+`/config/`. It contains `custom_components/alnor_brdg_discovery/`, including
+`frontend` and `pyalnor`. Restart Home Assistant and add **Alnor**.
+
+The separate asset `alnor_brdg_discovery.zip` is for the Marketplace/HACS installer:
+its contents start at `manifest.json` and belong inside
+`/config/custom_components/alnor_brdg_discovery/`.
 
 The integration verifies the BRDG product registers before creating the config entry. A physical gateway is identified by its MAC address; its IP address is treated only as current connection information.
 
@@ -62,15 +81,15 @@ Depending on the connected model and available registers, the integration expose
 - operating mode;
 - supply and extract fan percentages;
 - indoor, outdoor, supply and extract temperatures;
-- indoor and outdoor humidity;
+- indoor humidity from the ventilation unit and readings from supported humidity sensors;
 - supply and extract airflow;
 - CO₂ concentration;
 - bypass position;
-- preheater and secondary-heater demand;
+- preheater demand;
 - filter life in days and percent;
 - diagnostic error and binding states.
 
-Noisy diagnostic entities such as fan RPM, raw battery status and raw error code are disabled by default and can be enabled from the entity settings.
+Some technical diagnostic entities are disabled by default and can be enabled from their settings. Fan RPM readings are enabled by default; the internal control-method diagnostic is hidden by default.
 
 ### Binary sensors
 
@@ -279,3 +298,7 @@ finish and do not modify runtime state or perform network requests.
 
 Środowisko, zakres i polecenia uruchomienia: [TESTING_HA.md](TESTING_HA.md).
 Test environment, scope and commands: [TESTING_HA.md](TESTING_HA.md).
+
+## Distribution and licensing
+
+Release preparation: [DISTRIBUTION.md](DISTRIBUTION.md). Integration and frontend code: MIT ([LICENSE](LICENSE)). Brand and product visual materials have separate terms in [ASSETS_LICENSE.md](ASSETS_LICENSE.md).

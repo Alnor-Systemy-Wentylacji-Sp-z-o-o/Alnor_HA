@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.9.73
+
+- Fix all seven hassfest brand-image warnings: provide a 256×256 icon with the original 512×512 @2x source, and proportional 256×128 / 512×256 logos with transparent margins cropped.
+- Remove identical dark-theme image copies; Home Assistant falls back to the same normal variants. Preserve the artwork and colors.
+
+## 1.9.72
+
+- Binding-model select states/options now use lowercase translation keys (for example `vms-02c05`). Direct select automations must use the lowercase option; existing saved model settings, entity IDs and visible labels are preserved. The binding wizard handles both backend option formats.
+- Add Marketplace/HACS metadata, company maintainer, documentation/issue links, category/connectivity metadata and the direct HTTP dependency. Declare config-entry-only setup.
+- Add an MIT license for integration/frontend code, separate visual-material notices, two verified ZIP layouts and version/tag checks.
+- Add official hassfest/HACS CI and reviewable package artifacts; update GitHub actions to current Node.js 24 versions. Repository visibility, settings and release publication remain manual.
+
 ## 1.9.71
 
 - Add an isolated HA 2026.10.4 / Python 3.14 test environment, real config-flow and gateway lifecycle tests, and an Ubuntu GitHub Actions workflow.

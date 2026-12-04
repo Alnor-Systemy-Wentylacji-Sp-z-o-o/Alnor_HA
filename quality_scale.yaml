@@ -1,12 +1,17 @@
+# Internal checklist; not a Home Assistant-awarded quality tier.
 rules:
   # Bronze
   action-setup: done
-  appropriate-polling: done
-  brands: done
+  appropriate-polling:
+    status: todo
+    comment: Review user-configurable polling against the Core appropriate-polling rule.
+  brands:
+    status: done
+    comment: Local assets pass hassfest with no size or duplicate warnings in 1.9.73; external brands review remains separate.
   common-modules: done
   config-flow-test-coverage:
-    status: todo
-    comment: Full Home Assistant Core config-flow tests must be added in the Core repository.
+    status: done
+    comment: Real HA FlowManager tests cover all config_flow.py statements and branches; Linux CI success confirmed for 1.9.71.
   config-flow: done
   dependency-transparency:
     status: todo
@@ -50,8 +55,8 @@ rules:
     comment: A documentation draft is included, but it is not yet published on home-assistant.io.
   entity-unavailable: done
   integration-owner:
-    status: todo
-    comment: A real GitHub code owner must be supplied by Alnor before submission to Home Assistant Core.
+    status: done
+    comment: Alnor designated its GitHub organization for the custom manifest; Core ownership review remains separate.
   log-when-unavailable: done
   parallel-updates: done
   reauthentication-flow:

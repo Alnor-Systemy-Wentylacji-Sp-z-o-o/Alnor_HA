@@ -253,6 +253,22 @@ async def test_reconfigure_loaded_gateway_changes_address_preserves_registry(has
     assert {row.entity_id for row in rows(hass, entry)} == ids
 
 
+async def test_binding_models_keep_saved_configuration_with_translatable_states(hass, entry):
+    entry = MockConfigEntry(domain=DOMAIN, version=CONFIG_ENTRY_VERSION,
+                            unique_id=entry.unique_id, data=dict(entry.data),
+                            options={"binding_model": "VMS-02C05"})
+    await setup(hass, entry)
+    entity_id = next(row.entity_id for row in rows(hass, entry) if row.unique_id.endswith("_hub_binding_model"))
+    assert hass.states.get(entity_id).state == "vms-02c05"
+    assert entry.runtime_data.binding_model == "VMS-02C05"
+    assert entry.options["binding_model"] == "VMS-02C05"
+    for model in ("vmd-02rps66", "vmd-02rps66-2", "vmi-02mc02", "vms-02c05", "vms-02hb04"):
+        await hass.services.async_call("select", "select_option", {"entity_id": entity_id, "option": model}, blocking=True)
+        await hass.async_block_till_done()
+        assert hass.states.get(entity_id).state == model
+        assert entry.options["binding_model"] == model.upper()
+
+
 @pytest.mark.parametrize("scoped", [False, True])
 def test_registry_lookup_compatibility(scoped):
     expected = object()

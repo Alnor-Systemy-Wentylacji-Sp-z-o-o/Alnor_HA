@@ -223,3 +223,6 @@ __marimo__/
 # Isolated Home Assistant integration test environments
 .venv-ha/
 .venv-ha-bootstrap/
+
+# Official publication validator environment
+.venv-hassfest/

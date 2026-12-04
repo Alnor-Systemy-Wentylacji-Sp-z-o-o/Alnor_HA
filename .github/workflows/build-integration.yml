@@ -1,0 +1,33 @@
+name: Build integration packages
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'v[0-9]*'
+      - '[0-9]*'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.14'
+      - name: Build archives and verify tag/version agreement
+        env:
+          RELEASE_TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
+        run: python -I scripts/build-integration.py
+      - name: Verify installable archives
+        run: python -I scripts/check-distribution.py
+      - name: Save packages for review and manual release attachment
+        uses: actions/upload-artifact@v7
+        with:
+          name: alnor-integration-packages
+          path: dist/*.zip
+          if-no-files-found: error
