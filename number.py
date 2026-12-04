@@ -199,6 +199,7 @@ class AlnorVmdSpeedNumber(AlnorRfEntity, NumberEntity):
     def available(self) -> bool:
         """Wait for steering detection and CF limits before permitting writes."""
         return bool(super().available and self._device.get("fan_steering_method") is not None
+                    and self._device.get("settings_write_ready") is not False
                     and (not self._is_flow or (self._flow_setting and self._absolute_flow_limit is not None
                                               and self.native_max_value >= self.native_min_value)))
 
@@ -251,7 +252,6 @@ class AlnorVmdSpeedNumber(AlnorRfEntity, NumberEntity):
             raise HomeAssistantError(translation_domain="alnor_brdg_discovery", translation_key="command_failed")
         if self._confirm_task and not self._confirm_task.done():
             self._confirm_task.cancel()
-        previous = self.native_value
         self._optimistic_value = normalized
         self.async_write_ha_state()
         try:
@@ -279,7 +279,7 @@ class AlnorVmdSpeedNumber(AlnorRfEntity, NumberEntity):
             else:
                 raise RuntimeError("Number entity has neither register nor setting tag")
         except HomeAssistantError:
-            self._optimistic_value = float(previous) if previous is not None else None
+            self._optimistic_value = None
             self.async_write_ha_state()
             raise
         self._confirm_task = self.hass.async_create_task(

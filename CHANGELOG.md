@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.9.75
+
+- Recover a changed gateway IP using its MAC identity, prefer current ARP information to stale DHCP records, and retain the serialized transport and existing HA identities. Coalesce concurrent successful recoveries and clear Repairs only after a valid data snapshot.
+- Preserve confirmed percentage settings on partial reads only for the same RF identity; defer destructive registry cleanup while bound RF identities cannot be read.
+- Refresh steering detection, CF limits and flow settings every five minutes (on the next normal poll), retry failed refreshes after at least 30 seconds, and retain the last complete snapshot. Block setting writes after an incomplete refresh.
+- Serialize CF reads and writes, cancel stale background reads after recovery/UID changes, recheck steering and flow limits before writing, and clear optimistic number values on failed writes.
+- Add communication regression scenarios using actual HA coordinator, registry, state and service behavior with controlled hardware I/O.
+
 ## 1.9.74
 
 - Hide complete custom firmware-source URLs and raw manifest errors from HA states and logs. Publish a stable failure code, valid timestamps and firmware versions. Only the approved public release link/notes are exposed; private custom metadata remains internal.

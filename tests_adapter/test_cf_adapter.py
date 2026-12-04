@@ -3,6 +3,7 @@ import ast
 import asyncio
 import logging
 import math
+import time
 from pathlib import Path
 from types import SimpleNamespace
 import unittest
@@ -10,6 +11,7 @@ from unittest.mock import AsyncMock
 
 from pyalnor import AlnorModbusError
 from pyalnor.devices import FLOW_SETTING_TAGS, FLOW_STEERING_METHODS, ABSOLUTE_MAXIMUM_FLOW_TAG
+from scripts.test_support import integration_constants
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -70,14 +72,24 @@ class AdapterFlowTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_detection_cache_write_and_retry(self):
         scope = dict(Any=object, asyncio=asyncio, math=math, FLOW_SETTING_TAGS=FLOW_SETTING_TAGS,
+                     time=time,
+                     VMD_SETTINGS_REFRESH_SECONDS=integration_constants()['VMD_SETTINGS_REFRESH_SECONDS'],
+                     VMD_SETTINGS_RETRY_SECONDS=integration_constants()['VMD_SETTINGS_RETRY_SECONDS'],
                      FLOW_STEERING_METHODS=FLOW_STEERING_METHODS, ABSOLUTE_MAXIMUM_FLOW_TAG=ABSOLUTE_MAXIMUM_FLOW_TAG,
                      AlnorModbusError=AlnorModbusError, ServiceValidationError=HAError,
                      HomeAssistantError=HAError, DOMAIN='alnor_brdg_discovery', _LOGGER=logging.getLogger(__name__))
         cls = adapter_class('coordinator.py', 'AlnorCoordinator', {
-            '_apply_vmd_settings', '_publish_vmd_settings', '_async_load_vmd_settings', 'async_write_flow_setting'}, scope)
+            '_apply_vmd_settings', '_publish_vmd_settings', '_async_load_vmd_settings',
+            '_normalize_flow_value', 'async_write_flow_setting'}, scope)
         obj = cls()
         obj._vmd_setting_cache = {}
         obj._vmd_setting_tasks = {}
+        obj._vmd_setting_tokens = {}
+        obj._vmd_setting_uids = {}
+        obj._vmd_settings_next_read = {}
+        obj._vmd_settings_locks = {}
+        obj._recovery_generation = 0
+        obj._boost_initial_read_success = set()
         obj.data = {'devices': {2: {'device_type':'vmd','rf_unique_id':'abc'}, 3: {'device_type':'humidity_sensor'}}}
         obj.async_update_listeners = lambda: None
         obj.hass = SimpleNamespace(async_create_background_task=lambda coroutine, name: asyncio.create_task(coroutine))

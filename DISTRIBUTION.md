@@ -47,7 +47,7 @@ obsługuje nowy format. Jeśli automatyzacja podaje model bezpośrednio w
 Przy budowaniu z tagu:
 
 ```sh
-python -I scripts/build-integration.py --release-tag 1.9.74
+python -I scripts/build-integration.py --release-tag 1.9.75
 ```
 
 Skrypt odrzuca tag inny niż wersja w manifeście, również przy dopuszczonym
@@ -122,3 +122,20 @@ Diagnostyka metody sterowania nadal jest domyślnie wyłączona i ukryta przy
 pierwszym utworzeniu. Późniejsze decyzje użytkownika o włączeniu/wyłączeniu
 i pokazaniu/ukryciu są zachowywane po przeładowaniu. Wewnętrzne odczyty CF
 nie zależą od widoczności tej encji.
+
+## Odporność komunikacji od 1.9.75
+
+Po błędach odczytu integracja szuka bramki po jej zapisanym MAC. Aktualny
+wpis ARP ma pierwszeństwo przed zapamiętanym DHCP; wykryta inna tożsamość
+nie zostaje zaakceptowana. Naprawa komunikacji nie zmienia identyfikatorów HA.
+Komunikat Repairs znika dopiero po poprawnym odczycie danych, a nie po samym
+znalezieniu adresu. Brak odczytu nie jest przedstawiany jako nowy poprawny stan.
+
+Metoda sterowania (tag 145), Absolute maximum flow (tag 135) i nastawy CF
+(tagi 252–261) są odświeżane w tle co 5 minut przy najbliższym zwykłym
+odczycie koordynatora. Po błędzie kolejna próba następuje po co najmniej
+30 sekundach, również przy najbliższym odczycie. Ostatni kompletny zestaw
+pozostaje w pamięci, ale niekompletna próba blokuje zapis nastaw do czasu
+poprawnego odczytu. Zmiana metody sterowania unieważnia stary zestaw nastaw.
+Przed zapisem m³/h integracja ponownie sprawdza aktualny sposób sterowania,
+limit maksymalnego przepływu i metadane danego tagu. Limit pozostaje wewnętrzny.

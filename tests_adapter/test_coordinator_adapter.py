@@ -33,7 +33,7 @@ class AdapterTests(unittest.IsolatedAsyncioTestCase):
         obj = SimpleNamespace(
             device_api=api, _invalid_rf_issue_uids=set(), binding_uid=2,
             entry=SimpleNamespace(data={'ignored_rf_devices': ['22222222']}),
-            data={'devices': {2: {'low_supply': 30, 'boost_supply': 90}}},
+            data={'devices': {2: {'rf_unique_id':'12345678', 'low_supply': 30, 'boost_supply': 90}}},
             _async_read_boost_settings=AsyncMock(return_value={}),
             _async_delete_invalid_rf_issue=lambda uid: None,
             _effective_latest_firmware_version=53, host='test-host', port=502,

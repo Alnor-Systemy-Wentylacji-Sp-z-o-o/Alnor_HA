@@ -211,7 +211,7 @@ async def _scan_for_brdg_unlocked(
     arp_candidates = await hass.async_add_executor_job(_read_arp_table)
     results: list[DiscoveredGateway] = []
     for host in sorted(verified_hosts, key=lambda value: ip_address(value)):
-        mac = dhcp_candidates.get(host) or arp_candidates.get(host)
+        mac = arp_candidates.get(host) or dhcp_candidates.get(host)
         if not mac:
             _LOGGER.warning(
                 "Verified Alnor BRDG at %s but could not resolve its MAC address; "
@@ -280,7 +280,7 @@ async def find_brdg_by_mac(
         # Preserve order while removing duplicates.
         candidate_hosts = list(dict.fromkeys(candidate_hosts))
         for host in candidate_hosts:
-            known_mac = dhcp_candidates.get(host) or arp_candidates.get(host)
+            known_mac = arp_candidates.get(host) or dhcp_candidates.get(host)
             # If the preferred old IP now belongs to another device, do not
             # mistake it for this BRDG even if port 502 is open.
             if known_mac is not None and known_mac != target_mac:
@@ -290,9 +290,8 @@ async def find_brdg_by_mac(
 
             # A direct probe may have just populated ARP; confirm the MAC after
             # the connection before accepting a previously unknown host.
-            if known_mac is None:
-                refreshed_arp = await hass.async_add_executor_job(_read_arp_table)
-                known_mac = refreshed_arp.get(host)
+            refreshed_arp = await hass.async_add_executor_job(_read_arp_table)
+            known_mac = refreshed_arp.get(host) or known_mac
             if known_mac == target_mac:
                 return DiscoveredGateway(host=host, port=port, mac=target_mac)
 
@@ -322,7 +321,7 @@ async def identify_brdg_at_host(
 
     dhcp_candidates = await _dhcp_candidates(hass)
     arp_candidates = await hass.async_add_executor_job(_read_arp_table)
-    mac = dhcp_candidates.get(resolved_host) or arp_candidates.get(resolved_host)
+    mac = arp_candidates.get(resolved_host) or dhcp_candidates.get(resolved_host)
     if mac is None:
         # The Modbus connection above normally refreshes ARP. Wait briefly for
         # the kernel neighbour table before giving up.

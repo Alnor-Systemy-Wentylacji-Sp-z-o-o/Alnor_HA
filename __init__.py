@@ -139,18 +139,17 @@ def _current_rf_uid_map(
         str(rf_id): int(uid)
         for rf_id, uid in entry.data.get(CONF_RF_UID_MAP, {}).items()
     }
-    bound_uids = {
-        int(uid) for uid in coordinator.data.get("hub", {}).get("uids", [])
-    }
+    incomplete_identities = any(
+        device.get("communication_error") or device.get("identity_error")
+        for device in devices.values()
+    )
 
-    # If one identity read failed temporarily, keep the previous identity for
-    # that still-bound UID. This prevents a brief RF timeout from looking like a
-    # remove/add operation and triggering an unnecessary integration reload.
+    # Defer removals until all bound identities can be resolved. A failed read
+    # may belong to a known RF device that has moved to a different UID.
     for rf_id, uid in previous_map.items():
-        if rf_id in current_map or uid not in bound_uids:
+        if rf_id in current_map:
             continue
-        device = devices.get(uid, {})
-        if device.get("communication_error"):
+        if incomplete_identities:
             current_map[rf_id] = uid
 
     return current_map

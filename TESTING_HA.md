@@ -52,6 +52,12 @@ Scenariusze obejmują:
 - migrację starszych wpisów i odrzucenie nieobsługiwanej przyszłej wersji;
 - rejestrację czujnika RF i powiązanie go z właściwą bramką.
 
+Od wersji 1.9.75 `tests_ha/test_communication.py` obejmuje także zmianę IP
+w trakcie pracy, tożsamość MAC przy nieaktualnym DHCP, przerwy w odczycie,
+ponawianie i Repairs, okresowe odświeżanie CF, zmianę jednostek bez restartu,
+współbieżne odczyty/zapisy oraz aktualne limity przepływu. Odpowiedzi sprzętu
+pozostają kontrolowane; te scenariusze nie zastępują próby na fizycznej bramce.
+
 Próg **100% dotyczy config_flow.py, wraz z rozgałęzieniami**. Nie oznacza
 100% pokrycia integracji, testów wszystkich nastaw VMD ani testów przeglądarki
 z rzeczywistym frontendem HA. Dotychczasowe testy biblioteki i JS pozostają osobne.
