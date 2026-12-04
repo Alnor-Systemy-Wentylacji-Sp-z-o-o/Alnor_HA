@@ -113,7 +113,7 @@ class AlnorCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                     )
             except (KeyError, TypeError, ValueError):
                 self._firmware_release = None
-        self._firmware_manifest_last_attempt = 0.0
+        self._firmware_manifest_last_attempt: float | None = None
         self._firmware_manifest_last_checked: str | None = None
         self._firmware_manifest_last_error: str | None = None
         self.recovery_failure_threshold = int(
@@ -196,7 +196,7 @@ class AlnorCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         )
         if self.firmware_manifest_url != old_manifest_url:
             self._firmware_release = None
-            self._firmware_manifest_last_attempt = 0.0
+            self._firmware_manifest_last_attempt = None
             self._firmware_manifest_last_checked = None
             self._firmware_manifest_last_error = None
         self.recovery_failure_threshold = int(
@@ -262,7 +262,13 @@ class AlnorCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             if self._firmware_manifest_last_error
             else FIRMWARE_MANIFEST_REFRESH_SECONDS
         )
-        if now - self._firmware_manifest_last_attempt < retry_after:
+        # A monotonic timestamp of zero is a valid attempt at early system
+        # uptime. None means no attempt yet, so startup/options changes read
+        # immediately instead of waiting until the host has been up six hours.
+        if (
+            self._firmware_manifest_last_attempt is not None
+            and now - self._firmware_manifest_last_attempt < retry_after
+        ):
             return
         self._firmware_manifest_last_attempt = now
         try:

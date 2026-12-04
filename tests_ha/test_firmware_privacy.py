@@ -1,6 +1,7 @@
 """Firmware secrets must not reach public HA states, logs or error tracebacks."""
 import json
 import traceback
+from types import SimpleNamespace
 from unittest.mock import patch
 
 import pytest
@@ -27,14 +28,17 @@ def assert_private(text):
 
 
 @pytest.mark.parametrize("failure", [False, True])
-async def test_custom_source_metadata_never_leaks(hass, entry, gateway_io, caplog, failure):
+@pytest.mark.parametrize("uptime", [0.0, 60.0, 100000.0])
+async def test_custom_source_metadata_never_leaks(hass, entry, gateway_io, caplog, failure, uptime):
     entry = MockConfigEntry(domain=DOMAIN, version=CONFIG_ENTRY_VERSION, unique_id=entry.unique_id,
                             data=dict(entry.data), options={"firmware_manifest_url": SOURCE})
     entry.add_to_hass(hass)
     release = FirmwareRelease(latest_version=55, release_url=SOURCE,
                               release_summary="Authorization: Bearer private-bearer-token",
                               published_at="private-bearer-token")
-    with patch("custom_components.alnor_brdg_discovery.coordinator.async_fetch_firmware_manifest",
+    with patch("custom_components.alnor_brdg_discovery.coordinator.time",
+               SimpleNamespace(monotonic=lambda: uptime)), patch(
+                   "custom_components.alnor_brdg_discovery.coordinator.async_fetch_firmware_manifest",
                return_value=release, side_effect=FirmwareManifestError(f"Failed: {SOURCE}; Authorization: Bearer private-bearer-token") if failure else None) as fetch:
         assert await hass.config_entries.async_setup(entry.entry_id)
         await hass.async_block_till_done()

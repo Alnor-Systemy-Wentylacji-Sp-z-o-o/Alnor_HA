@@ -2,6 +2,11 @@
 
 ## 2.0.0
 
+- Fix firmware-manifest startup/options refresh on recently booted hosts:
+  distinguish no previous attempt from monotonic time zero. Preserve the
+  six-hour refresh and fifteen-minute error retry intervals.
+- Reproduce the Linux CI failures with deterministic uptime tests, retaining
+  secret-redaction assertions and 100% config-flow coverage.
 - Start official Alnor integration release numbering at 2.0.0, including the
   functionality and fixes from the historical 1.9.x test builds.
 - Synchronize the manifest, bundled frontend, localization cache versions and

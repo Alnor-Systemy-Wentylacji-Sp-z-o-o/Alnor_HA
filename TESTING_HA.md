@@ -58,6 +58,12 @@ ponawianie i Repairs, okresowe odświeżanie CF, zmianę jednostek bez restartu,
 współbieżne odczyty/zapisy oraz aktualne limity przepływu. Odpowiedzi sprzętu
 pozostają kontrolowane; te scenariusze nie zastępują próby na fizycznej bramce.
 
+Testy manifestu firmware obejmują zegar monotoniczny równy 0, krótki czas
+działania hosta i długi uptime. Pierwsze pobranie nie może zależeć od czasu od
+uruchomienia systemu. Testy sprawdzają też odstęp 6 godzin, ponowienie po błędzie
+po 15 minutach oraz włączenie/zmianę URL w opcjach. Zmieniany jest wyłącznie
+zegar modułu koordynatora; zegar HA/asyncio pozostaje bez zmian.
+
 Próg **100% dotyczy config_flow.py, wraz z rozgałęzieniami**. Nie oznacza
 100% pokrycia integracji, testów wszystkich nastaw VMD ani testów przeglądarki
 z rzeczywistym frontendem HA. Dotychczasowe testy biblioteki i JS pozostają osobne.
