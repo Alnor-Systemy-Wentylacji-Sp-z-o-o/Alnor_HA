@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import math
 import time
 from datetime import datetime, timedelta, timezone
 from typing import Any
@@ -799,8 +800,17 @@ class AlnorCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         device = (self.data or {}).get("devices", {}).get(uid, {})
         if device.get("fan_steering_method") not in FLOW_STEERING_METHODS or key not in FLOW_SETTING_TAGS:
             raise ServiceValidationError(translation_domain=DOMAIN, translation_key="command_failed")
+        limit = device.get("absolute_maximum_flow")
+        setting = device.get("flow_settings", {}).get(key)
+        if (not setting or type(limit) not in (int, float) or not math.isfinite(limit)
+                or type(value) not in (int, float) or not math.isfinite(value)
+                or not setting["minimum"] <= value <= min(setting["maximum"], limit)):
+            raise ServiceValidationError(translation_domain=DOMAIN, translation_key="command_failed")
+        normalized = round(setting["minimum"] + round((value - setting["minimum"]) / setting["step"]) * setting["step"], 3)
+        if not setting["minimum"] <= normalized <= min(setting["maximum"], limit):
+            raise ServiceValidationError(translation_domain=DOMAIN, translation_key="command_failed")
         try:
-            confirmed = await self.device_api.write_flow_setting(uid, FLOW_SETTING_TAGS[key], value)
+            confirmed = await self.device_api.write_flow_setting(uid, FLOW_SETTING_TAGS[key], normalized)
         except (AlnorModbusError, ValueError) as err:
             raise HomeAssistantError(translation_domain=DOMAIN, translation_key="command_failed") from err
         rf_id = str(device["rf_unique_id"])

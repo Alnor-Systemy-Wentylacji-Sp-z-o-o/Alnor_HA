@@ -34,7 +34,8 @@ def _redact_runtime_data(value: Any, key: str = "") -> Any:
         if key in _IDENTITY_MAPS:
             return {f"device_{index}": _redact_runtime_data(item)
                     for index, item in enumerate(value.values(), 1)}
-        return {field: _redact_runtime_data(item, str(field)) for field, item in value.items()}
+        return {field: _redact_runtime_data(item, str(field)) for field, item in value.items()
+                if field != "absolute_maximum_flow"}
     if isinstance(value, (list, tuple, set)):
         return [_redact_runtime_data(item, key) for item in value]
     if isinstance(value, str):

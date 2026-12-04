@@ -1,5 +1,5 @@
 """Namespaced resources for the bundled custom UI."""
 DOMAIN = "alnor_frontend"
-VERSION = "1.9.65"
+VERSION = "1.9.66"
 STATIC_URL = "/alnor_frontend_static"
 STATIC_REGISTERED = "alnor_frontend_static_registered"

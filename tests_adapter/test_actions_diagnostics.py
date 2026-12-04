@@ -94,7 +94,7 @@ class DiagnosticsTests(AdapterTestCase):
                 'ignored_rf_devices':['87654321'], 'boost_setting_cache':{'12345678':{'boost_supply':90}},
                 'firmware_manifest_cache':{'source_url':secret_url,'release_url':secret_url,'release_summary':'private-note','latest_version':53}}
         snapshot = {'hub':{'host':data['host'],'mac':data['mac'],'firmware_version':48,'firmware_manifest_error':f'HTTP failure at {secret_url}'},
-                    'devices':{2:{'rf_unique_id':'12345678','rf_address':305419896,'model':'Rekuperator','device_type':'vmd','actual_mode':12,'timer_remaining':25}}}
+                    'devices':{2:{'rf_unique_id':'12345678','rf_address':305419896,'model':'Rekuperator','device_type':'vmd','actual_mode':12,'timer_remaining':25,'absolute_maximum_flow':600}}}
         history=[{'time':'2026-11-04T10:00:00+00:00','status':secret_url}]
         coordinator=SimpleNamespace(data=snapshot,firmware_update_diagnostics=history,
             firmware_update_error={'exception_type':'AlnorProtocolError','exception_code':2,'address':46001},
@@ -103,6 +103,7 @@ class DiagnosticsTests(AdapterTestCase):
         before=deepcopy((data,snapshot,history,entry.options))
         result=await self.diagnostics.async_get_config_entry_diagnostics(None,entry)
         serialized=json.dumps(result)
+        self.assertNotIn('absolute_maximum_flow', serialized)
         for secret in ('192.0.2.123','aa:bb:cc:dd:ee:ff','12345678','abcdef01','87654321','305419896','user:password','secret-token','private-host','private-note','Office'):
             self.assertNotIn(secret,serialized)
         self.assertEqual((data,snapshot,history,entry.options),before)

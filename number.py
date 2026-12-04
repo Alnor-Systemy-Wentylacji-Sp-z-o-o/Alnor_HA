@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import math
 from dataclasses import dataclass
 
 from homeassistant.components.number import NumberEntity, NumberEntityDescription, NumberMode
@@ -169,6 +170,13 @@ class AlnorVmdSpeedNumber(AlnorRfEntity, NumberEntity):
         return self._device.get("flow_settings", {}).get(self.entity_description.key, {})
 
     @property
+    def _absolute_flow_limit(self) -> float | None:
+        value = self._device.get("absolute_maximum_flow")
+        if type(value) not in (int, float) or not math.isfinite(value) or value < 0:
+            return None
+        return float(value)
+
+    @property
     def native_unit_of_measurement(self) -> str:
         return UnitOfVolumeFlowRate.CUBIC_METERS_PER_HOUR if self._is_flow else PERCENTAGE
 
@@ -178,7 +186,10 @@ class AlnorVmdSpeedNumber(AlnorRfEntity, NumberEntity):
 
     @property
     def native_max_value(self) -> float:
-        return float(self._flow_setting.get("maximum", 1000)) if self._is_flow else self.entity_description.maximum
+        if self._is_flow:
+            limit = self._absolute_flow_limit
+            return min(float(self._flow_setting.get("maximum", 1000)), limit) if limit is not None else 0
+        return self.entity_description.maximum
 
     @property
     def native_step(self) -> float:
@@ -188,14 +199,14 @@ class AlnorVmdSpeedNumber(AlnorRfEntity, NumberEntity):
     def available(self) -> bool:
         """Wait for steering detection and CF limits before permitting writes."""
         return bool(super().available and self._device.get("fan_steering_method") is not None
-                    and (not self._is_flow or self._flow_setting))
+                    and (not self._is_flow or (self._flow_setting and self._absolute_flow_limit is not None
+                                              and self.native_max_value >= self.native_min_value)))
 
     @property
     def extra_state_attributes(self) -> dict[str, int | float | bool | None] | None:
         """Expose the protocol tag for generic Boost settings."""
         if self._is_flow:
             return {"setting_tag": FLOW_SETTING_TAGS[self.entity_description.key],
-                    "absolute_maximum_flow": self._device.get("absolute_maximum_flow"),
                     "readback_confirmed": bool(self._flow_setting)}
         if self.entity_description.tag is None:
             return None
@@ -231,8 +242,13 @@ class AlnorVmdSpeedNumber(AlnorRfEntity, NumberEntity):
         """Write a speed setting and confirm it from VMD readback."""
         if not self.available:
             raise HomeAssistantError(translation_domain="alnor_brdg_discovery", translation_key="command_failed")
+        if self._is_flow and (type(value) not in (int, float) or not math.isfinite(value)
+                             or not self.native_min_value <= value <= self.native_max_value):
+            raise HomeAssistantError(translation_domain="alnor_brdg_discovery", translation_key="command_failed")
         step = self.native_step
         normalized = round(self.native_min_value + round((float(value) - self.native_min_value) / step) * step, 3)
+        if self._is_flow and not self.native_min_value <= normalized <= self.native_max_value:
+            raise HomeAssistantError(translation_domain="alnor_brdg_discovery", translation_key="command_failed")
         if self._confirm_task and not self._confirm_task.done():
             self._confirm_task.cancel()
         previous = self.native_value
