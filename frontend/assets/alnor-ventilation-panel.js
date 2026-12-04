@@ -627,20 +627,6 @@ class AlnorVentilationPanel extends HTMLElement {
           </div>
           <div class="side">
             <div class="card section"><h2>Tryb pracy</h2><div class="modes">${["off","away","low","medium","high","auto","boost"].map(mode => `<button data-mode="${mode}" class="${highlightedMode===mode?'active':''}">${MODE_LABELS[mode]}</button>`).join('')}</div></div>
-            <div class="card section"><h2>Tryb czasowy</h2>
-              <div class="timed-summary"><div class="row"><span>Aktualny tryb</span><span class="value ${isTimed ? 'timed-active' : ''}">${this._displayMapped(ENTITY_KEYS.actualMode, MODE_LABELS)}</span></div>
-              <div class="row"><span>Pozostały czas</span><span class="value ${activeTimer ? 'timed-active' : ''}">${isTimed ? this._display(ENTITY_KEYS.timerRemaining, "Brak odczytu") : "Nieaktywny"}</span></div></div>
-              <div class="timed-controls">
-                <label for="timed-mode">Bieg czasowy</label><select id="timed-mode" ${timed.busy ? "disabled" : ""}>${["low", "medium", "high"].map(mode => `<option value="${mode}" ${timed.mode === mode ? "selected" : ""}>${MODE_LABELS[mode]}</option>`).join("")}</select>
-                <label for="timed-duration">${timed.mode === "low" ? "Czas — wartość rejestru (1–255)" : "Czas w minutach (1–1080)"}</label>
-                <input id="timed-duration" type="number" min="1" max="${timed.mode === "low" ? 255 : 1080}" step="1" ${timed.busy ? "disabled" : ""}>
-                ${timed.mode === "low" ? '<p>Jednostka czasu biegu niskiego wymaga potwierdzenia. Wartość jest wysyłana bez przeliczenia.</p>' : ''}
-                <button data-timed-start ${timed.busy || !timedAvailable ? "disabled" : ""}>${timed.busy ? "Wysyłanie…" : "Uruchom bieg czasowy"}</button>
-                ${!timedAvailable ? '<p>Sterowanie trybem rekuperatora jest niedostępne. Sprawdź połączenie i czy encja wyboru trybu jest włączona.</p>' : ''}
-                <p role="status">${timed.message}</p>
-              </div>
-            </div>
-            <div class="card section"><h2>Bypass</h2><div class="bypass-controls">${["closed","open","auto"].map(mode => `<button data-bypass="${mode}" class="${this._state(ENTITY_KEYS.bypassMode)?.state===mode?'active':''}">${BYPASS_LABELS[mode]}</button>`).join('')}</div></div>
             <div class="card section">
               <h2>Stan jednostki</h2>
               <div class="row"><span>Nawiew</span><span class="value">${this._fanDisplay(ENTITY_KEYS.supplyFan, ENTITY_KEYS.supplyFlow)}</span></div>
@@ -653,6 +639,20 @@ class AlnorVentilationPanel extends HTMLElement {
               <div class="row"><span>Kod błędu</span><span class="value ${error.css}">${error.text}</span></div>
               <div class="row"><span>Komunikacja RF</span><span class="value ${rfError?'alarm':'ok'}">${rfError?'Błąd':'OK'}</span></div>
               <button class="reset" data-reset>Reset licznika filtra</button>
+            </div>
+            <div class="card section"><h2>Bypass</h2><div class="bypass-controls">${["closed","open","auto"].map(mode => `<button data-bypass="${mode}" class="${this._state(ENTITY_KEYS.bypassMode)?.state===mode?'active':''}">${BYPASS_LABELS[mode]}</button>`).join('')}</div></div>
+            <div class="card section"><h2>Tryb czasowy</h2>
+              <div class="timed-summary"><div class="row"><span>Aktualny tryb</span><span class="value ${isTimed ? 'timed-active' : ''}">${this._displayMapped(ENTITY_KEYS.actualMode, MODE_LABELS)}</span></div>
+              <div class="row"><span>Pozostały czas</span><span class="value ${activeTimer ? 'timed-active' : ''}">${isTimed ? this._display(ENTITY_KEYS.timerRemaining, "Brak odczytu") : "Nieaktywny"}</span></div></div>
+              <div class="timed-controls">
+                <label for="timed-mode">Bieg czasowy</label><select id="timed-mode" ${timed.busy ? "disabled" : ""}>${["low", "medium", "high"].map(mode => `<option value="${mode}" ${timed.mode === mode ? "selected" : ""}>${MODE_LABELS[mode]}</option>`).join("")}</select>
+                <label for="timed-duration">${timed.mode === "low" ? "Czas — wartość rejestru (1–255)" : "Czas w minutach (1–1080)"}</label>
+                <input id="timed-duration" type="number" min="1" max="${timed.mode === "low" ? 255 : 1080}" step="1" ${timed.busy ? "disabled" : ""}>
+                ${timed.mode === "low" ? '<p>Jednostka czasu biegu niskiego wymaga potwierdzenia. Wartość jest wysyłana bez przeliczenia.</p>' : ''}
+                <button data-timed-start ${timed.busy || !timedAvailable ? "disabled" : ""}>${timed.busy ? "Wysyłanie…" : "Uruchom bieg czasowy"}</button>
+                ${!timedAvailable ? '<p>Sterowanie trybem rekuperatora jest niedostępne. Sprawdź połączenie i czy encja wyboru trybu jest włączona.</p>' : ''}
+                <p role="status">${timed.message}</p>
+              </div>
             </div>
           </div>
         </div>${this._sensorCards(device)}`}
