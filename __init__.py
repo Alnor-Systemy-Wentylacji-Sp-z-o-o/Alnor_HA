@@ -392,6 +392,18 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             # preserving an explicit user decision to disable them.
             if rpm_entry and rpm_entry.disabled_by == er.RegistryEntryDisabler.INTEGRATION:
                 entity_registry.async_update_entity(rpm_id, disabled_by=None)
+        steering_id = entity_registry.async_get_entity_id(
+            "sensor", DOMAIN, f"rf_{device['rf_unique_id']}_fan_steering_method"
+        )
+        steering_entry = entity_registry.async_get(steering_id) if steering_id else None
+        if steering_entry:
+            changes = {}
+            if steering_entry.disabled_by is None:
+                changes["disabled_by"] = er.RegistryEntryDisabler.INTEGRATION
+            if steering_entry.hidden_by is None:
+                changes["hidden_by"] = er.RegistryEntryHider.INTEGRATION
+            if changes:
+                entity_registry.async_update_entity(steering_id, **changes)
         for key in ("rf_status", "fault_status", "value_error_status"):
             obsolete_entity_id = entity_registry.async_get_entity_id(
                 "binary_sensor",
