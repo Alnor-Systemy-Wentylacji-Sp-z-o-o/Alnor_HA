@@ -24,7 +24,8 @@ from .const import (
 )
 from .coordinator import AlnorCoordinator
 from .services import async_register_actions
-from .frontend import async_setup_frontend
+from .registry import get_entry_device
+from .frontend import async_setup_frontend, async_unload_frontend
 from .scanner import (
     DiscoveredGateway,
     find_brdg_by_mac,
@@ -38,7 +39,6 @@ _LOGGER = logging.getLogger(__name__)
 async def async_setup(hass: HomeAssistant, config: dict) -> bool:
     """Register actions independently of the state of config entries."""
     async_register_actions(hass)
-    await async_setup_frontend(hass)
     return True
 
 
@@ -191,9 +191,8 @@ async def _async_sync_rf_uid_registry(
         # UID, and its stale registry row can be removed safely.
         if stale_rf_id in current_map:
             continue
-        stale_device = device_registry.async_get_device(
-            identifiers={(DOMAIN, f"rf_{stale_rf_id}")}
-        )
+        stale_device = get_entry_device(device_registry, entry.entry_id,
+                                        (DOMAIN, f"rf_{stale_rf_id}"))
         if stale_device is not None:
             _LOGGER.info(
                 "Removing unbound Alnor RF device %s previously assigned to UID %s",
@@ -472,6 +471,12 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         _delayed_initial_refresh(),
         f"Alnor BRDG delayed initial refresh {coordinator.gateway_identity}",
     )
+    try:
+        await async_setup_frontend(hass, entry_id=entry.entry_id)
+    except Exception:
+        await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+        await coordinator.async_shutdown()
+        raise
     return True
 
 
@@ -543,6 +548,9 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     unload_ok = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
     if unload_ok:
         coordinator: AlnorCoordinator | None = getattr(entry, "runtime_data", None)
-        if coordinator is not None:
-            await coordinator.async_shutdown()
+        try:
+            if coordinator is not None:
+                await coordinator.async_shutdown()
+        finally:
+            await async_unload_frontend(hass, entry_id=entry.entry_id)
     return unload_ok

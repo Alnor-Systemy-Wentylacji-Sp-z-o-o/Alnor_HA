@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.9.71
+
+- Add an isolated HA 2026.10.4 / Python 3.14 test environment, real config-flow and gateway lifecycle tests, and an Ubuntu GitHub Actions workflow.
+- Cover all config-flow statements and branches, including discovery, manual setup, duplicates, reconfiguration, options and validation failures. Test actual platform/registry setup, reload, removal, multiple gateways and failure rollback.
+- Use config-entry-scoped registry lookups and via_device_id on newer HA; retain legacy API compatibility. Document the separate, noncanonical Windows check and the required Linux CI run.
+
+## 1.9.70
+
+- Render device names, model names, state text and action messages as text in the ventilation panel; preserve Polish characters and escape HTML in labels and option values.
+- Register the shared UI after gateway setup. Keep it while other gateways are loaded, and remove panels and extra JavaScript after the last gateway unloads.
+- Restore native device/fan controls in open browser views on unload, and reinstall extensions after adding a gateway again, regardless of script loading order.
+- Add backend lifecycle and browser regression tests for teardown, reactivation and unsafe names.
+
 ## 1.9.60
 
 - Highlight the matching Low/Medium/High button during timed operation, retaining the timed-mode label. Highlight active timed feedback and a valid positive remaining-time reading in the timed card.

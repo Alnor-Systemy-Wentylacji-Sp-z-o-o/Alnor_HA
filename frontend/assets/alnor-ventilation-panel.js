@@ -1,3 +1,5 @@
+const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, char => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;", "'":"&#39;"}[char]));
+
 const ENTITY_KEYS = {
   actualMode: "actual_mode",
   requestedMode: "requested_mode",
@@ -192,9 +194,9 @@ class AlnorVentilationPanel extends HTMLElement {
         const key = Object.keys(labels).find((key) => String(entity.unique_id).endsWith(`_${key}`));
         const label = entity.name || labels[key] || entity.original_name || state?.attributes.friendly_name || "Pomiar";
         const value = !state || ["unknown", "unavailable"].includes(state.state) ? "Brak odczytu" : `${state.state}${state.attributes.unit_of_measurement ? ` ${state.attributes.unit_of_measurement}` : ""}`;
-        return `<div class="row"><span>${escape(label)}</span><span class="value">${escape(value)}</span></div>`;
+        return `<div class="row"><span>${escapeHtml(label)}</span><span class="value">${escapeHtml(value)}</span></div>`;
       }).join("");
-      return `<article class="card section sensor-card"><h3>${escape(sensor.name_by_user || sensor.name || sensor.model)}</h3><div class="sensor-model">${escape(sensor.model)}</div>${rows || '<p>Brak aktywnych pomiarów.</p>'}</article>`;
+      return `<article class="card section sensor-card"><h3>${escapeHtml(sensor.name_by_user || sensor.name || sensor.model)}</h3><div class="sensor-model">${escapeHtml(sensor.model)}</div>${rows || '<p>Brak aktywnych pomiarów.</p>'}</article>`;
     }).join("")}</div></section>`;
   }
 
@@ -405,7 +407,7 @@ class AlnorVentilationPanel extends HTMLElement {
     const st = this._state(name);
     if (!st || ["unknown", "unavailable"].includes(st.state)) return fallback;
     const unit = st.attributes.unit_of_measurement || "";
-    return `${st.state}${unit ? ` ${unit}` : ""}`;
+    return escapeHtml(`${st.state}${unit ? ` ${unit}` : ""}`);
   }
 
   _validState(name) {
@@ -445,7 +447,7 @@ class AlnorVentilationPanel extends HTMLElement {
 
   _displayMapped(key, labels, fallback = "—") {
     const state = this._validState(key);
-    return state ? (labels[state] || state) : fallback;
+    return escapeHtml(state ? (labels[state] || state) : fallback);
   }
 
   _fanDisplay(fanKey, flowKey) {
@@ -590,14 +592,14 @@ class AlnorVentilationPanel extends HTMLElement {
           <div class="mobile-title">Alnor wentylacja</div>
         </div>
         <div class="head">
-          <div><h1>Alnor — wizualizacja rekuperatora</h1><div>${device ? `${device.name_by_user || device.name} • ${device.model}` : ""}</div></div>
+          <div><h1>Alnor — wizualizacja rekuperatora</h1><div>${device ? escapeHtml(`${device.name_by_user || device.name} • ${device.model}`) : ""}</div></div>
           <div class="head-actions">
             ${this._hass.user?.is_admin ? '<a class="action-button" href="/alnor-binding">Dodaj urządzenie</a>' : ''}
             <div class="selector-group">
               <label for="model-select">Model rekuperatora</label>
               <select id="model-select" class="model">${Object.entries(MODEL_PROFILES).map(([key, item]) => `<option value="${key}" ${key===this._selectedModel?'selected':''}>${item.label}</option>`).join('')}</select>
             </div>
-            ${this._devices.length > 1 ? `<div class="selector-group"><label for="device-select">Rekuperator</label><select id="device-select" class="device">${this._devices.map(d => `<option value="${d.id}" ${d.id===this._selectedDeviceId?'selected':''}>${d.name_by_user || d.name}</option>`).join('')}</select></div>` : ''}
+            ${this._devices.length > 1 ? `<div class="selector-group"><label for="device-select">Rekuperator</label><select id="device-select" class="device">${this._devices.map(d => `<option value="${escapeHtml(d.id)}" ${d.id===this._selectedDeviceId?'selected':''}>${escapeHtml(d.name_by_user || d.name)}</option>`).join('')}</select></div>` : ''}
             ${this._editMode ? `<button data-save-layout>Zapisz układ</button><button data-reset-layout>Przywróć układ modelu</button>` : `<button data-edit-layout>Edytuj układ</button>`}
           </div>
         </div>
@@ -651,7 +653,7 @@ class AlnorVentilationPanel extends HTMLElement {
                 ${timed.mode === "low" ? '<p>Jednostka czasu biegu niskiego wymaga potwierdzenia. Wartość jest wysyłana bez przeliczenia.</p>' : ''}
                 <button data-timed-start ${timed.busy || !timedAvailable ? "disabled" : ""}>${timed.busy ? "Wysyłanie…" : "Uruchom bieg czasowy"}</button>
                 ${!timedAvailable ? '<p>Sterowanie trybem rekuperatora jest niedostępne. Sprawdź połączenie i czy encja wyboru trybu jest włączona.</p>' : ''}
-                <p role="status">${timed.message}</p>
+                <p role="status">${escapeHtml(timed.message)}</p>
               </div>
             </div>
           </div>

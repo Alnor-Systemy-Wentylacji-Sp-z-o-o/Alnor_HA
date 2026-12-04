@@ -17,17 +17,26 @@ const {chromium} = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
         updated() { this.originalUpdates = (this.originalUpdates || 0) + 1; }
       }
       customElements.define('ha-config-device-page', DevicePage);
+      window.nativeDeviceUpdated = DevicePage.prototype.updated;
+      window.unsubscribed = 0;
       window.host = document.querySelector('ha-config-device-page');
       host.deviceId = 'gateway';
       host.hass = {user:{is_admin:true},devices:{gateway:{identifiers:[['alnor_brdg_discovery','brdg_aabb']]}},
                    entities:{'select.uid':{platform:'alnor_brdg_discovery',entity_category:'config'}}};
+      host.hass.connection = {subscribeEvents:async callback => {
+        window.unloadFrontend = callback;
+        return () => {window.unsubscribed += 1;};
+      }};
       host.shadowRoot.getElementById('config').entities = ['select.uid'];
       host.shadowRoot.getElementById('config').header = 'Konfiguracja';
       host.shadowRoot.getElementById('diag').entities = [{platform:'alnor_brdg_discovery',entity_category:'diagnostic'}];
       host.shadowRoot.getElementById('other').entities = [{platform:'other',entity_category:'config'}];
     });
     const script = path.join(__dirname, '../assets/alnor-device-config.js');
+    const lifecycle = path.join(__dirname, '../assets/alnor-frontend-lifecycle.js');
+    // On reload, HA may load an extension before the lifecycle module.
     await page.addScriptTag({path:script});
+    await page.addScriptTag({path:lifecycle});
     await page.evaluate(() => host.updated(new Map()));
     const replacement = page.locator('ha-card[data-alnor-config]');
     assert.equal(await replacement.count(), 1);
@@ -65,6 +74,22 @@ const {chromium} = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
       ['low_supply','low_exhaust','medium_supply','medium_exhaust','high_supply','high_exhaust','boost_supply','boost_exhaust','standby_supply','standby_exhaust','reset_filter'].map(key=>`number.${key}`));
     await page.evaluate(() => {host.hass.devices.gateway={model:'Other',identifiers:[['other','device']]};host.updated(new Map());});
     assert.equal(await page.evaluate(() => host.shadowRoot.getElementById('diag').header), 'Sensory');
-    console.log('Device configuration extension: navigation, admin/vendor isolation, duplication and native fallback passed');
+    await page.evaluate(() => {
+      host.hass.devices.gateway={identifiers:[['alnor_brdg_discovery','brdg_aabb']]};
+      host.updated(new Map());
+    });
+    assert.equal(await replacement.count(), 1);
+    await page.evaluate(() => window.unloadFrontend({}));
+    assert.equal(await replacement.count(), 0);
+    assert.equal(await page.locator('#config').isVisible(), true);
+    assert.equal(await page.evaluate(() => host.shadowRoot.querySelector('[data-alnor-config-style]') === null), true);
+    assert.equal(await page.evaluate(() => customElements.get('ha-config-device-page').prototype.updated === nativeDeviceUpdated), true);
+    assert.equal(await page.evaluate(() => window.unsubscribed), 1);
+    // On reload, HA may load an extension before the lifecycle module.
+    await page.addScriptTag({path:script});
+    await page.addScriptTag({path:lifecycle});
+    await page.evaluate(() => host.updated(new Map()));
+    assert.equal(await replacement.count(), 1);
+    console.log('Device configuration: isolation, live teardown and reactivation passed');
   } finally {await browser.close();}
 })().catch(error=>{console.error(error);process.exitCode=1;});

@@ -87,12 +87,20 @@
   function restore(root) {
     root.querySelector("alnor-fan-mode-bar")?.remove();
     root.querySelectorAll("[data-alnor-fan-replaced]").forEach(node => node.removeAttribute("data-alnor-fan-replaced"));
+    root.querySelector("style[data-alnor-fan-style]")?.remove();
   }
 
+  let lifecycle;
+  let generation;
+  const hosts = new Set();
   const registryMarker = Symbol.for("alnor.fanRegistryEntry");
   function sync(host) {
     const root = host.shadowRoot;
     if (!root) return;
+    if (!lifecycle?.active || lifecycle.generation !== generation) return;
+    lifecycle.connect(host.hass || host._api);
+    for (const item of hosts) if (!item.isConnected) hosts.delete(item);
+    hosts.add(host);
     const state = host.stateObj;
     const api = host.hass?.callService ? host.hass : host._api;
     // Ownership comes from HA's entity registry, not a UI marker in backend state.
@@ -139,13 +147,16 @@
     root.querySelector("ha-more-info-control-select-container")?.setAttribute("data-alnor-fan-replaced", "");
   }
 
+  const attach = () => {
+  lifecycle = window[Symbol.for("alnor.frontendLifecycle")];
+  generation = lifecycle.generation;
   customElements.whenDefined("more-info-fan").then(() => {
+    if (!lifecycle.active || lifecycle.generation !== generation) return;
     const prototype = customElements.get("more-info-fan").prototype;
     const marker = Symbol.for("alnor.fanModeBar");
     if (prototype[marker]) return;
-    prototype[marker] = true;
     const original = prototype.updated;
-    prototype.updated = function (changes) {
+    const updated = function (changes) {
       original?.call(this, changes);
       try { sync(this); }
       catch (error) {
@@ -153,5 +164,17 @@
         console.warn("Alnor: pozostawiono standardowe sterowanie wentylacją", error);
       }
     };
+    lifecycle.register("fan-controls", () => {
+      prototype[marker] = updated;
+      prototype.updated = updated;
+    }, () => {
+      if (prototype.updated === updated) prototype.updated = original;
+      if (prototype[marker] === updated) delete prototype[marker];
+      for (const host of hosts) if (host.shadowRoot) restore(host.shadowRoot);
+      hosts.clear();
+    });
   });
+  };
+  if (window[Symbol.for("alnor.frontendLifecycle")]?.active) attach();
+  else window.addEventListener("alnor-frontend-ready", attach, {once: true});
 })();

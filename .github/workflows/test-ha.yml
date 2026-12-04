@@ -1,0 +1,38 @@
+name: Home Assistant integration tests
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  home-assistant:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+          cache: pip
+          cache-dependency-path: requirements-ha-test.txt
+      - name: Install matching HA test environment
+        run: python -I -m pip install -r requirements-ha-test.txt
+      - name: Config flow and real gateway entry lifecycle
+        run: >-
+          python -I scripts/test-ha.py -- -v
+          --cov=custom_components.alnor_brdg_discovery.config_flow
+          --cov-branch --cov-fail-under=100 --cov-report=term-missing
+          --cov-report=xml:${{ github.workspace }}/.cache/ha-tests/coverage-config-flow.xml
+          --junitxml=${{ github.workspace }}/.cache/ha-tests/junit.xml
+      - name: Save HA test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ha-test-results
+          path: .cache/ha-tests/*.xml
+          include-hidden-files: true
+          if-no-files-found: warn

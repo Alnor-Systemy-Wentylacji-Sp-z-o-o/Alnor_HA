@@ -1,0 +1,9 @@
+# This plugin pins a matching Home Assistant and pytest dependency set.
+# Python 3.14; use a separate environment from the standalone library tests.
+pytest-homeassistant-custom-component==0.13.375
+# Requirements of HA components imported by Alnor (HA does not install these
+# automatically when the test fixtures disable pip/network access).
+aiodhcpwatcher==1.2.7
+aiodiscover==3.3.2
+cached-ipaddress==1.1.2
+home-assistant-frontend==20260930.5

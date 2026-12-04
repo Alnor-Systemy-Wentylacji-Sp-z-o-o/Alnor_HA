@@ -1,13 +1,23 @@
 // Custom-integration UI extension. Native button entities cannot navigate.
 // If HA changes its device-page structure, leave the native controls intact.
+(() => {
+const attach = () => {
+const lifecycle = window[Symbol.for("alnor.frontendLifecycle")];
+const generation = lifecycle.generation;
 customElements.whenDefined("ha-config-device-page").then(() => {
+  if (!lifecycle.active || lifecycle.generation !== generation) return;
   const prototype = customElements.get("ha-config-device-page").prototype;
   const marker = Symbol.for("alnor.deviceConfig");
   if (prototype[marker]) return;
-  prototype[marker] = true;
   const original = prototype.updated;
-  prototype.updated = function (changes) {
+  const hosts = new Set();
+  const sortedEntries = new WeakMap();
+  const updated = function (changes) {
     original?.call(this, changes);
+    if (!lifecycle.active || lifecycle.generation !== generation) return;
+    lifecycle.connect(this.hass);
+    for (const host of hosts) if (!host.isConnected) hosts.delete(host);
+    hosts.add(this);
     const root = this.shadowRoot;
     if (!root) return;
     // HA styles its card hosts with display:block, overriding the browser's
@@ -51,7 +61,11 @@ customElements.whenDefined("ha-config-device-page").then(() => {
         // Reset-filter is always last, even when other settings are added.
         const reset = sorted.findIndex(entry => resolve(entry)?.unique_id?.endsWith("_reset_filter"));
         if (reset >= 0) sorted.push(...sorted.splice(reset, 1));
-        if (sorted.some((entry, index) => entry !== entries[index])) card.entities = sorted;
+        if (sorted.some((entry, index) => entry !== entries[index])) {
+          const previous = sortedEntries.get(card);
+          sortedEntries.set(card, {original: previous?.applied === entries ? previous.original : entries, applied: sorted});
+          card.entities = sorted;
+        }
       } else if (card.dataset.alnorOriginalHeader) {
         if (card.header === "Dane rekuperatora") card.header = card.dataset.alnorOriginalHeader;
         delete card.dataset.alnorOriginalHeader;
@@ -94,4 +108,33 @@ customElements.whenDefined("ha-config-device-page").then(() => {
       card.dataset.alnorConfigReplaced = "true";
     }
   };
+  lifecycle.register("device-config", () => {
+    prototype[marker] = updated;
+    prototype.updated = updated;
+  }, () => {
+    if (prototype.updated === updated) prototype.updated = original;
+    if (prototype[marker] === updated) delete prototype[marker];
+    for (const host of hosts) {
+      const root = host.shadowRoot;
+      if (!root) continue;
+      root.querySelectorAll('[data-alnor-config="true"], style[data-alnor-config-style]').forEach(node => node.remove());
+      for (const card of root.querySelectorAll("ha-device-entities-card")) {
+        if (card.dataset.alnorConfigReplaced) {
+          card.hidden = false;
+          delete card.dataset.alnorConfigReplaced;
+        }
+        if (card.dataset.alnorOriginalHeader) {
+          if (card.header === "Dane rekuperatora") card.header = card.dataset.alnorOriginalHeader;
+          delete card.dataset.alnorOriginalHeader;
+        }
+        const entries = sortedEntries.get(card);
+        if (entries && card.entities === entries.applied) card.entities = entries.original;
+      }
+    }
+    hosts.clear();
+  });
 });
+};
+if (window[Symbol.for("alnor.frontendLifecycle")]?.active) attach();
+else window.addEventListener("alnor-frontend-ready", attach, {once: true});
+})();

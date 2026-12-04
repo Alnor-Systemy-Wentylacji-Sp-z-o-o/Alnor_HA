@@ -5,10 +5,12 @@ from __future__ import annotations
 from urllib.parse import quote
 
 from homeassistant.helpers.device_registry import CONNECTION_NETWORK_MAC, DeviceInfo
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import DOMAIN
 from .coordinator import AlnorCoordinator
+from .registry import get_entry_device
 
 
 class AlnorHubEntity(CoordinatorEntity[AlnorCoordinator]):
@@ -62,6 +64,13 @@ class AlnorRfEntity(CoordinatorEntity[AlnorCoordinator]):
         rf_unique_id = device.get("rf_unique_id") or f"uid_{self.uid}"
         model = device.get("model", "Alnor RF")
         stable_suffix = str(rf_unique_id)[-4:].upper()
+        hub_identifier = (DOMAIN, f"brdg_{self.coordinator.gateway_identity}")
+        if "via_device_id" in DeviceInfo.__annotations__:
+            hub = get_entry_device(dr.async_get(self.coordinator.hass),
+                                   self.coordinator.entry.entry_id, hub_identifier)
+            via = {"via_device_id": hub.id} if hub else {}
+        else:
+            via = {"via_device": hub_identifier}
         return DeviceInfo(
             identifiers={(DOMAIN, f"rf_{rf_unique_id}")},
             name=f"{model} · UID {self.uid} · {stable_suffix}",
@@ -74,7 +83,7 @@ class AlnorRfEntity(CoordinatorEntity[AlnorCoordinator]):
                 if device.get("firmware_version") is not None
                 else None
             ),
-            via_device=(DOMAIN, f"brdg_{self.coordinator.gateway_identity}"),
+            **via,
         )
 
     @property

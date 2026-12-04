@@ -157,3 +157,9 @@ aktualizacji oraz identyfikatory w kluczach cache. Zachowuje odrębne anonimowe
 wiersze map RF–UID, wartości techniczne i liczbowe szczegóły błędów aktualizacji
 w `firmware_update_error`. Działa też po nieudanej konfiguracji bez zmiany stanu.
 Pełne testy w środowisku Home Assistant pozostają następnym etapem.
+
+
+## Testy Home Assistant / Home Assistant tests
+
+Środowisko, zakres i polecenia uruchomienia: [TESTING_HA.md](TESTING_HA.md).
+Test environment, scope and commands: [TESTING_HA.md](TESTING_HA.md).

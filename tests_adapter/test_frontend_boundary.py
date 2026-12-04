@@ -12,10 +12,12 @@ class FrontendBoundaryTests(unittest.TestCase):
         self.assertIn('frontend', manifest['dependencies'])
         source=(ROOT/'__init__.py').read_text(encoding='utf-8')
         tree=ast.parse(source)
-        setup=next(n for n in tree.body if isinstance(n,ast.AsyncFunctionDef) and n.name=='async_setup')
+        setup=next(n for n in tree.body if isinstance(n,ast.AsyncFunctionDef) and n.name=='async_setup_entry')
         names=[n.func.id for n in ast.walk(setup) if isinstance(n,ast.Call) and isinstance(n.func,ast.Name)]
         self.assertEqual(names.count('async_setup_frontend'),1)
-        self.assertIn('async_register_actions',names)
+        global_setup=next(n for n in tree.body if isinstance(n,ast.AsyncFunctionDef) and n.name=='async_setup')
+        self.assertTrue(any(isinstance(n,ast.Call) and isinstance(n.func,ast.Name)
+                            and n.func.id=='async_register_actions' for n in ast.walk(global_setup)))
         self.assertFalse((FRONTEND/'custom_components').exists())
         self.assertFalse((FRONTEND/'config_flow.py').exists())
 

@@ -219,3 +219,7 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Isolated Home Assistant integration test environments
+.venv-ha/
+.venv-ha-bootstrap/

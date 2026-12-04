@@ -7,7 +7,7 @@ version = json.loads((ROOT / "manifest.json").read_text(encoding="utf-8"))["vers
 out = ROOT / "dist" / f"alnor-{version}.zip"
 out.parent.mkdir(exist_ok=True)
 files = [*ROOT.glob("*.py"), *[ROOT/name for name in (
-    "manifest.json", "strings.json", "icons.json", "services.yaml", "README.md", "README_PL.md")],
+    "manifest.json", "strings.json", "icons.json", "services.yaml", "README.md", "README_PL.md", "TESTING_HA.md")],
     *(ROOT/"translations").glob("*.json"), *(ROOT/"brand").rglob("*"),
     *(ROOT/"pyalnor").glob("*.py"), ROOT/"pyalnor/LICENSE", *(ROOT/"frontend").glob("*.py"),
     *(ROOT/"frontend/assets").rglob("*")]

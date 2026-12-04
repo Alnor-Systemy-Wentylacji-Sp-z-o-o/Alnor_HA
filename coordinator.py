@@ -65,6 +65,7 @@ from .modbus_client import (
 )
 from .pyalnor.devices import AlnorDeviceApi, FLOW_SETTING_TAGS, FLOW_STEERING_METHODS, ABSOLUTE_MAXIMUM_FLOW_TAG
 from .scanner import find_brdg_by_mac, normalize_mac
+from .registry import get_entry_device
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -404,9 +405,8 @@ class AlnorCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             # Keep the device registry URL/name in sync without changing the
             # stable MAC-based device identifier or any entity unique IDs.
             device_registry = dr.async_get(self.hass)
-            hub_device = device_registry.async_get_device(
-                identifiers={(DOMAIN, f"brdg_{self.gateway_identity}")}
-            )
+            hub_device = get_entry_device(device_registry, self.entry.entry_id,
+                                          (DOMAIN, f"brdg_{self.gateway_identity}"))
             if hub_device is not None:
                 device_registry.async_update_device(
                     hub_device.id,

@@ -19,6 +19,8 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
         updated() { this.originalUpdates = (this.originalUpdates || 0) + 1; }
       }
       customElements.define('more-info-fan', MoreInfoFan);
+      window.nativeFanUpdated = MoreInfoFan.prototype.updated;
+      window.unsubscribed = 0;
       window.host = document.createElement('more-info-fan');
       host.stateObj = {entity_id:'fan.alnor',state:'on',attributes:{preset_mode:'manual',percentage:33}};
       host.hass = {entities:{'fan.alnor':{platform:'alnor_brdg_discovery'}},callService:async (domain, service, data) => {
@@ -27,10 +29,17 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
         host.stateObj = {entity_id:data.entity_id,state:data.mode === 'off' ? 'off' : 'on',attributes:{preset_mode:['away','auto','boost'].includes(data.mode) ? data.mode : 'manual',percentage:({off:0,low:33,medium:67,high:100})[data.mode] ?? null}};
         host.updated(new Map());
       }};
+      host.hass.connection = {subscribeEvents:async callback => {
+        window.unloadFrontend = callback;
+        return () => {window.unsubscribed += 1;};
+      }};
       document.body.append(host);
     });
     const script = path.join(__dirname, '../assets/alnor-fan-controls.js');
+    const lifecycle = path.join(__dirname, '../assets/alnor-frontend-lifecycle.js');
+    // On reload, HA may load an extension before the lifecycle module.
     await page.addScriptTag({path:script});
+    await page.addScriptTag({path:lifecycle});
     await page.evaluate(() => host.updated(new Map()));
     const bar = page.locator('alnor-fan-mode-bar');
     assert.equal(await bar.locator('button').count(), 7);
@@ -71,6 +80,25 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
     await page.evaluate(() => {host.shadowRoot.querySelector('ha-state-control-fan-speed').remove();host.updated(new Map());});
     assert.equal(await page.locator('alnor-fan-mode-bar').count(), 0);
     assert.equal(await page.locator('ha-more-info-control-select-container').isVisible(), true);
-    console.log('Fan mode bar: seven modes, selected states, service errors, unavailable state, vendor isolation and native fallback passed');
+    await page.evaluate(() => {
+      const native = document.createElement('ha-state-control-fan-speed');
+      native.textContent = 'Native speed';
+      host.shadowRoot.querySelector('.controls').append(native);
+      host.updated(new Map());
+    });
+    assert.equal(await bar.count(), 1);
+    await page.evaluate(() => window.unloadFrontend({}));
+    assert.equal(await bar.count(), 0);
+    assert.equal(await page.locator('ha-state-control-fan-speed').isVisible(), true);
+    assert.equal(await page.locator('ha-more-info-control-select-container').isVisible(), true);
+    assert.equal(await page.evaluate(() => customElements.get('more-info-fan').prototype.updated === nativeFanUpdated), true);
+    assert.equal(await page.evaluate(() => window.unsubscribed), 1);
+    // On reload, HA may load an extension before the lifecycle module.
+    await page.addScriptTag({path:script});
+    await page.addScriptTag({path:lifecycle});
+    await page.evaluate(() => host.updated(new Map()));
+    await page.waitForFunction(() => !!host.shadowRoot.querySelector('alnor-fan-mode-bar'));
+    assert.equal(await bar.locator('button').count(), 7);
+    console.log('Fan mode bar: modes, native fallback, live teardown and reactivation passed');
   } finally { await browser.close(); }
 })().catch(error=>{console.error(error);process.exitCode=1;});

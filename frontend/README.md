@@ -57,3 +57,11 @@ Testy przeglądarkowe: `npm --prefix frontend install --ignore-scripts`,
 `npm --prefix frontend run test:browser`. `PLAYWRIGHT_CHANNEL=msedge` pozwala
 użyć zainstalowanego Edge. Testy wykorzystują minimalne elementy HA;
 pełne testy uruchomionej integracji pozostają osobnym etapem.
+
+## Cykl życia interfejsu
+
+Interfejs jest rejestrowany po pomyślnym dodaniu pierwszej bramki. Usunięcie
+lub wyładowanie ostatniej bramki usuwa panele i adresy dodatkowych skryptów,
+a otwarte widoki przywracają natywne kontrolki HA. Kolejna bramka ponownie
+uruchamia rozszerzenia. Współdzielona ścieżka statycznych plików pozostaje
+do restartu HA, ponieważ HA nie udostępnia API do jej wyrejestrowania.

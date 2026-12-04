@@ -273,3 +273,9 @@ rows receive distinct anonymous labels, preserving their count and UID assignmen
 Numeric readings, firmware versions, timestamps and structured update exception
 codes/register context remain available. Diagnostics work even if setup did not
 finish and do not modify runtime state or perform network requests.
+
+
+## Testy Home Assistant / Home Assistant tests
+
+Środowisko, zakres i polecenia uruchomienia: [TESTING_HA.md](TESTING_HA.md).
+Test environment, scope and commands: [TESTING_HA.md](TESTING_HA.md).
