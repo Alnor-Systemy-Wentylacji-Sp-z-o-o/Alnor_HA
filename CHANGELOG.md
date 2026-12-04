@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.0.0
+
+- Start official Alnor integration release numbering at 2.0.0, including the
+  functionality and fixes from the historical 1.9.x test builds.
+- Synchronize the manifest, bundled frontend, localization cache versions and
+  installation documentation. Preserve existing entities and configuration.
+- The standalone pyalnor library uses independent version 0.1.0. Catalog/Core
+  acceptance and certification remain separate from this release designation.
+
+## Historical test builds
+
 ## 1.9.76
 
 - Localize the visualization, binding wizard, preparation/confirmation GIF descriptions, status/countdown messages, sensor cards, filter confirmation, layout feedback and optional device/fan controls in Polish and English.

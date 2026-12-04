@@ -1,4 +1,4 @@
-import {localize} from "./alnor-localize.js?v=1.9.76";
+import {localize} from "./alnor-localize.js?v=2.0.0";
 
 // Custom-integration UI extension. Native button entities cannot navigate.
 // If HA changes its device-page structure, leave the native controls intact.

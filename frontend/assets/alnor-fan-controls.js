@@ -1,4 +1,4 @@
-import {localize} from "./alnor-localize.js?v=1.9.76";
+import {localize} from "./alnor-localize.js?v=2.0.0";
 
 // Alnor-only extension of HA's fan more-info dialog. Never encode presets as
 // percentages: all buttons use the same real VMD mode command as native controls.

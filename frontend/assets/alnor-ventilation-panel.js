@@ -1,4 +1,4 @@
-import {localize} from "./alnor-localize.js?v=1.9.76";
+import {localize} from "./alnor-localize.js?v=2.0.0";
 
 const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, char => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;", "'":"&#39;"}[char]));
 

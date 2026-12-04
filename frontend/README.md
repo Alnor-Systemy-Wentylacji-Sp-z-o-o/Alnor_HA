@@ -1,4 +1,4 @@
-# Alnor frontend — 1.9.76
+# Alnor frontend — 2.0.0
 
 [Polski](../README_PL.md) · [English](../README.md)
 
@@ -74,4 +74,4 @@ Tests cover catalog keys/placeholders, all binding-guide steps, PL/EN and
 fallback, locale switching without resetting state, GIF alt text, error escaping,
 mode controls and live teardown. HA integration tests and physical hardware
 checks remain separate. Build the distributable from the root with
-`python -I scripts/build-integration.py --release-tag v1.9.76`.
+`python -I scripts/build-integration.py --release-tag v2.0.0`.

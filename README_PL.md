@@ -2,7 +2,7 @@
 
 ![Alnor](brand/logo.png)
 
-[English](README.md) · Wersja **1.9.76**
+[English](README.md) · Wersja **2.0.0**
 
 Integracja komunikuje się lokalnie z BRDG-02EM23 przez Modbus TCP. Udostępnia
 natywne encje, wizualizację wentylacji i kreator wiązania RF w jednym komponencie.
@@ -43,7 +43,7 @@ Zainstaluj **Alnor**, zrestartuj HA i wybierz **Ustawienia → Urządzenia i us�
 Dodaj integrację → Alnor**. Wybierz bramkę albo wpisz jej adres ręcznie.
 Bramki już skonfigurowane są pomijane na liście wykrywania.
 
-Ręcznie rozpakuj paczkę wydania `alnor-1.9.76.zip` do `/config/`. Zawiera ona
+Ręcznie rozpakuj paczkę wydania `alnor-2.0.0.zip` do `/config/`. Zawiera ona
 `custom_components/alnor_brdg_discovery/`. Paczka `alnor_brdg_discovery.zip`
 zaczyna się od `manifest.json` i należy bezpośrednio do
 `/config/custom_components/alnor_brdg_discovery/`.

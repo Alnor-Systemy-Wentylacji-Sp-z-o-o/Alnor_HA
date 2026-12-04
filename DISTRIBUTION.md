@@ -47,7 +47,7 @@ obsługuje nowy format. Jeśli automatyzacja podaje model bezpośrednio w
 Przy budowaniu z tagu:
 
 ```sh
-python -I scripts/build-integration.py --release-tag 1.9.76
+python -I scripts/build-integration.py --release-tag 2.0.0
 ```
 
 Skrypt odrzuca tag inny niż wersja w manifeście, również przy dopuszczonym
@@ -152,3 +152,15 @@ używają języka serwera HA. Nazwa panelu bocznego jest neutralna: Alnor.
 wizualizacji. `npm --prefix frontend run test:browser` dodaje rzeczywiste importy
 ES modules, przełączanie języka, opisy GIF-ów, bezpieczeństwo renderowania i
 rozszerzenia natywnych kart. Szczegóły: `frontend/README.md`.
+
+## Pierwsze oficjalne wydanie integracji: 2.0.0
+
+Numer integracji to 2.0.0, tag GitHub: `v2.0.0`, paczka ręczna:
+`alnor-2.0.0.zip`. HACS/Marketplace używa `alnor_brdg_discovery.zip`.
+Wydanie zawiera dotychczasowe funkcje i poprawki z linii testowej 1.9.x.
+Biblioteka pyalnor ma niezależny numer 0.1.0 i tag `pyalnor-v0.1.0`;
+wydanie biblioteki nie zmienia numeru integracji ani odwrotnie.
+Przyjęcie do katalogu Marketplace/Core i certyfikacja HA pozostają osobne.
+
+Przygotowanie paczek nie tworzy tagów, GitHub Release ani publikacji PyPI.
+Historyczne wydania testowe można oznaczyć jako Pre-release w GitHub osobno.

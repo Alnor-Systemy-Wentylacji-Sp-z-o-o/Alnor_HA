@@ -2,7 +2,7 @@
 
 ![Alnor](brand/logo.png)
 
-[Polski](README_PL.md) · Version **1.9.76**
+[Polski](README_PL.md) · Version **2.0.0**
 
 Alnor connects Home Assistant locally to a BRDG-02EM23 gateway over Modbus TCP.
 It provides native entities, a ventilation visualization and a guided RF binding
@@ -45,7 +45,7 @@ Install **Alnor**, restart HA, then open **Settings → Devices & services → A
 integration → Alnor**. Choose a discovered gateway or enter its address manually.
 All already-configured gateways are excluded from the discovery selection.
 
-For manual installation, extract the release asset `alnor-1.9.76.zip` into
+For manual installation, extract the release asset `alnor-2.0.0.zip` into
 `/config/`. It contains `custom_components/alnor_brdg_discovery/`. The separate
 `alnor_brdg_discovery.zip` starts at `manifest.json` and belongs directly inside
 `/config/custom_components/alnor_brdg_discovery/`.

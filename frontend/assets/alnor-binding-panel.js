@@ -1,4 +1,4 @@
-import {localize} from "./alnor-localize.js?v=1.9.76";
+import {localize} from "./alnor-localize.js?v=2.0.0";
 
 // Add model-specific instructions and optional images here.
 // Image paths are relative to the integration's frontend directory.
