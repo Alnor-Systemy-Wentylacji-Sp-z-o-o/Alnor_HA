@@ -10,20 +10,21 @@ import shutil
 from zipfile import ZipFile, ZIP_DEFLATED
 
 ROOT = Path(__file__).resolve().parents[1]
+COMPONENT = ROOT / "custom_components/alnor_brdg_discovery"
 
 
 def integration_files() -> list[Path]:
     """Keep development environments and tests out of distributed packages."""
     files = [
-        *ROOT.glob("*.py"),
-        *[ROOT / name for name in (
+        *COMPONENT.glob("*.py"),
+        *[COMPONENT / name for name in (
             "manifest.json", "strings.json", "icons.json", "services.yaml",
-            "README.md", "README_PL.md", "TESTING_HA.md", "DISTRIBUTION.md", "LICENSE", "ASSETS_LICENSE.md",
+            "LICENSE", "ASSETS_LICENSE.md",
         )],
-        *(ROOT / "translations").glob("*.json"),
-        *(ROOT / "brand").rglob("*"),
-        *(ROOT / "frontend").glob("*.py"), ROOT / "frontend/README.md",
-        *(ROOT / "frontend/assets").rglob("*"),
+        *(COMPONENT / "translations").glob("*.json"),
+        *(COMPONENT / "brand").rglob("*"),
+        *(COMPONENT / "frontend").glob("*.py"), COMPONENT / "frontend/README.md",
+        *(COMPONENT / "frontend/assets").rglob("*"),
     ]
     return sorted({path for path in files if path.is_file()
                    and "__pycache__" not in path.parts and path.suffix != ".pyc"})
@@ -36,7 +37,7 @@ def main() -> None:
     parser.add_argument("--stage-path", type=Path,
                         help="Also copy the payload to a new .cache directory for hassfest.")
     args = parser.parse_args()
-    manifest = json.loads((ROOT / "manifest.json").read_text(encoding="utf-8"))
+    manifest = json.loads((COMPONENT / "manifest.json").read_text(encoding="utf-8"))
     hacs = json.loads((ROOT / "hacs.json").read_text(encoding="utf-8"))
     version, domain = manifest["version"], manifest["domain"]
     if not re.fullmatch(r"[a-z0-9_-]+", domain) or hacs["filename"] != f"{domain}.zip":
@@ -55,7 +56,7 @@ def main() -> None:
             parser.error("Staging directory must be new or empty; existing files will not be deleted")
     files = integration_files()
     for required in ("LICENSE", "ASSETS_LICENSE.md"):
-        if ROOT / required not in files:
+        if COMPONENT / required not in files:
             parser.error(f"Missing publication file: {required}")
     output = ROOT / "dist"
     output.mkdir(exist_ok=True)
@@ -64,7 +65,7 @@ def main() -> None:
         ZipFile(output / hacs["filename"], "w", compression=ZIP_DEFLATED) as marketplace,
     ):
         for path in files:
-            name = path.relative_to(ROOT).as_posix()
+            name = path.relative_to(COMPONENT).as_posix()
             manual.write(path, f"custom_components/{domain}/{name}")
             marketplace.write(path, name)
             if stage is not None:

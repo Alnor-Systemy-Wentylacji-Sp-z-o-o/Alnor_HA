@@ -15,7 +15,7 @@ Z głównego katalogu repozytorium na Linuxie:
 
 ```sh
 python3.14 -m venv .venv-ha
-.venv-ha/bin/python -I -m pip install -r requirements-ha-test.txt
+.venv-ha/bin/python -I -m pip install -r tests/requirements-ha.txt
 .venv-ha/bin/python -I scripts/test-ha.py -- -v \
   --cov=custom_components.alnor_brdg_discovery.config_flow \
   --cov-branch --cov-report=term-missing --cov-fail-under=100
@@ -29,12 +29,13 @@ nie uruchamia GitHub Actions — pliki muszą zostać wysłane do repozytorium.
 ## Izolacja i zakres
 
 Runner kopiuje bieżącą integrację do tymczasowego `custom_components` pod
-`.cache/ha-tests`. Nie zmienia układu źródeł projektu. Unika również kolizji
-głównego `select.py` z modułem standardowym Pythona. Zależności i katalogi
+`.cache/ha-tests`. Źródła znajdują się w `custom_components/alnor_brdg_discovery/`,
+a scenariusze w `tests/ha/`. Katalog główny nie zawiera już `select.py`.
+Zależności i katalogi
 robocze nie trafiają do paczki integracji.
 
 Wersja 2.0.0 wymaga `pyalnor==0.1.0` z PyPI (również w
-`requirements-ha-test.txt`). Staging korzysta z dokładnej listy plików ZIP,
+`tests/requirements-ha.txt`). Staging korzysta z dokładnej listy plików ZIP,
 bez projektu źródłowego biblioteki. `test_external_library.py` potwierdza wersję,
 pochodzenie modułu z zainstalowanej dystrybucji, tożsamość wyjątków/API oraz
 setup bramki z tym pakietem. Pobieranie zależności następuje przed testami;
@@ -59,7 +60,7 @@ Scenariusze obejmują:
 - migrację starszych wpisów i odrzucenie nieobsługiwanej przyszłej wersji;
 - rejestrację czujnika RF i powiązanie go z właściwą bramką.
 
-Od wersji 1.9.75 `tests_ha/test_communication.py` obejmuje także zmianę IP
+Od wersji 1.9.75 `tests/ha/test_communication.py` obejmuje także zmianę IP
 w trakcie pracy, tożsamość MAC przy nieaktualnym DHCP, przerwy w odczycie,
 ponawianie i Repairs, okresowe odświeżanie CF, zmianę jednostek bez restartu,
 współbieżne odczyty/zapisy oraz aktualne limity przepływu. Odpowiedzi sprzętu

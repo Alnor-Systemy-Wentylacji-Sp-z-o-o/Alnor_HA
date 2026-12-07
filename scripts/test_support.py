@@ -10,6 +10,6 @@ def integration_constants():
     name = '_alnor_boundary_test'
     if name not in sys.modules:
         package = ModuleType(name)
-        package.__path__ = [str(Path(__file__).resolve().parents[1])]
+        package.__path__ = [str(Path(__file__).resolve().parents[1] / "custom_components/alnor_brdg_discovery")]
         sys.modules[name] = package
     return vars(importlib.import_module(name + '.const'))

@@ -18,9 +18,9 @@ jobs:
         with:
           python-version: '3.14'
           cache: pip
-          cache-dependency-path: requirements-ha-test.txt
+          cache-dependency-path: tests/requirements-ha.txt
       - name: Install matching HA test environment
-        run: python -I -m pip install -r requirements-ha-test.txt
+        run: python -I -m pip install -r tests/requirements-ha.txt
       - name: Config flow and real gateway entry lifecycle
         run: >-
           python -I scripts/test-ha.py -- -v

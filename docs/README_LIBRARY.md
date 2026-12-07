@@ -120,7 +120,7 @@ Cały katalog `pyalnor/` można skopiować do osobnego repozytorium. Zawiera
 własny `pyproject.toml`, README, changelog, testy, skrypty i workflow CI.
 Instrukcje samodzielnej instalacji są w `pyalnor/README.md`.
 Testy protokołu znajdują się w `pyalnor/tests`, a testy granicy i adaptera HA
-w `tests_adapter`. Skrypt `scripts/test-library.py` uruchamia obie grupy.
+w `tests/adapter`. Skrypt `scripts/test-library.py` uruchamia obie grupy.
 CI w `.github/workflows/validate.yml` buduje bibliotekę z katalogu `pyalnor`.
 Workflow wewnątrz `pyalnor/.github` jest przeznaczony dla wydzielonego repozytorium.
 Nie utworzono jeszcze osobnego zdalnego repozytorium ani wydania PyPI.

@@ -13,7 +13,7 @@ from pyalnor import AlnorModbusError
 from pyalnor.devices import FLOW_SETTING_TAGS, FLOW_STEERING_METHODS, ABSOLUTE_MAXIMUM_FLOW_TAG
 from scripts.test_support import integration_constants
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2] / "custom_components/alnor_brdg_discovery"
 
 
 class HAError(Exception):

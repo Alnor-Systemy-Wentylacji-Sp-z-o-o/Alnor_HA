@@ -15,7 +15,7 @@ print(f"Testing installed pyalnor {version('pyalnor')}: {pyalnor.__file__}", flu
 sys.path.insert(0, str(ROOT))
 suite = unittest.TestSuite([
     unittest.TestLoader().discover(str(ROOT / "pyalnor" / "tests")),
-    unittest.TestLoader().discover(str(ROOT / "tests_adapter"), top_level_dir=str(ROOT / "tests_adapter")),
+    unittest.TestLoader().discover(str(ROOT / "tests/adapter"), top_level_dir=str(ROOT / "tests/adapter")),
 ])
 result = unittest.TextTestRunner(verbosity=2).run(suite)
 raise SystemExit(not result.wasSuccessful())

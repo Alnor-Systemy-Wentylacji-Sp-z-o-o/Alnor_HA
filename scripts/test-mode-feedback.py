@@ -5,7 +5,8 @@ from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 
-ROOT = Path(__file__).resolve().parents[1]
+REPOSITORY = Path(__file__).resolve().parents[1]
+ROOT = REPOSITORY / "custom_components/alnor_brdg_discovery"
 from pyalnor import modes
 helper = vars(modes)
 namespace = {**helper, 'effective_mode': helper['effective_mode'], 'time': time, 'Any': Any}

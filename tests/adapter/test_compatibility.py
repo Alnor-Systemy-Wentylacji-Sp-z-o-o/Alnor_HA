@@ -8,7 +8,7 @@ class CompatibilityTests(unittest.TestCase):
     def test_installed_compatibility_exports_share_exception_classes(self):
         # Load the compatibility modules as an HA-style nested package without
         # running the integration's __init__ or importing Home Assistant.
-        root = pathlib.Path(__file__).resolve().parents[1]
+        root = pathlib.Path(__file__).resolve().parents[2] / "custom_components/alnor_brdg_discovery"
         name = "_alnor_compat_test"
         package = types.ModuleType(name)
         package.__path__ = [str(root)]

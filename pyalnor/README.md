@@ -70,7 +70,7 @@ The parent repository provides a manually triggered `Publish pyalnor` workflow
 at `.github/workflows/publish-library.yml`. It builds and tests this directory
 and defaults to build-only mode. Publication requires an explicit request,
 a matching `pyalnor-v0.1.0` Git tag and a configured PyPI Trusted Publisher.
-[Publisher setup and release instructions](https://github.com/Alnor-Systemy-Wentylacji-Sp-z-o-o/Alnor_HA/blob/main/reports/PYPI_PUBLICATION.md)
+[Publisher setup and release instructions](https://github.com/Alnor-Systemy-Wentylacji-Sp-z-o-o/Alnor_HA/blob/main/docs/reports/PYPI_PUBLICATION.md)
 are maintained in the parent repository. No normal push/tag automatically uploads.
 
 See [API.md](https://github.com/Alnor-Systemy-Wentylacji-Sp-z-o-o/Alnor_HA/blob/main/pyalnor/API.md) for public entry points, exception fields, callback ownership and retry semantics.

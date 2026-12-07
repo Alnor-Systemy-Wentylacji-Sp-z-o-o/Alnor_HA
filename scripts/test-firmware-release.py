@@ -6,10 +6,11 @@ from pathlib import Path
 import pyalnor  # Resolve the installed dependency before exposing local sources.
 from urllib.parse import unquote, urljoin, urlparse
 
-ROOT = Path(__file__).resolve().parents[1]
+REPOSITORY = Path(__file__).resolve().parents[1]
+ROOT = REPOSITORY / "custom_components/alnor_brdg_discovery"
 import sys
 import asyncio  # Import stdlib before adding the HA integration directory.
-sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(REPOSITORY))
 from pyalnor.firmware_manifest import FirmwareRelease as Release, FirmwareManifestError
 from pyalnor.firmware_manifest import _release_from_filename as parse
 scope = {'FirmwareRelease': Release}

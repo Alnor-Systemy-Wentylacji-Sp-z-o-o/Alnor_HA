@@ -1,6 +1,6 @@
 # Alnor frontend — 2.0.0
 
-[Polski](../README_PL.md) · [English](../README.md)
+[Polski](https://github.com/Alnor-Systemy-Wentylacji-Sp-z-o-o/Alnor_HA/blob/main/docs/README_PL.md) · [English](https://github.com/Alnor-Systemy-Wentylacji-Sp-z-o-o/Alnor_HA/blob/main/README.md)
 
 The binding wizard, ventilation visualization and optional device/fan dialog
 extensions are bundled with Alnor. No separate frontend integration is needed.
@@ -59,14 +59,14 @@ From the repository root:
 
 ```sh
 python -I scripts/test-frontend.py
-node frontend/tests/test-localization.cjs
+node custom_components/alnor_brdg_discovery/frontend/tests/test-localization.cjs
 node scripts/test-binding.cjs
 node scripts/test-ventilation.cjs
 ```
 
-Install browser-test dependencies with `npm --prefix frontend install
+Install browser-test dependencies with `npm --prefix custom_components/alnor_brdg_discovery/frontend install
 --ignore-scripts`, install the matching Playwright browser, and run
-`npm --prefix frontend run test:browser`. `PLAYWRIGHT_CHANNEL=msedge` can select
+`npm --prefix custom_components/alnor_brdg_discovery/frontend run test:browser`. `PLAYWRIGHT_CHANNEL=msedge` can select
 an installed Edge browser; `PLAYWRIGHT_MODULE` optionally points to Playwright.
 The localization browser test loads the actual production ES modules and their
 relative import. Other browser contracts use scoped bundles with the same shared

@@ -1,2 +1,2 @@
 // Compatibility entry point for the optional frontend project's tests.
-require('../frontend/tests/test-ventilation.cjs');
+require('../custom_components/alnor_brdg_discovery/frontend/tests/test-ventilation.cjs');

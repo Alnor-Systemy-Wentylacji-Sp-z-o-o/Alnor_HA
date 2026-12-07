@@ -1,12 +1,23 @@
 # Alnor integration for Home Assistant
 
-![Alnor](brand/logo.png)
+![Alnor](custom_components/alnor_brdg_discovery/brand/logo.png)
 
-[Polski](README_PL.md) · Version **2.0.0**
+[Polski](docs/README_PL.md) · Version **2.0.0**
 
 Alnor connects Home Assistant locally to a BRDG-02EM23 gateway over Modbus TCP.
 It provides native entities, a ventilation visualization and a guided RF binding
 wizard in one integration. No separate frontend integration is needed.
+
+## Repository layout
+
+- `custom_components/alnor_brdg_discovery/` — integration, translations, frontend and brand assets.
+- `pyalnor/` — standalone library source project, published separately on PyPI.
+- `tests/` — HA and adapter tests and HA test requirements.
+- `scripts/` — validation, testing and package building.
+- `docs/` — [Polish guide](docs/README_PL.md), technical documentation and reports.
+- `examples/` — example firmware manifest.
+
+Run development commands from the repository root. See the [documentation index](docs/README.md).
 
 ## Requirements and supported devices
 
@@ -77,9 +88,9 @@ states and measurement values are not translated. Shared firmware progress and
 approved release notes use the HA **server language**, because update attributes
 are shared by all users. Native entity/action labels use HA's normal translations.
 
-Frontend strings are in `frontend/assets/alnor-localize.js`. Model-specific image
-paths are in `frontend/assets/alnor-binding-panel.js`; GIFs are in
-`frontend/assets/images/`. Copy the complete frontend directory when updating.
+Frontend strings are in `custom_components/alnor_brdg_discovery/frontend/assets/alnor-localize.js`. Model-specific image
+paths are in `custom_components/alnor_brdg_discovery/frontend/assets/alnor-binding-panel.js`; GIFs are in
+`custom_components/alnor_brdg_discovery/frontend/assets/images/`. Copy the complete frontend directory when updating.
 
 ## Binding a device
 
@@ -228,6 +239,6 @@ they fall back to native controls if unsupported. They are not an approved Core
 extension API. Full physical testing across supported hardware/firmware and
 routed networks remains separate from automated tests.
 
-Code is MIT licensed; graphics have separate terms in [ASSETS_LICENSE.md](ASSETS_LICENSE.md).
-See [DISTRIBUTION.md](DISTRIBUTION.md), [TESTING_HA.md](TESTING_HA.md) and
-[frontend/README.md](frontend/README.md) for packaging, tests and frontend scope.
+Code is MIT licensed; graphics have separate terms in [ASSETS_LICENSE.md](custom_components/alnor_brdg_discovery/ASSETS_LICENSE.md).
+See [DISTRIBUTION.md](docs/DISTRIBUTION.md), [TESTING_HA.md](docs/TESTING_HA.md) and
+[frontend/README.md](custom_components/alnor_brdg_discovery/frontend/README.md) for packaging, tests and frontend scope.

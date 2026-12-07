@@ -2,6 +2,9 @@
 
 ## 2.0.0
 
+- Organize the repository into custom_components/alnor_brdg_discovery, docs,
+  tests and examples; update HACS discovery, CI, packaging and documentation paths.
+  Keep the installable layout and version unchanged.
 - Pin pyalnor==0.1.0 from PyPI, switch backend and compatibility imports to the
   installed package, and omit protocol source from both integration archives.
   Keep the standalone library source project in the repository.

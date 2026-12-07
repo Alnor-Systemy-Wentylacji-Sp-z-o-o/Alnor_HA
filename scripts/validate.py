@@ -4,7 +4,8 @@ import json
 from pathlib import Path
 from test_support import integration_constants
 
-ROOT = Path(__file__).resolve().parents[1]
+REPOSITORY = Path(__file__).resolve().parents[1]
+ROOT = REPOSITORY / "custom_components/alnor_brdg_discovery"
 
 
 def leaf_keys(value, prefix=()):
@@ -14,7 +15,7 @@ def leaf_keys(value, prefix=()):
 
 
 def main():
-    for path in [*ROOT.glob("*.py"), *(ROOT / "pyalnor").glob("*.py")]:
+    for path in [*ROOT.glob("*.py"), *(REPOSITORY / "pyalnor").glob("*.py")]:
         ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
     for path in (ROOT / "frontend").glob("*.py"):
         ast.parse(path.read_text(encoding="utf-8"), filename=str(path))

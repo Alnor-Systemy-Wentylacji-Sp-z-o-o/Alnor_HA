@@ -3,7 +3,7 @@ import ast
 import json
 from pathlib import Path
 import unittest
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2] / "custom_components/alnor_brdg_discovery"
 FRONTEND = ROOT / "frontend"
 
 class FrontendBoundaryTests(unittest.TestCase):

@@ -1,11 +1,17 @@
 # Integracja Alnor dla Home Assistant
 
-![Alnor](brand/logo.png)
+![Alnor](../custom_components/alnor_brdg_discovery/brand/logo.png)
 
-[English](README.md) · Wersja **2.0.0**
+[English](../README.md) · Wersja **2.0.0**
 
 Integracja komunikuje się lokalnie z BRDG-02EM23 przez Modbus TCP. Udostępnia
 natywne encje, wizualizację wentylacji i kreator wiązania RF w jednym komponencie.
+
+Kod integracji, frontend, tłumaczenia i grafiki znajdują się w
+`custom_components/alnor_brdg_discovery/`. Projekt biblioteki jest w `pyalnor/`,
+testy w `tests/`, narzędzia w `scripts/`, a dokumentacja i raporty w `docs/`.
+Polecenia deweloperskie wykonuj z głównego katalogu repozytorium.
+[Spis dokumentacji](README.md).
 Nie wymaga instalacji osobnej integracji frontendu.
 
 ## Wymagania i modele
@@ -75,8 +81,8 @@ tłumaczone. Wspólny postęp aktualizacji firmware i zatwierdzone informacje o
 wydaniu używają **języka serwera HA**, ponieważ atrybuty encji są wspólne dla
 użytkowników. Natywne nazwy encji i akcji tłumaczy standardowo HA.
 
-Słownik frontendu: `frontend/assets/alnor-localize.js`. Ścieżki obrazów modeli:
-`frontend/assets/alnor-binding-panel.js`. GIF-y: `frontend/assets/images/`.
+Słownik frontendu: `custom_components/alnor_brdg_discovery/frontend/assets/alnor-localize.js`. Ścieżki obrazów modeli:
+`custom_components/alnor_brdg_discovery/frontend/assets/alnor-binding-panel.js`. GIF-y: `custom_components/alnor_brdg_discovery/frontend/assets/images/`.
 Aktualizując interfejs, kopiuj cały katalog frontend.
 
 ## Wiązanie urządzenia
@@ -223,6 +229,6 @@ pozostawiają natywne kontrolki przy braku obsługi. Nie są zatwierdzonym API C
 Pełna próba na rzeczywistych modelach/firmware i sieciach routowanych pozostaje
 osobna od testów automatycznych.
 
-Kod ma licencję MIT; grafiki mają osobne warunki w [ASSETS_LICENSE.md](ASSETS_LICENSE.md).
+Kod ma licencję MIT; grafiki mają osobne warunki w [ASSETS_LICENSE.md](../custom_components/alnor_brdg_discovery/ASSETS_LICENSE.md).
 Pakowanie, testy i zakres UI opisują [DISTRIBUTION.md](DISTRIBUTION.md),
-[TESTING_HA.md](TESTING_HA.md) oraz [frontend/README.md](frontend/README.md).
+[TESTING_HA.md](TESTING_HA.md) oraz [frontend/README.md](../custom_components/alnor_brdg_discovery/frontend/README.md).

@@ -5,7 +5,7 @@ from pathlib import Path
 import pyalnor  # Resolve the installed dependency before exposing local sources.
 from types import SimpleNamespace
 
-root = Path(__file__).resolve().parents[1]
+root = Path(__file__).resolve().parents[1] / "custom_components/alnor_brdg_discovery"
 tree = ast.parse((root / 'coordinator.py').read_text(encoding='utf-8'))
 method = next(n for n in ast.walk(tree) if isinstance(n, ast.AsyncFunctionDef) and n.name == 'async_set_vmd_mode')
 class ValidationError(Exception):
@@ -13,7 +13,7 @@ class ValidationError(Exception):
         self.translation_key = kwargs.get("translation_key")
         super().__init__(*args)
 import sys
-sys.path.insert(0, str(root))
+
 from pyalnor import AlnorDeviceApi
 scope = {'DOMAIN':'alnor_brdg_discovery', 'asyncio': asyncio, 'ServiceValidationError': ValidationError}
 exec(compile(ast.Module(body=[method], type_ignores=[]), 'coordinator.py', 'exec'), scope)

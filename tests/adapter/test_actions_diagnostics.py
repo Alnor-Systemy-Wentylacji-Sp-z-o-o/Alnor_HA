@@ -14,7 +14,7 @@ import voluptuous as vol
 import yaml
 from scripts.test_support import integration_constants
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2] / "custom_components/alnor_brdg_discovery"
 
 class HAError(Exception):
     def __init__(self, *args, **kwargs):

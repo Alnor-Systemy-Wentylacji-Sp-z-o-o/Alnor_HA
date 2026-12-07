@@ -7,11 +7,11 @@ To wpis manifestu custom integracji, nie plik GitHub `CODEOWNERS`, który do
 automatycznego przydzielania recenzji wymaga kont użytkowników albo zespołów.
 Nie oznacza przyznania poziomu jakości HA ani certyfikacji.
 
-Kod pozostaje w katalogu głównym repozytorium. `hacs.json` deklaruje
-`content_in_root: true` i `zip_release: true`. Instalator pobiera załącznik
+Kod znajduje się w `custom_components/alnor_brdg_discovery/`. `hacs.json` deklaruje
+`content_in_root: false` i `zip_release: true`. Instalator pobiera załącznik
 `alnor_brdg_discovery.zip` z wybranego wydania GitHub. Nie instaluje plików
-testowych i środowisk z repozytorium. Biblioteka i frontend nadal są dostarczane
-w jednej integracji.
+testowych i środowisk z repozytorium. Frontend pozostaje częścią integracji,
+a zależność `pyalnor==0.1.0` jest instalowana z PyPI.
 
 Deklarowane minimum pozostaje zgodne z wcześniejszym README: HA 2026.7.0.
 Automatyczne testy funkcjonalne są przypięte do HA 2026.10.4; nie deklarujemy
@@ -142,16 +142,16 @@ limit maksymalnego przepływu i metadane danego tagu. Limit pozostaje wewnętrzn
 
 ## Język interfejsu od 1.9.76
 
-Wspólny słownik `frontend/assets/alnor-localize.js` jest importowany przez panele
+Wspólny słownik `custom_components/alnor_brdg_discovery/frontend/assets/alnor-localize.js` jest importowany przez panele
 oraz rozszerzenia urządzenia i wentylacji. Cały katalog assets musi trafić do
 paczki. PL i EN mają zgodne klucze i nazwane parametry; inne języki używają EN.
 Język przeglądarki pochodzi z HA locale. Postęp/notes firmware w stanie encji
 używają języka serwera HA. Nazwa panelu bocznego jest neutralna: Alnor.
 
-`npm --prefix frontend test` obejmuje test słownika oraz regresje kreatora i
-wizualizacji. `npm --prefix frontend run test:browser` dodaje rzeczywiste importy
+`npm --prefix custom_components/alnor_brdg_discovery/frontend test` obejmuje test słownika oraz regresje kreatora i
+wizualizacji. `npm --prefix custom_components/alnor_brdg_discovery/frontend run test:browser` dodaje rzeczywiste importy
 ES modules, przełączanie języka, opisy GIF-ów, bezpieczeństwo renderowania i
-rozszerzenia natywnych kart. Szczegóły: `frontend/README.md`.
+rozszerzenia natywnych kart. Szczegóły: `custom_components/alnor_brdg_discovery/frontend/README.md`.
 
 ## Pierwsze oficjalne wydanie integracji: 2.0.0
 
@@ -179,7 +179,7 @@ Przy ręcznej aktualizacji starego komponentu usuń jego nieużywany podkatalog
 ani wpisy konfiguracji HA. Restart zachowuje identyfikatory urządzeń i encji.
 
 Runner HA kopiuje dokładnie listę plików publikowanego instalatora, bez źródeł
-biblioteki. requirements-ha-test.txt instaluje tę samą wersję z PyPI. Testy
+biblioteki. tests/requirements-ha.txt instaluje tę samą wersję z PyPI. Testy
 potwierdzają pochodzenie kodu przez metadane dystrybucji i brak lokalnego fallbacku.
 Testy adapterów importują pakiet przed dodaniem repozytorium do sys.path, aby
 lokalny projekt nie przesłaniał wydania PyPI. Niezależne testy projektu biblioteki

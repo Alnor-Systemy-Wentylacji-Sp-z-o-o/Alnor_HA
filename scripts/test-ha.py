@@ -34,13 +34,13 @@ def main() -> int:
         # from site-packages, never copied from its source project in this repo.
         payload = runpy.run_path(str(ROOT / "scripts/build-integration.py"))["integration_files"]()
         for path in payload:
-            target = component / path.relative_to(ROOT)
+            target = component / path.relative_to(ROOT / "custom_components/alnor_brdg_discovery")
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(path, target)
         assert not (component / "pyalnor").exists()
-        shutil.copytree(ROOT / "tests_ha", stage / "tests_ha",
+        shutil.copytree(ROOT / "tests/ha", stage / "tests_ha",
                         ignore=shutil.ignore_patterns("__pycache__"))
-        shutil.copy2(ROOT / "tests_ha" / "pytest.ini", stage / "pytest.ini")
+        shutil.copy2(ROOT / "tests/ha" / "pytest.ini", stage / "pytest.ini")
         extra = args.pytest_args
         if extra[:1] == ["--"]:
             extra = extra[1:]

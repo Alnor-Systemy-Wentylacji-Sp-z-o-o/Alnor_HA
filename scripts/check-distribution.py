@@ -8,26 +8,27 @@ from pathlib import Path, PurePosixPath
 from zipfile import ZipFile
 
 ROOT = Path(__file__).resolve().parents[1]
+COMPONENT = ROOT / "custom_components/alnor_brdg_discovery"
 
 
 def main() -> None:
-    manifest = json.loads((ROOT / "manifest.json").read_text(encoding="utf-8"))
+    manifest = json.loads((COMPONENT / "manifest.json").read_text(encoding="utf-8"))
     hacs = json.loads((ROOT / "hacs.json").read_text(encoding="utf-8"))
     domain, version = manifest["domain"], manifest["version"]
     assert hacs["filename"] == f"{domain}.zip"
-    assert hacs["zip_release"] is True and hacs["content_in_root"] is True
+    assert hacs["zip_release"] is True and hacs["content_in_root"] is False
     assert re.fullmatch(r"\d{4}\.\d+\.\d+(?:b\d+)?", hacs["homeassistant"])
     assert manifest["codeowners"] and all(owner.startswith("@") for owner in manifest["codeowners"])
     assert all(manifest[key].startswith("https://") for key in ("documentation", "issue_tracker"))
     assert list(manifest) == ["domain", "name", *sorted(set(manifest) - {"domain", "name"})]
     assert manifest["requirements"] == ["pyalnor==0.1.0"]
-    frontend = ast.parse((ROOT / "frontend/const.py").read_text(encoding="utf-8"))
+    frontend = ast.parse((COMPONENT / "frontend/const.py").read_text(encoding="utf-8"))
     frontend_version = next(ast.literal_eval(node.value) for node in frontend.body
                             if isinstance(node, ast.Assign)
                             and any(isinstance(target, ast.Name) and target.id == "VERSION" for target in node.targets))
-    assert version == frontend_version == json.loads((ROOT / "frontend/package.json").read_text(encoding="utf-8"))["version"]
+    assert version == frontend_version == json.loads((COMPONENT / "frontend/package.json").read_text(encoding="utf-8"))["version"]
     for filename in ("alnor-binding-panel.js", "alnor-ventilation-panel.js", "alnor-device-config.js", "alnor-fan-controls.js"):
-        assert f'from "./alnor-localize.js?v={version}"' in (ROOT / "frontend/assets" / filename).read_text(encoding="utf-8")
+        assert f'from "./alnor-localize.js?v={version}"' in (COMPONENT / "frontend/assets" / filename).read_text(encoding="utf-8")
     required = {
         "manifest.json", "__init__.py", "config_flow.py", "services.yaml", "LICENSE",
         "ASSETS_LICENSE.md", "frontend/__init__.py",
@@ -52,7 +53,7 @@ def main() -> None:
             assert "pyalnor" not in path.parts, "Protocol source must come from the PyPI dependency"
             assert not any(part.startswith(".venv") for part in path.parts)
             payload = marketplace.read(name)
-            assert payload == manual.read(prefix + name) == (ROOT / name).read_bytes(), f"Stale file: {name}"
+            assert payload == manual.read(prefix + name) == (COMPONENT / name).read_bytes(), f"Stale file: {name}"
         assert json.loads(marketplace.read("manifest.json"))["version"] == version
         assert json.loads(marketplace.read("manifest.json"))["requirements"] == ["pyalnor==0.1.0"]
     print(f"Distribution {version}: metadata, versions, both ZIP layouts and source contents OK")

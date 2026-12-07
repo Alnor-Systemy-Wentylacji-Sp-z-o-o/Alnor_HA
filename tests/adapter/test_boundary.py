@@ -7,7 +7,7 @@ from pyalnor import const, modes
 from pyalnor.decoding import decode_firmware_version
 from pyalnor.discovery import tcp_port_open
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2] / "custom_components/alnor_brdg_discovery"
 
 
 class BoundaryRules(unittest.TestCase):

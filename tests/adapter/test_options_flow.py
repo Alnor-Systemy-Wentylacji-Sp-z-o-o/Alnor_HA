@@ -10,7 +10,7 @@ import voluptuous as vol
 import voluptuous_serialize
 from scripts.test_support import integration_constants
 
-ROOT=Path(__file__).resolve().parents[1]
+ROOT=Path(__file__).resolve().parents[2] / "custom_components/alnor_brdg_discovery"
 
 class OptionsBase:
     def async_show_form(self, **kwargs):

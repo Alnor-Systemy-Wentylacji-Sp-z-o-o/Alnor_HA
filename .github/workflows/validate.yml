@@ -29,7 +29,7 @@ jobs:
           node-version: '22'
       - run: node scripts/test-ventilation.cjs
       - run: node scripts/test-binding.cjs
-      - run: node frontend/tests/test-localization.cjs
-      - run: npm --prefix frontend install --ignore-scripts
-      - run: npx --prefix frontend playwright install --with-deps chromium
-      - run: npm --prefix frontend run test:browser
+      - run: node custom_components/alnor_brdg_discovery/frontend/tests/test-localization.cjs
+      - run: npm --prefix custom_components/alnor_brdg_discovery/frontend install --ignore-scripts
+      - run: npx --prefix custom_components/alnor_brdg_discovery/frontend playwright install --with-deps chromium
+      - run: npm --prefix custom_components/alnor_brdg_discovery/frontend run test:browser

@@ -11,7 +11,7 @@ from unittest.mock import AsyncMock
 
 from pyalnor import AlnorModbusError
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2] / "custom_components/alnor_brdg_discovery"
 scope = dict(integration_constants())
 scope.update(runpy.run_path(str(ROOT / 'identity.py')))
 scope.update(Any=Any, AlnorModbusError=AlnorModbusError, UpdateFailed=RuntimeError,
