@@ -1,6 +1,6 @@
-"""Compatibility exports from the bundled standalone pyalnor library."""
+"""Compatibility exports from the installed pyalnor package."""
 
-from .pyalnor.firmware_update import (
+from pyalnor.firmware_update import (
     async_install_firmware,
     encode_firmware_url,
     DOWNLOAD_ERRORS,

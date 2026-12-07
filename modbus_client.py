@@ -1,6 +1,6 @@
-"""Compatibility exports from the bundled standalone pyalnor library."""
+"""Compatibility exports from the installed pyalnor package."""
 
-from .pyalnor.modbus_client import (
+from pyalnor.modbus_client import (
     AlnorModbusClient,
     AlnorModbusError,
     AlnorSettingVerificationError,

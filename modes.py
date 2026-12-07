@@ -1,6 +1,6 @@
-"""Compatibility exports from the bundled standalone pyalnor library."""
+"""Compatibility exports from the installed pyalnor package."""
 
-from .pyalnor.modes import (
+from pyalnor.modes import (
     ACTUAL_TO_REQUESTED,
     effective_mode,
     mode_confirmed,

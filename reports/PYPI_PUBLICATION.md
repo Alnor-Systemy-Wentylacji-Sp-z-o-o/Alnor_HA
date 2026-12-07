@@ -1,5 +1,11 @@
 # Publikacja pyalnor 0.1.0 na PyPI
 
+Aktualizacja 2026-12-07: `pyalnor==0.1.0` jest już opublikowane na PyPI.
+Integracja 2.0.0 korzysta z tej zależności przez `manifest.json`; paczki integracji
+nie zawierają kopii biblioteki. Wyniki przełączenia opisuje
+[PYPI_DEPENDENCY_2.0.0.md](PYPI_DEPENDENCY_2.0.0.md).
+Poniższe kroki zachowano jako instrukcję i zapis przygotowania publikacji.
+
 Stan przygotowania: 2026-12-04. Biblioteka znajduje się w `pyalnor/`, a workflow
 w `.github/workflows/publish-library.yml` głównego repozytorium `Alnor_HA`.
 Nie trzeba tworzyć osobnego repozytorium. Wersja integracji HA i wersja biblioteki

@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 from pathlib import Path
+import runpy
 import shutil
 import subprocess
 import sys
@@ -29,13 +30,14 @@ def main() -> int:
         component = stage / "custom_components" / "alnor_brdg_discovery"
         component.mkdir(parents=True)
         (component.parent / "__init__.py").touch()
-        for path in ROOT.glob("*.py"):
-            shutil.copy2(path, component / path.name)
-        for name in ("manifest.json", "strings.json", "icons.json", "services.yaml"):
-            shutil.copy2(ROOT / name, component / name)
-        for name in ("pyalnor", "frontend", "translations", "brand"):
-            shutil.copytree(ROOT / name, component / name,
-                            ignore=shutil.ignore_patterns("__pycache__", "tests", "scripts", "node_modules", "build", "dist", "*.egg-info"))
+        # Test exactly the files shipped in the ZIP. pyalnor must be resolved
+        # from site-packages, never copied from its source project in this repo.
+        payload = runpy.run_path(str(ROOT / "scripts/build-integration.py"))["integration_files"]()
+        for path in payload:
+            target = component / path.relative_to(ROOT)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(path, target)
+        assert not (component / "pyalnor").exists()
         shutil.copytree(ROOT / "tests_ha", stage / "tests_ha",
                         ignore=shutil.ignore_patterns("__pycache__"))
         shutil.copy2(ROOT / "tests_ha" / "pytest.ini", stage / "pytest.ini")

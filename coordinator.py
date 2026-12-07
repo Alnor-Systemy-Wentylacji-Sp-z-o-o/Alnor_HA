@@ -65,7 +65,7 @@ from .modbus_client import (
     AlnorModbusError,
     AlnorSettingVerificationError,
 )
-from .pyalnor.devices import AlnorDeviceApi, FLOW_SETTING_TAGS, FLOW_STEERING_METHODS, ABSOLUTE_MAXIMUM_FLOW_TAG
+from pyalnor.devices import AlnorDeviceApi, FLOW_SETTING_TAGS, FLOW_STEERING_METHODS, ABSOLUTE_MAXIMUM_FLOW_TAG
 from .scanner import find_brdg_by_mac, normalize_mac
 from .registry import get_entry_device
 

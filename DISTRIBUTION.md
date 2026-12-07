@@ -164,3 +164,23 @@ Przyjęcie do katalogu Marketplace/Core i certyfikacja HA pozostają osobne.
 
 Przygotowanie paczek nie tworzy tagów, GitHub Release ani publikacji PyPI.
 Historyczne wydania testowe można oznaczyć jako Pre-release w GitHub osobno.
+
+## Zewnętrzna zależność pyalnor w 2.0.0
+
+Manifest wymaga `pyalnor==0.1.0` i rejestruje logger `pyalnor`. Importy backendu
+korzystają z zainstalowanego pakietu. Cienkie moduły zgodności nadal eksportują
+te same klasy wyjątków i funkcje, bez własnej implementacji protokołu.
+
+`pyalnor/` pozostaje projektem źródłowym w repozytorium, ale builder nie kopiuje
+go do żadnego ZIP. Kontrola dystrybucji odrzuca jego obecność i wymaga zgodnego
+pinu. HA pobiera zależność przy instalacji; potrzebuje wtedy dostępu do PyPI.
+Przy ręcznej aktualizacji starego komponentu usuń jego nieużywany podkatalog
+`/config/custom_components/alnor_brdg_discovery/pyalnor/`, nie projekt w GitHub
+ani wpisy konfiguracji HA. Restart zachowuje identyfikatory urządzeń i encji.
+
+Runner HA kopiuje dokładnie listę plików publikowanego instalatora, bez źródeł
+biblioteki. requirements-ha-test.txt instaluje tę samą wersję z PyPI. Testy
+potwierdzają pochodzenie kodu przez metadane dystrybucji i brak lokalnego fallbacku.
+Testy adapterów importują pakiet przed dodaniem repozytorium do sys.path, aby
+lokalny projekt nie przesłaniał wydania PyPI. Niezależne testy projektu biblioteki
+oraz budowanie jego kolejnych wydań pozostają osobnym procesem.

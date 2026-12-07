@@ -33,6 +33,13 @@ Runner kopiuje bieżącą integrację do tymczasowego `custom_components` pod
 głównego `select.py` z modułem standardowym Pythona. Zależności i katalogi
 robocze nie trafiają do paczki integracji.
 
+Wersja 2.0.0 wymaga `pyalnor==0.1.0` z PyPI (również w
+`requirements-ha-test.txt`). Staging korzysta z dokładnej listy plików ZIP,
+bez projektu źródłowego biblioteki. `test_external_library.py` potwierdza wersję,
+pochodzenie modułu z zainstalowanej dystrybucji, tożsamość wyjątków/API oraz
+setup bramki z tym pakietem. Pobieranie zależności następuje przed testami;
+w trakcie testów komunikacja z Internetem i urządzeniami pozostaje zablokowana.
+
 Używamy prawdziwego HA: `hass`, `MockConfigEntry`, FlowManager, platformy,
 koordynator, rejestry encji i urządzeń oraz rejestrację paneli. Odpowiedzi
 sprzętu, skanowanie i zewnętrzne monitorowanie DHCP są kontrolowane w testach.

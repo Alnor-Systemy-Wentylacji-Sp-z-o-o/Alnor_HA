@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Final
 
 # Compatibility exports: protocol definitions live only in pyalnor.
-from .pyalnor.const import (
+from pyalnor.const import (
     BINDING_PRODUCTS,
     BIND_ABORT,
     BOOST_EXHAUST_TAG,

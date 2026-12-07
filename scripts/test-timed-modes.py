@@ -2,6 +2,7 @@
 import ast
 import asyncio
 from pathlib import Path
+import pyalnor  # Resolve the installed dependency before exposing local sources.
 from types import SimpleNamespace
 
 root = Path(__file__).resolve().parents[1]

@@ -2,6 +2,7 @@
 import ast
 import asyncio  # Load stdlib networking before the integration select.py.
 from pathlib import Path
+import pyalnor  # Resolve the installed dependency before exposing local sources.
 import runpy
 import sys
 from unittest.mock import patch

@@ -17,7 +17,7 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from .const import BOOST_EXHAUST_TAG, BOOST_SUPPLY_TAG
 from .coordinator import AlnorCoordinator
 from .entity import AlnorRfEntity
-from .pyalnor.devices import SPEED_REGISTERS, FLOW_SETTING_TAGS, FLOW_STEERING_METHODS
+from pyalnor.devices import SPEED_REGISTERS, FLOW_SETTING_TAGS, FLOW_STEERING_METHODS
 
 PARALLEL_UPDATES = 0
 

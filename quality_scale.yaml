@@ -14,8 +14,8 @@ rules:
     comment: Real HA FlowManager tests cover all config_flow.py statements and branches; Linux CI success confirmed for 1.9.71.
   config-flow: done
   dependency-transparency:
-    status: todo
-    comment: The Modbus protocol client still needs to be published as a public, versioned PyPI package.
+    status: done
+    comment: Published pyalnor 0.1.0 is pinned from PyPI, MIT licensed with public source and release CI; no protocol copy is shipped.
   docs-actions:
     status: todo
     comment: Actions are documented locally; home-assistant.io documentation is still pending.
@@ -107,8 +107,8 @@ rules:
 
   # Platinum
   async-dependency:
-    status: todo
-    comment: The extracted asynchronous pyalnor dependency still requires publication.
+    status: done
+    comment: Integration imports the asynchronous pyalnor==0.1.0 package installed from PyPI.
   inject-websession: done
   strict-typing:
     status: todo

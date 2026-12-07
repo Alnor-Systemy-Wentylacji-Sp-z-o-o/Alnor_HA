@@ -1,6 +1,6 @@
-"""Compatibility exports from the bundled standalone pyalnor library."""
+"""Compatibility exports from the installed pyalnor package."""
 
-from .pyalnor.modbus_probe import (
+from pyalnor.modbus_probe import (
     probe_brdg,
 )
 

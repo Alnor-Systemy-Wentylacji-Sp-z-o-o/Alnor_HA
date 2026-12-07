@@ -14,7 +14,7 @@ from homeassistant.components.dhcp.models import DATA_DHCP
 from homeassistant.core import HomeAssistant
 
 from .modbus_probe import probe_brdg
-from .pyalnor.discovery import tcp_port_open
+from pyalnor.discovery import tcp_port_open
 
 _LOGGER = logging.getLogger(__name__)
 

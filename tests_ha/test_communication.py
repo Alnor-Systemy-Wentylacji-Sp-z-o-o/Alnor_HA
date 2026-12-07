@@ -20,7 +20,7 @@ from custom_components.alnor_brdg_discovery.const import (
     VMD_SETTINGS_RETRY_SECONDS,
 )
 from custom_components.alnor_brdg_discovery.modbus_client import AlnorModbusError
-from custom_components.alnor_brdg_discovery.pyalnor.devices import FLOW_SETTING_TAGS
+from pyalnor.devices import FLOW_SETTING_TAGS
 from custom_components.alnor_brdg_discovery.scanner import (
     DiscoveredGateway,
     find_brdg_by_mac,
@@ -50,7 +50,7 @@ def vmd_io(gateway_io):
         values={key: 100 for key in FLOW_SETTING_TAGS},
         fail_tag=None,
     )
-    api = "custom_components.alnor_brdg_discovery.pyalnor.devices.AlnorDeviceApi"
+    api = "pyalnor.devices.AlnorDeviceApi"
 
     def flow(uid, tag):
         if tag == state.fail_tag:

@@ -27,8 +27,8 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from .coordinator import AlnorCoordinator
 from .entity import AlnorHubEntity, AlnorRfEntity
 
-from .pyalnor.modes import (BINDING_STATES, ERROR_STATES, MODE_STATES)
-from .pyalnor.devices import FAN_STEERING_TAG, FLOW_STEERING_METHODS
+from pyalnor.modes import (BINDING_STATES, ERROR_STATES, MODE_STATES)
+from pyalnor.devices import FAN_STEERING_TAG, FLOW_STEERING_METHODS
 
 PARALLEL_UPDATES = 0
 

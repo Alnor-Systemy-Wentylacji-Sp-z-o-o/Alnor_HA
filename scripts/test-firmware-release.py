@@ -3,6 +3,7 @@ import ast
 import re
 from collections import namedtuple
 from pathlib import Path
+import pyalnor  # Resolve the installed dependency before exposing local sources.
 from urllib.parse import unquote, urljoin, urlparse
 
 ROOT = Path(__file__).resolve().parents[1]

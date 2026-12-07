@@ -20,8 +20,8 @@ from .firmware_update import async_install_firmware
 from .firmware_privacy import REDACTED, firmware_timestamp, redact_progress_urls
 from .firmware_messages import firmware_summary, localize_firmware_progress
 from .modbus_client import AlnorModbusError
-from .pyalnor.decoding import decode_firmware_version
-from .pyalnor.exceptions import FirmwareUpdateTimeout
+from pyalnor.decoding import decode_firmware_version
+from pyalnor.exceptions import FirmwareUpdateTimeout
 
 PARALLEL_UPDATES = 0
 _LOGGER = logging.getLogger(__name__)

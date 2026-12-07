@@ -10,9 +10,11 @@ entry tears down panels and extensions; static assets remain until HA restarts.
 ## Updating / Aktualizacja
 
 Replace the complete `/config/custom_components/alnor_brdg_discovery/` directory,
-including `frontend` and `pyalnor`. Restart HA and refresh browser/app clients.
-Wymień cały komponent wraz z `frontend` i `pyalnor`, zrestartuj HA i odśwież
-przeglądarkę/aplikację. Nie usuwaj istniejących wpisów integracji.
+including `frontend`. HA installs `pyalnor==0.1.0` from PyPI, not from this ZIP.
+Restart HA and refresh browser/app clients. Wymień cały komponent z `frontend`;
+HA pobierze bibliotekę pyalnor z PyPI. Zrestartuj HA i odśwież przeglądarkę/aplikację.
+Nie usuwaj istniejących wpisów integracji. Instrukcja usunięcia starej dołączonej
+kopii biblioteki przy ręcznej aktualizacji jest w głównym README PL/EN.
 
 The sidebar panel is **Alnor**. Administrators can use **Add device / Dodaj
 urządzenie** in the visualization or the BRDG Configuration / Konfiguracja card.

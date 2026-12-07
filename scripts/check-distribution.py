@@ -20,6 +20,7 @@ def main() -> None:
     assert manifest["codeowners"] and all(owner.startswith("@") for owner in manifest["codeowners"])
     assert all(manifest[key].startswith("https://") for key in ("documentation", "issue_tracker"))
     assert list(manifest) == ["domain", "name", *sorted(set(manifest) - {"domain", "name"})]
+    assert manifest["requirements"] == ["pyalnor==0.1.0"]
     frontend = ast.parse((ROOT / "frontend/const.py").read_text(encoding="utf-8"))
     frontend_version = next(ast.literal_eval(node.value) for node in frontend.body
                             if isinstance(node, ast.Assign)
@@ -29,7 +30,7 @@ def main() -> None:
         assert f'from "./alnor-localize.js?v={version}"' in (ROOT / "frontend/assets" / filename).read_text(encoding="utf-8")
     required = {
         "manifest.json", "__init__.py", "config_flow.py", "services.yaml", "LICENSE",
-        "ASSETS_LICENSE.md", "pyalnor/__init__.py", "pyalnor/LICENSE", "frontend/__init__.py",
+        "ASSETS_LICENSE.md", "frontend/__init__.py",
         "frontend/assets/alnor-frontend-lifecycle.js", "brand/icon.png", "translations/en.json",
         "frontend/assets/alnor-localize.js", "frontend/README.md", "firmware_messages.py",
     }
@@ -48,10 +49,12 @@ def main() -> None:
             path = PurePosixPath(name)
             assert not path.is_absolute() and ".." not in path.parts
             assert not set(path.parts) & {"tests", "tests_ha", "tests_adapter", "scripts", "node_modules", ".git", ".github", "__pycache__"}
+            assert "pyalnor" not in path.parts, "Protocol source must come from the PyPI dependency"
             assert not any(part.startswith(".venv") for part in path.parts)
             payload = marketplace.read(name)
             assert payload == manual.read(prefix + name) == (ROOT / name).read_bytes(), f"Stale file: {name}"
         assert json.loads(marketplace.read("manifest.json"))["version"] == version
+        assert json.loads(marketplace.read("manifest.json"))["requirements"] == ["pyalnor==0.1.0"]
     print(f"Distribution {version}: metadata, versions, both ZIP layouts and source contents OK")
 
 

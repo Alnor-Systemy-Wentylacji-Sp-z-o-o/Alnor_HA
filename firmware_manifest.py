@@ -2,7 +2,7 @@
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
-from .pyalnor.firmware_manifest import (
+from pyalnor.firmware_manifest import (
     FirmwareManifestError,
     FirmwareRelease,
     async_fetch_firmware_manifest as _fetch_firmware_manifest,

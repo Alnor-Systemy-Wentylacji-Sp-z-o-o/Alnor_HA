@@ -2,6 +2,12 @@
 
 ## 2.0.0
 
+- Pin pyalnor==0.1.0 from PyPI, switch backend and compatibility imports to the
+  installed package, and omit protocol source from both integration archives.
+  Keep the standalone library source project in the repository.
+- Run integration/adapter regressions against the installed distribution,
+  verify the package origin and shared API/exception identities, and stage
+  exactly the distributed payload for HA tests.
 - Fix firmware-manifest startup/options refresh on recently booted hosts:
   distinguish no previous attempt from monotonic time zero. Preserve the
   six-hour refresh and fifteen-minute error retry intervals.

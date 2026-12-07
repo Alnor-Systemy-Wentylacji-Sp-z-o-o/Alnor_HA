@@ -11,7 +11,7 @@ from custom_components.alnor_brdg_discovery.const import PRODUCT_VMD_02RPS66_2
 async def test_steering_defaults_and_user_preferences_survive_reloads(hass, entry, gateway_io, disabled, hidden):
     gateway_io.hub.update(uids=[2], reported_bound_count=1)
     gateway_io.identity.return_value = (0x008248CE, PRODUCT_VMD_02RPS66_2)
-    api = "custom_components.alnor_brdg_discovery.pyalnor.devices.AlnorDeviceApi"
+    api = "pyalnor.devices.AlnorDeviceApi"
     with (
         patch(api + ".read_speed_settings", return_value={}),
         patch(api + ".read_percent_setting", return_value=90),

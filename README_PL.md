@@ -48,9 +48,16 @@ Ręcznie rozpakuj paczkę wydania `alnor-2.0.0.zip` do `/config/`. Zawiera ona
 zaczyna się od `manifest.json` i należy bezpośrednio do
 `/config/custom_components/alnor_brdg_discovery/`.
 
-Przy aktualizacji wymień cały komponent wraz z **frontend** i **pyalnor**,
-zrestartuj HA i odśwież przeglądarkę/aplikację. Zachowaj istniejące wpisy bramek.
-Biblioteka pozostaje dołączona do czasu osobnej publikacji na PyPI.
+Przy aktualizacji wymień cały komponent wraz z **frontend**, zrestartuj HA
+oraz odśwież przeglądarkę/aplikację. Zachowaj istniejące wpisy bramek.
+Manifest przypina **pyalnor==0.1.0**. HA instaluje bibliotekę jako zewnętrzną
+zależność z PyPI; ZIP nie zawiera już jej kopii. Pierwsza instalacja wymaga
+łączności HA z PyPI, a późniejsze sterowanie wentylacją pozostaje lokalne.
+
+Przy ręcznej aktualizacji starszej paczki usuń tylko nieużywany podkatalog
+`/config/custom_components/alnor_brdg_discovery/pyalnor/`. Nie usuwaj wpisu
+integracji ani konfiguracji HA. Główny katalog `pyalnor/` w repozytorium GitHub
+pozostaje projektem źródłowym do rozwijania biblioteki.
 
 ## Język i otwieranie interfejsu
 

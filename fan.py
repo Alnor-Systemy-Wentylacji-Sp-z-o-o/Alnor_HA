@@ -16,7 +16,7 @@ from .entity import AlnorVmdEntity
 from .const import DOMAIN
 from .modes import effective_mode, mode_confirmed
 
-from .pyalnor.modes import (MODE_AUTO, MODE_AWAY, MODE_BOOST, MODE_HIGH, MODE_LOW, MODE_MEDIUM, MODE_OFF)
+from pyalnor.modes import (MODE_AUTO, MODE_AWAY, MODE_BOOST, MODE_HIGH, MODE_LOW, MODE_MEDIUM, MODE_OFF)
 
 PARALLEL_UPDATES = 0
 

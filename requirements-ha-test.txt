@@ -7,3 +7,6 @@ aiodhcpwatcher==1.2.7
 aiodiscover==3.3.2
 cached-ipaddress==1.1.2
 home-assistant-frontend==20260930.5
+
+# Install the same external protocol dependency as the integration manifest.
+pyalnor==0.1.0

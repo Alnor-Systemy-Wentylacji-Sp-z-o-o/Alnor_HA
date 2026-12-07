@@ -50,9 +50,16 @@ For manual installation, extract the release asset `alnor-2.0.0.zip` into
 `alnor_brdg_discovery.zip` starts at `manifest.json` and belongs directly inside
 `/config/custom_components/alnor_brdg_discovery/`.
 
-When updating, replace the complete integration including **frontend** and
-**pyalnor**, restart HA and refresh browser/app clients. Keep the existing config
-entries. The library remains bundled until its separate PyPI publication.
+When updating, replace the complete integration including **frontend**, restart
+HA and refresh browser/app clients. Keep the existing config entries.
+The manifest pins **pyalnor==0.1.0**, which HA installs as an external dependency
+from PyPI. The ZIP no longer contains a copy of the protocol library. Initial
+installation requires HA access to PyPI; ventilation remains local afterwards.
+
+For a manual update from a bundled-library build, remove only the obsolete
+`/config/custom_components/alnor_brdg_discovery/pyalnor/` subdirectory. Do not
+remove the integration entry or HA configuration. The top-level `pyalnor/`
+source project in the GitHub repository remains for library development.
 
 ## Language and panels
 

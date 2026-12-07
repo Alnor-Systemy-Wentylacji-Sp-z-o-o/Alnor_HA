@@ -1,7 +1,8 @@
 # Alnor visual materials
 
 The MIT license in `LICENSE` covers the integration and frontend source code.
-The standalone library has its own MIT notice in `pyalnor/LICENSE`.
+The external pyalnor dependency carries its own MIT notice in its distribution.
+The library source project retains `pyalnor/LICENSE` in the GitHub repository.
 
 The Alnor names, logos and other brand graphics in `brand/`, and the product
 photographs, diagrams and animations in `frontend/assets/images/`, are Alnor

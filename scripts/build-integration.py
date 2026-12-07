@@ -22,7 +22,6 @@ def integration_files() -> list[Path]:
         )],
         *(ROOT / "translations").glob("*.json"),
         *(ROOT / "brand").rglob("*"),
-        *(ROOT / "pyalnor").glob("*.py"), ROOT / "pyalnor/LICENSE",
         *(ROOT / "frontend").glob("*.py"), ROOT / "frontend/README.md",
         *(ROOT / "frontend/assets").rglob("*"),
     ]

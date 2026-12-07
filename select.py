@@ -16,7 +16,7 @@ from .coordinator import AlnorCoordinator
 from .entity import AlnorHubEntity, AlnorRfEntity
 from .modes import effective_mode, mode_confirmed
 
-from .pyalnor.modes import (BYPASS_TO_VALUE, MODE_TO_VALUE, VALUE_TO_BYPASS, VALUE_TO_MODE)
+from pyalnor.modes import (BYPASS_TO_VALUE, MODE_TO_VALUE, VALUE_TO_BYPASS, VALUE_TO_MODE)
 
 PARALLEL_UPDATES = 0
 BINDING_MODEL_OPTIONS = {model.lower(): model for model in BINDING_PRODUCTS}

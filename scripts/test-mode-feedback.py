@@ -1,13 +1,13 @@
 """Native HA fan feedback tests using actual property implementations."""
 import ast
-import runpy
 import time
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
-helper = runpy.run_path(str(ROOT / 'pyalnor' / 'modes.py'))
+from pyalnor import modes
+helper = vars(modes)
 namespace = {**helper, 'effective_mode': helper['effective_mode'], 'time': time, 'Any': Any}
 tree = ast.parse((ROOT / 'fan.py').read_text(encoding='utf-8'))
 constants = [node for node in tree.body if isinstance(node, ast.Assign) and any(isinstance(t, ast.Name) and t.id != 'PARALLEL_UPDATES' for t in node.targets)]

@@ -29,6 +29,12 @@
   "integration_type": "hub",
   "iot_class": "local_polling",
   "issue_tracker": "https://github.com/Alnor-Systemy-Wentylacji-Sp-z-o-o/Alnor_HA/issues",
+  "loggers": [
+    "pyalnor"
+  ],
+  "requirements": [
+    "pyalnor==0.1.0"
+  ],
   "version": "2.0.0",
   "zeroconf": [
     "_alnor-brdg._tcp.local."
